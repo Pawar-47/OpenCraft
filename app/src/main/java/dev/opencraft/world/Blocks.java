@@ -607,6 +607,6 @@ public final class Blocks {
         Block0 light(int v) { inner.light(v); return this; }
         Block0 states(int v) { inner.states(v); return this; }
         Block0 shape(BlockShape v) { inner.shape(v); return this; }
-        Block0 build() { return inner.build(); }
+        Block build() { return inner.build(); }
     }
 }
