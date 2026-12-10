@@ -36,6 +36,7 @@ public final class WorldRenderer implements GLSurfaceView.Renderer {
     private static final int GENERATE_BUDGET = 3;
     private static final int MESH_BUDGET = 2;
     private static final int LIGHT_BUDGET = 2;
+    private static final int EVICT_BUDGET = 2;
     private static final double TICK_SECONDS = 0.05;
 
     private static final float FOG_START = 30f;
@@ -277,6 +278,10 @@ public final class WorldRenderer implements GLSurfaceView.Renderer {
             }
         }
         meshCount = meshes.size();
+
+        // Chunks far behind the player are written to disk and dropped. Without this the chunk
+        // map grows for as long as the player walks, and a chunk costs about half a megabyte.
+        world.trimChunks(centerX, centerZ, VIEW_CHUNKS + 2, EVICT_BUDGET);
     }
 
     // ------------------------------------------------------------------ render
@@ -378,14 +383,12 @@ public final class WorldRenderer implements GLSurfaceView.Renderer {
         if (world.probe) {
             // A magenta cube 2.5 blocks in front of the camera. It shares the world program,
             // the atlas and the matrix with the terrain, so it separates "the world pass is
-            // broken" from "the chunk geometry is missing".
-            double lookYaw = Math.toRadians(yaw);
-            double lookPitch = Math.toRadians(pitch);
-            double cosPitch = Math.cos(lookPitch);
-            double probeX = eyeX - Math.sin(lookYaw) * cosPitch * 2.5;
-            double probeY = eyeY + Math.sin(lookPitch) * 2.5 - 0.5;
-            double probeZ = eyeZ - Math.cos(lookYaw) * cosPitch * 2.5;
-            entities.drawProbe(program, atlas, probeX, probeY, probeZ);
+            // broken" from "the chunk geometry is missing". It reuses the same forward vector as
+            // the view, which is the whole point: it shows where the camera really points.
+            entities.drawProbe(program, atlas,
+                    eyeX + forwardX * 2.5,
+                    eyeY + forwardY * 2.5 - 0.5,
+                    eyeZ + forwardZ * 2.5);
         }
 
         entities.draw(world, program, atlas);

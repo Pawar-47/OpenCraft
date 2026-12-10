@@ -6,6 +6,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import dev.opencraft.world.gen.ChunkGenerator;
 import dev.opencraft.world.gen.NetherGenerator;
@@ -52,9 +53,23 @@ public final class World {
     /** The crafting screen state: its grid and whether it is open. */
     public final dev.opencraft.crafting.CraftingScreen crafting = new dev.opencraft.crafting.CraftingScreen();
 
-    private final Map<Long, Chunk> chunks = new HashMap<>();
+    private final Map<Long, Chunk> chunks = new java.util.concurrent.ConcurrentHashMap<>();
+    /** Every chunk this level has ever produced, resident or not, so eviction loses nothing. */
+    private final Set<Long> knownChunks = java.util.concurrent.ConcurrentHashMap.newKeySet();
     private final List<int[]> pendingButtons = new ArrayList<>();
+    private ChunkSource chunkSource;
     private ChunkGenerator generator;
+
+    /**
+     * Loads and stores chunks that are not resident. Without one, an evicted chunk is generated
+     * again and its edits are lost, so the world must be given a source before it evicts.
+     */
+    public interface ChunkSource {
+        /** @return the stored chunk, or {@code null} when it was never written */
+        Chunk readChunk(int cx, int cz);
+
+        void writeChunk(Chunk chunk);
+    }
 
     public World(long seed) {
         this(Dimension.OVERWORLD, seed);
@@ -114,16 +129,67 @@ public final class World {
         Chunk existing = chunks.get(key);
         if (existing != null) return existing;
 
+        // A chunk that was evicted is read back before the generator is asked for it.
+        if (knownChunks.contains(key) && chunkSource != null) {
+            Chunk stored = chunkSource.readChunk(cx, cz);
+            if (stored != null) {
+                chunks.put(key, stored);
+                return stored;
+            }
+        }
+
         Chunk generated = new Chunk(cx, cz);
         generator.generate(generated);
         generated.populated = true;
         generated.dirty = true;
         chunks.put(key, generated);
+        knownChunks.add(key);
         return generated;
     }
 
     public void putChunk(Chunk chunk) {
         chunks.put(Chunk.key(chunk.x, chunk.z), chunk);
+        knownChunks.add(Chunk.key(chunk.x, chunk.z));
+    }
+
+    public void setChunkSource(ChunkSource source) {
+        this.chunkSource = source;
+    }
+
+    /** Chunks this level has produced, resident or evicted. Chunk stores persist this set. */
+    public Set<Long> knownChunks() {
+        return knownChunks;
+    }
+
+    /**
+     * Evicts the chunks that lie farther than {@code radius} chunks from the given centre,
+     * writing the ones with unsaved edits first.
+     *
+     * <p>Without this the chunk map grows for as long as the player walks: each chunk holds about
+     * half a megabyte, so a few hundred metres of exploration is enough to exhaust the heap.</p>
+     *
+     * @return how many chunks were evicted, at most {@code budget}
+     */
+    public int trimChunks(int centerX, int centerZ, int radius, int budget) {
+        int evicted = 0;
+        for (Chunk chunk : chunks.values()) {
+            if (evicted >= budget) break;
+            int dx = chunk.x - centerX;
+            int dz = chunk.z - centerZ;
+            if (Math.abs(dx) <= radius && Math.abs(dz) <= radius) continue;
+            if (chunk.modified && chunkSource != null) {
+                try {
+                    chunkSource.writeChunk(chunk);
+                    chunk.modified = false;
+                } catch (RuntimeException problem) {
+                    // Keep it resident rather than dropping the edits; it is retried next frame.
+                    continue;
+                }
+            }
+            chunks.remove(Chunk.key(chunk.x, chunk.z), chunk);
+            evicted++;
+        }
+        return evicted;
     }
 
     public Collection<Chunk> loadedChunks() {
@@ -141,6 +207,7 @@ public final class World {
         return list;
     }
 
+    /** Drops a chunk from memory. Use {@link #trimChunks} instead unless it was just stored. */
     public void unloadChunk(int cx, int cz) {
         chunks.remove(Chunk.key(cx, cz));
     }
@@ -168,6 +235,7 @@ public final class World {
         chunk.setBlockId(lx, y, lz, id);
         chunk.dirty = true;
         chunk.lightDirty = true;
+        chunk.modified = true;
 
         // A block on a chunk border also owns a face in the neighbouring chunk's mesh, so that
         // mesh has to be rebuilt too. Interior edits leave the neighbours alone.
@@ -188,6 +256,7 @@ public final class World {
         chunk.setMeta(x & 15, y, z & 15, meta);
         chunk.dirty = true;
         chunk.lightDirty = true;
+        chunk.modified = true;
     }
 
     // ------------------------------------------------------------------ redstone

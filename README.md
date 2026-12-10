@@ -73,7 +73,9 @@ What runs today:
   obsidian, tap it with flint and steel, stand in the portal and the player moves between the
   Overworld and the Nether at one eighth of the distance. The Nether is not saved to disk yet,
   and its mobs, fortresses and bastions are not implemented.
-- **Persistence**: gzip level header plus one gzip file per chunk, versioned format.
+- **Persistence**: gzip level header plus one gzip file per chunk, versioned format. Chunks the
+  player changes are written when they leave the view distance and read back when the player
+  returns, so memory stays flat while exploring.
 - **Commands**: `/help /seed /stats /selftest /time /weather /gamerule /tp /setblock /fill
   /give /clear /gamemode /fly /biome /locate /difficulty /kill /fog /probe /version`.
 - **Android UI**: touch movement stick, look drag, tap to break, hold or second finger to place,
@@ -97,6 +99,15 @@ The project is a standard Gradle Android application written in Java.
 - Command line: `gradle :app:assembleDebug` (Gradle 8.7, JDK 17, Android SDK 34).
 - Continuous integration: every push builds the debug APK on GitHub Actions and uploads it as
   the `OpenCraft-debug-apk` artifact.
+- Emulator run: the `Emulator smoke test` workflow also installs that APK on an emulator, plays
+  for 30 seconds and prints the process state, the app's own crash and heartbeat files,
+  `dumpsys meminfo` and the crash section of logcat, with the full log and a screenshot kept as
+  the `emulator-logs` artifact. A crash reported from a phone is reproduced there.
+
+When the app stops, it says why: `Diagnostics` writes `crash.txt` for any uncaught exception and
+a `state.txt` heartbeat while the render loop runs, and both are shown in a scrolling dialog on
+the next launch. A failure inside the render loop is caught, reported and shown the same way
+instead of taking the process down.
 
 ## Controls
 

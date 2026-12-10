@@ -73,6 +73,18 @@ Per frame:
    border faces are culled correctly).
 2. Build at most 2 chunk meshes for chunks that have no mesh or are flagged dirty.
 3. Drop meshes farther than the view radius plus one.
+4. Evict at most 2 chunks farther than the view radius plus two, writing the ones the player
+   changed first.
+
+Eviction is what keeps memory flat. A chunk holds about half a megabyte, so without it the map
+grows for as long as the player walks — a few hundred metres is enough to exhaust the heap. The
+level file lists every chunk the world has produced, resident or not (`World.knownChunks`), so an
+evicted chunk is found again: `World.chunk` asks the `LevelStorage` source for it before it asks
+the generator. A generated chunk the player never changed is not written at all; the generator
+reproduces it exactly, which `/selftest` asserts.
+
+Chunk writes on eviction happen on the render thread, at most two per frame. That is a hitch at
+the moment a chunk leaves the radius, and moving the write to the save thread is part of Stage 4.
 
 Generation runs synchronously in `onDrawFrame`. That is the main source of frame hitching while
 moving and is Stage 3 of the performance plan: generate, light and mesh on a bounded worker, and
@@ -138,9 +150,10 @@ Chunk files carry their own coordinates and format id, so loading tolerates a pa
 directory: an unreadable chunk is skipped instead of failing the whole level. Saving runs on a
 daemon thread after the surface pauses, so it cannot block the frame loop.
 
-The current format writes only the chunks that are resident, so chunks cannot be unloaded until a
-durable chunk manifest exists. That, and atomic temporary-file writes, are Stage 4 of the
-performance plan.
+The level file lists every chunk the world has produced and every resident chunk is written when
+the surface pauses. A chunk the player changed is written when it is evicted, so an edit survives
+leaving the area even before the next save. What is still missing from the format is an atomic
+temporary-file rename and a write thread for those evictions; both are Stage 4.
 
 ## Asset policy
 
@@ -161,7 +174,8 @@ Copying assets or source code from another implementation is not acceptable unde
 | Registries are static Java tables | No pack loading, no per-world content | 2 and 11 |
 | Generation, lighting and CPU meshing on the render thread | Frame hitching when moving fast | 3 |
 | World, chunks and player are mutated from the UI thread | Data races, stale reads, iteration hazards | 1 |
-| No chunk manifest, so chunks are never unloaded | Memory and save time grow with exploration | 4 |
+| Out-of-range chunk writes happen on the render thread | A hitch when a chunk with edits leaves the radius | 4 |
+| The known-chunk list is a set of `Long` objects held in memory forever | A few hundred kilobytes per long exploration | 4 |
 | No camera frustum culling | Chunks behind the camera are still submitted | 5 |
 | Vertex and light arrays are two full-volume `byte[]` per chunk with no section counts | ~480 KiB per chunk and a scanning mesher | 5 |
 | Sky light does not cross chunk borders | Lighting seams at borders | 5 |

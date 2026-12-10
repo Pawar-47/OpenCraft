@@ -307,7 +307,7 @@ These rows cover the systems the categories above depend on.
 | System | State | Notes |
 | --- | --- | --- |
 | Fixed 20 tick simulation loop with frame accumulator | `DONE` | `render/WorldRenderer.onDrawFrame` |
-| Chunk streaming (generate budget, mesh budget, unload) | `DONE` | 3 chunk radius, 4 generate + 2 mesh per frame |
+| Chunk streaming (generate budget, mesh budget, unload) | `DONE` | 3 chunk radius, 3 generate + 2 mesh per frame, and 2 evictions per frame: a changed chunk is written before it is dropped and read back from disk when the player returns.
 | Block collision, gravity, jump, swim, sneak, sprint, flight | `DONE` | `entity/Player` |
 | Sky light / block light engine (15 level propagation) | `PARTIAL` | `world/LightEngine.java`: sky light filled per column, block light flood filled from emitters; sideways sky bleed into cave mouths and light removal on block change are still missing |
 | Ambient occlusion and smooth lighting | `PLANNED` | Phase 3 |
@@ -316,7 +316,7 @@ These rows cover the systems the categories above depend on.
 | HUD (crosshair, hotbar icons, health, hunger, debug overlay) | `PARTIAL` | Crosshair, hotbar with block colours, health, hunger, flight indicator and a debug text overlay (position, biome, time, mob and item counts) exist; full item icons, inventory screen, chat and menus are phase 3 |
 | Text rendering and font atlas | `PARTIAL` | A built-in 3x5 bitmap font covers digits, uppercase letters and punctuation; no Unicode, no styling, no translation |
 | Audio engine | `PLANNED` | Phase 10 |
-| Save-on-background and level migration | `PARTIAL` | Saves on a daemon thread; migration hooks phase 12 |
+| Save-on-background and level migration | `PARTIAL` | Saves on a daemon thread; evicted chunk writes still run on the render thread; atomic chunk writes and migration hooks phase 12 |
 
 ## Gaps register
 

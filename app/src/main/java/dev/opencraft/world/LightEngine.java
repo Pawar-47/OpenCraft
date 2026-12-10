@@ -16,6 +16,13 @@ public final class LightEngine {
 
     public static final int MAX_LEVEL = 15;
 
+    /**
+     * Scratch flood-fill queue, shared because the light pass runs on one thread (the render
+     * thread). Allocating one per chunk cost nearly 400 KiB of garbage per lit chunk, which at two
+     * chunks a frame kept the collector running continuously.
+     */
+    private static final int[] QUEUE = new int[Chunk.VOLUME];
+
     private LightEngine() {
     }
 
@@ -41,7 +48,7 @@ public final class LightEngine {
     }
 
     private static void floodBlockLight(Chunk chunk) {
-        int[] queue = new int[Chunk.VOLUME];
+        int[] queue = QUEUE;
         int tail = 0;
 
         for (int lx = 0; lx < Chunk.SIZE; lx++) {

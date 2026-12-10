@@ -45,6 +45,11 @@ public final class Chunk {
     public volatile boolean lit;
     /** Set when a block change requires the light arrays to be recomputed. */
     public volatile boolean lightDirty = true;
+    /**
+     * Set when the player changed this chunk, so it has to be written before the world may evict
+     * it. {@link #dirty} is about the mesh and is cleared as soon as the mesh is rebuilt.
+     */
+    public volatile boolean modified;
 
     public Chunk(int x, int z) {
         this.x = x;

@@ -22,7 +22,7 @@ import dev.opencraft.world.World;
  * Chunk files are self describing (they carry their own coordinates and format id), which
  * keeps loading tolerant of a partially written directory.</p>
  */
-public final class LevelStorage {
+public final class LevelStorage implements World.ChunkSource {
 
     // Format 2 pairs with the chunk format change: a level written against the old block ids
     // cannot be interpreted, so it is discarded and a fresh world is generated.
@@ -30,6 +30,7 @@ public final class LevelStorage {
     private static final int INVENTORY_MARKER = 0x494E564B;
     private static final String LEVEL_FILE = "level.dat";
     private static final String CHUNK_DIR = "chunks";
+    private static final String CHUNK_SUFFIX = ".chunk";
 
     private final File root;
     private final File chunkDir;
@@ -44,6 +45,34 @@ public final class LevelStorage {
 
     public File root() {
         return root;
+    }
+
+    private File chunkFile(int cx, int cz) {
+        return new File(chunkDir, cx + "_" + cz + CHUNK_SUFFIX);
+    }
+
+    /**
+     * Reads one chunk back from disk, or {@code null} when it was never written — a generated
+     * chunk the player never changed is not stored, and the generator reproduces it exactly.
+     */
+    @Override
+    public Chunk readChunk(int cx, int cz) {
+        File file = chunkFile(cx, cz);
+        if (!file.isFile()) return null;
+        try {
+            return Chunk.read(file);
+        } catch (IOException problem) {
+            return null;
+        }
+    }
+
+    @Override
+    public void writeChunk(Chunk chunk) {
+        try {
+            chunk.write(chunkFile(chunk.x, chunk.z));
+        } catch (IOException problem) {
+            throw new IllegalStateException("cannot write chunk " + chunk.x + "_" + chunk.z, problem);
+        }
     }
 
     /** @return the saved player, or {@code null} when this directory holds no level yet */
@@ -61,17 +90,16 @@ public final class LevelStorage {
             double z = in.readDouble();
             float yaw = in.readFloat();
             float pitch = in.readFloat();
+
+            // The list names every chunk the level has produced, resident or evicted. They are
+            // recorded rather than read: loading a long exploration into memory at start up would
+            // cost the same memory the eviction just freed.
             int chunkCount = in.readInt();
             for (int i = 0; i < chunkCount; i++) {
                 String name = in.readUTF();
-                File chunkFile = new File(chunkDir, name);
-                if (!chunkFile.isFile()) continue;
-                try {
-                    Chunk chunk = Chunk.read(chunkFile);
-                    if (chunk != null) world.putChunk(chunk);
-                } catch (IOException ignored) {
-                    // A single unreadable chunk must not stop the level from loading.
-                }
+                int[] coordinates = parseChunkName(name);
+                if (coordinates == null) continue;
+                world.knownChunks().add(Chunk.key(coordinates[0], coordinates[1]));
             }
 
             Player player = new Player(x, y, z, yaw);
@@ -82,6 +110,22 @@ public final class LevelStorage {
             readInventory(in, player);
             return player;
         } catch (IOException e) {
+            return null;
+        }
+    }
+
+    /** @return the chunk coordinates in a stored file name, or {@code null} if it is unreadable */
+    private static int[] parseChunkName(String name) {
+        if (!name.endsWith(CHUNK_SUFFIX)) return null;
+        String body = name.substring(0, name.length() - CHUNK_SUFFIX.length());
+        int separator = body.indexOf('_');
+        if (separator <= 0) return null;
+        try {
+            return new int[]{
+                    Integer.parseInt(body.substring(0, separator)),
+                    Integer.parseInt(body.substring(separator + 1))
+            };
+        } catch (NumberFormatException problem) {
             return null;
         }
     }
@@ -106,11 +150,15 @@ public final class LevelStorage {
             out.writeDouble(player.z);
             out.writeFloat(player.yaw);
             out.writeFloat(player.pitch);
-            out.writeInt(world.loadedChunks().size());
+            // Every chunk the level has produced is listed, not only the resident ones: an evicted
+            // chunk already has its own file, and the list is how it is found again on reload.
+            out.writeInt(world.knownChunks().size());
+            for (long key : world.knownChunks()) {
+                out.writeUTF(Chunk.keyX(key) + "_" + Chunk.keyZ(key) + CHUNK_SUFFIX);
+            }
             for (Chunk chunk : world.loadedChunks()) {
-                String name = chunk.x + "_" + chunk.z + ".chunk";
-                chunk.write(new File(chunkDir, name));
-                out.writeUTF(name);
+                writeChunk(chunk);
+                chunk.modified = false;
             }
             out.writeBoolean(player.flying);
             out.writeFloat(player.health);
