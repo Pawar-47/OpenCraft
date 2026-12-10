@@ -62,6 +62,10 @@ What runs today:
   Each adapts to the ground height of its own column, so a hut on a slope sits on a stepped
   foundation instead of floating. Villages, mineshafts, strongholds, monuments and the rest of the
   structure catalogue are not implemented.
+- **Redstone**: wire signal propagation over a connected network, levers and stone buttons as
+  sources (a button releases after one second), blocks of redstone and redstone torches, and lamps
+  that light up and emit light when powered. Repeaters, comparators, pistons, observers,
+  containers and quasi-connectivity are not implemented.
 - **Persistence**: gzip level header plus one gzip file per chunk, versioned format.
 - **Commands**: `/help /seed /stats /selftest /time /weather /gamerule /tp /setblock /fill
   /give /clear /gamemode /fly /biome /locate /difficulty /kill /version`.

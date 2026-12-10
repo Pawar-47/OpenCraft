@@ -207,11 +207,15 @@ beacon effects, tipped arrows, lingering clouds.
 
 ## 17. Redstone component
 
-State: `PARTIAL` · data only. Wire, torch, repeater, comparator, piston, sticky piston,
-observer, dispenser, dropper, hopper, rails, lever, buttons, pressure plates, lamp, target,
-note block, jukebox, daylight detector, tripwire and hook are registered as blocks with state
-counts. **No signal simulation exists yet**: power propagation, update ordering, quasi
-connectivity quirks, comparator modes, hopper transfer and minecart logic are phase 9.
+State: `PARTIAL` · code: `world/RedstoneEngine.java`
+
+| Entry | State | Notes |
+| --- | --- | --- |
+| Wire signal propagation: a connected network solved by relaxation, one level lost per wire step, sources are blocks of redstone, redstone torches, levers and pressed stone buttons | `DONE` | Networks capped at 2048 cells and 16 relaxation passes |
+| Lamps that light and emit light while powered | `DONE` | The light engine reads the lamp's meta, so a lit lamp really lights the area |
+| Lever toggle and button press with a one second release | `DONE` | Through tap interaction on the block |
+| Repeaters, comparators, pistons, sticky pistons, observers, dispensers, droppers, hoppers, rails and minecarts | `PLANNED` | Phase 9 |
+| Quasi connectivity, update order, 1 tick torch behaviour, pressure plates triggered by entities, tripwire and daylight detectors | `PLANNED` | Phase 9 |
 
 ## 18. Fluid and fluid interaction
 

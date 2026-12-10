@@ -383,8 +383,22 @@ public final class GameActivity extends Activity {
         return world.raycast(player.eyeX(), player.eyeY(), player.eyeZ(), dx, dy, dz, 5.5);
     }
 
-    /** A tap hits a mob in front of the player, or breaks the targeted block. */
+    /** A tap uses a redstone control, hits a mob in front of the player, or breaks a block. */
     private void interact() {
+        World.Hit hit = pick();
+        if (hit != null) {
+            Block block = world.getBlock(hit.x, hit.y, hit.z);
+            if (block == Blocks.LEVER) {
+                int meta = world.getBlockMeta(hit.x, hit.y, hit.z);
+                world.setBlockMeta(hit.x, hit.y, hit.z, (meta & 1) == 1 ? 0 : 1);
+                world.updateRedstone(hit.x, hit.y, hit.z);
+                return;
+            }
+            if (block == Blocks.STONE_BUTTON) {
+                world.pressButton(hit.x, hit.y, hit.z, 20);
+                return;
+            }
+        }
         if (!attackMob()) breakBlock();
     }
 
@@ -437,6 +451,7 @@ public final class GameActivity extends Activity {
             return;
         }
         world.setBlockId(hit.x, hit.y, hit.z, Blocks.AIR.id);
+        world.updateRedstone(hit.x, hit.y, hit.z);
         Items.Item drop = Items.byKey(block.key);
         if (drop != null) {
             // The drop pops out of the block and is picked up by walking over it.
@@ -466,6 +481,11 @@ public final class GameActivity extends Activity {
         }
         if (meta != 0) {
             world.setBlockMeta(hit.placeX, hit.placeY, hit.placeZ, meta);
+        }
+        if (target == Blocks.REDSTONE_WIRE || target == Blocks.REDSTONE_TORCH
+                || target == Blocks.REDSTONE_LAMP || target == Blocks.REDSTONE_BLOCK
+                || target == Blocks.LEVER || target == Blocks.STONE_BUTTON) {
+            world.updateRedstone(hit.placeX, hit.placeY, hit.placeZ);
         }
         player.inventory.consumeSelected(1);
         updateSlotLabel();

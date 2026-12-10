@@ -48,8 +48,13 @@ public final class LightEngine {
             for (int lz = 0; lz < Chunk.SIZE; lz++) {
                 for (int y = Chunk.MIN_Y; y < Chunk.MAX_Y; y++) {
                     Block block = Blocks.get(chunk.getBlockId(lx, y, lz));
-                    if (block.light <= 0) continue;
-                    chunk.setBlockLight(lx, y, lz, block.light);
+                    int emission = block.light;
+                    // A lamp only emits while it is powered; its meta carries that state.
+                    if (block == Blocks.REDSTONE_LAMP) {
+                        emission = (chunk.getMeta(lx, y, lz) & 1) == 1 ? MAX_LEVEL : 0;
+                    }
+                    if (emission <= 0) continue;
+                    chunk.setBlockLight(lx, y, lz, emission);
                     if (tail < queue.length) queue[tail++] = index(lx, y, lz);
                 }
             }

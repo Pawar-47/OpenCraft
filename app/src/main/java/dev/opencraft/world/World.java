@@ -37,6 +37,7 @@ public final class World {
     public final dev.opencraft.crafting.CraftingScreen crafting = new dev.opencraft.crafting.CraftingScreen();
 
     private final Map<Long, Chunk> chunks = new HashMap<>();
+    private final List<int[]> pendingButtons = new ArrayList<>();
     private TerrainGenerator generator;
 
     public World(long seed) {
@@ -141,6 +142,33 @@ public final class World {
         if (!Chunk.contains(y)) return;
         Chunk chunk = chunk(x >> 4, z >> 4);
         chunk.setMeta(x & 15, y, z & 15, meta);
+        chunk.dirty = true;
+        chunk.lightDirty = true;
+    }
+
+    // ------------------------------------------------------------------ redstone
+
+    /** Recompute the redstone network touching this cell. */
+    public void updateRedstone(int x, int y, int z) {
+        RedstoneEngine.update(this, x, y, z);
+    }
+
+    /** A button stays pressed for the given number of ticks, then releases. */
+    public void pressButton(int x, int y, int z, int ticks) {
+        setBlockMeta(x, y, z, 1);
+        updateRedstone(x, y, z);
+        pendingButtons.add(new int[]{x, y, z, ticks});
+    }
+
+    private void tickButtons() {
+        for (int i = pendingButtons.size() - 1; i >= 0; i--) {
+            int[] pending = pendingButtons.get(i);
+            pending[3]--;
+            if (pending[3] > 0) continue;
+            setBlockMeta(pending[0], pending[1], pending[2], 0);
+            updateRedstone(pending[0], pending[1], pending[2]);
+            pendingButtons.remove(i);
+        }
     }
 
     public int getBlockMeta(int x, int y, int z) {
@@ -212,6 +240,7 @@ public final class World {
         if (Boolean.parseBoolean(gamerules.get("doDaylightCycle"))) {
             gameTime++;
         }
+        tickButtons();
         if (Boolean.parseBoolean(gamerules.get("doWeatherCycle"))) {
             if (weatherTicks > 0) {
                 weatherTicks--;
