@@ -41,6 +41,21 @@ normalises both sides to a snake_case key (`Light Blue Wool` and `light_blue_woo
 Registries that do not exist yet (mobs, structures, enchantments, effects, commands, particles,
 advancements, sounds, tags) report as fully missing, which is the truth today.
 
+## Accuracy, honestly
+
+Extraction is link-derived, and the wiki is not designed as a dataset. Current limits:
+
+- The block list is transcluded on the `Block` page, so block extraction undercounts.
+- The `Item` page links items from prose and tables in several shapes, so it overcounts.
+- Biome rows link related articles, so extraction is checked against the verified count (67)
+  and the report prints an extraction warning whenever the two disagree.
+
+`compare_catalogue.py` therefore prints an extraction warning for any category whose extracted
+count disagrees with a count verified by reading the page. Treat a warned category as advisory
+and a matching one as a measurement. The next harness task is to read the exact list pages
+(`List of blocks`, the item and biome ID tables, the command and gamerule tables) instead of
+extracting links from article pages.
+
 ## Rules
 
 - The harness never edits the registries. It reports.

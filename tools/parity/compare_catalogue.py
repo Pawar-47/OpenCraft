@@ -35,7 +35,12 @@ SOURCES = {
     "biomes": [JAVA_ROOT / "world" / "gen" / "Biomes.java", BIOME_PATTERNS],
 }
 
-# Categories the project has no registry for yet: every reference entry is missing.
+# Reference counts verified by reading the wiki directly (docs/RESEARCH.md). When the
+# link-derived extraction disagrees with one of these, the extraction is the suspect and the
+# report says so instead of pretending the number is authoritative.
+VERIFIED_REFERENCE = {
+    "biomes": 67,
+}
 NO_REGISTRY = ["mobs", "structures", "effects", "enchantments", "commands", "particles",
                "gamerules"]
 
@@ -109,6 +114,7 @@ def main():
              "| --- | --- | --- | --- | --- | --- |"]
 
     sections = []
+    warnings = []
     exit_code = 0
 
     for category in sorted(set(list(SOURCES) + NO_REGISTRY)):
@@ -130,6 +136,10 @@ def main():
             keys = set()
 
         matched, missing, extra = diff(category, reference, keys)
+        if category in VERIFIED_REFERENCE and len(reference) != VERIFIED_REFERENCE[category]:
+            warnings.append("%s: extracted %d entries, the verified reference count is %d, "
+                            "so treat this category's diff as advisory"
+                            % (category, len(reference), VERIFIED_REFERENCE[category]))
         status = "PARITY" if not missing else "INCOMPLETE"
         lines.append("| %s | %d | %d | %d | %d | %s |"
                      % (category, len(reference), len(matched), len(missing), len(extra), status))
@@ -153,7 +163,11 @@ def main():
             body.append("")
         sections.append("\n".join(body))
 
-    report = "\n".join(lines) + "\n\n" + "\n".join(sections)
+    report = "\n".join(lines) + "\n"
+    if warnings:
+        report += "\n## Extraction warnings\n\n"
+        report += "\n".join("- " + warning for warning in warnings) + "\n"
+    report += "\n" + "\n".join(sections)
     if args.report:
         pathlib.Path(args.report).write_text(report, encoding="utf-8")
         print("wrote %s" % args.report)
