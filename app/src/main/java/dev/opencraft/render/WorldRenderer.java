@@ -51,6 +51,7 @@ public final class WorldRenderer implements GLSurfaceView.Renderer {
     private TextureAtlas atlas;
     private SkyRenderer sky;
     private HudRenderer hud;
+    private EntityRenderer entities;
 
     private float aspect = 1.75f;
     private long lastFrameNanos;
@@ -74,6 +75,8 @@ public final class WorldRenderer implements GLSurfaceView.Renderer {
         sky.onSurfaceCreated();
         hud = new HudRenderer();
         hud.onSurfaceCreated();
+        entities = new EntityRenderer();
+        entities.onSurfaceCreated();
         primeNearbyChunks();
         lastFrameNanos = System.nanoTime();
     }
@@ -113,6 +116,7 @@ public final class WorldRenderer implements GLSurfaceView.Renderer {
         while (accumulator >= TICK_SECONDS && ticks < 4) {
             world.tick();
             player.tick(world);
+            world.mobs.tick(world, player);
             accumulator -= TICK_SECONDS;
             ticks++;
         }
@@ -248,6 +252,8 @@ public final class WorldRenderer implements GLSurfaceView.Renderer {
         for (ChunkMeshBuilder.ChunkMeshes chunkMeshes : meshes.values()) {
             chunkMeshes.opaque.draw(program);
         }
+
+        entities.draw(world, program, atlas);
 
         GLES20.glEnable(GLES20.GL_BLEND);
         GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE_MINUS_SRC_ALPHA);

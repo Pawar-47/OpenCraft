@@ -22,6 +22,7 @@ public final class TextureAtlas {
     public static final int SIZE = TILE_PX * GRID;
 
     private final int[] tileOf;
+    private final int entityTile;
     private int textureId;
 
     public TextureAtlas() {
@@ -33,7 +34,48 @@ public final class TextureAtlas {
             tileOf[i] = tile;
             paintTile(pixels, tile, Blocks.get(i));
         }
+        // One neutral tile for entity boxes; the mob's colour is applied as a vertex tint.
+        entityTile = Math.min(capacity - 1, Blocks.count());
+        paintPlainTile(pixels, entityTile, 0xFFFFFF);
         textureId = upload(pixels);
+    }
+
+    public int entityTile() {
+        return entityTile;
+    }
+
+    public float u0(int tile) {
+        return (tile % GRID + 0.02f) / GRID;
+    }
+
+    public float u1(int tile) {
+        return (tile % GRID + 0.98f) / GRID;
+    }
+
+    public float v0(int tile) {
+        return (tile / GRID + 0.02f) / GRID;
+    }
+
+    public float v1(int tile) {
+        return (tile / GRID + 0.98f) / GRID;
+    }
+
+    private static void paintPlainTile(byte[] pixels, int tile, int argb) {
+        int col = tile % GRID;
+        int row = tile / GRID;
+        int r = (argb >> 16) & 0xFF;
+        int g = (argb >> 8) & 0xFF;
+        int b = argb & 0xFF;
+        for (int y = 0; y < TILE_PX; y++) {
+            for (int x = 0; x < TILE_PX; x++) {
+                int shade = 235 + ((hash(argb, x, y) & 15) * 2) / 3;
+                int index = ((row * TILE_PX + y) * SIZE + (col * TILE_PX + x)) * 4;
+                pixels[index] = (byte) Math.min(255, r * shade / 240);
+                pixels[index + 1] = (byte) Math.min(255, g * shade / 240);
+                pixels[index + 2] = (byte) Math.min(255, b * shade / 240);
+                pixels[index + 3] = (byte) 255;
+            }
+        }
     }
 
     public int textureId() {

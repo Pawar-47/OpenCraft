@@ -30,6 +30,9 @@ public final class World {
     /** Game rule table. Values are stored as strings like the reference version's commands. */
     public final Map<String, String> gamerules = new HashMap<>();
 
+    /** Living mobs of this world. */
+    public final dev.opencraft.entity.MobManager mobs = new dev.opencraft.entity.MobManager();
+
     private final Map<Long, Chunk> chunks = new HashMap<>();
     private TerrainGenerator generator;
 

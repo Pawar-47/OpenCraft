@@ -83,16 +83,24 @@ State: `PARTIAL` · code: `item/Items.java`, `item/ItemStack.java`, `item/Invent
 
 ## 4. Mob and entity
 
-State: `PLANNED` · phase 5
+State: `PARTIAL` · code: `entity/MobType.java`, `entity/Mob.java`, `entity/MobManager.java`,
+`render/EntityRenderer.java`
 
-Nothing is implemented. Required: entity registry, AI goals, pathfinding, spawning rules,
-despawn rules, breeding, taming, villager professions and trades, boss entities, projectiles,
-item entities, boats and minecarts, entity persistence.
+| Entry | State | Notes |
+| --- | --- | --- |
+| Mob registry with size, health, speed, colours, drop identity | `PARTIAL` | Nine kinds: pig, cow, sheep, chicken, rabbit, zombie, skeleton, spider, creeper |
+| Spawn cycle: passive on lit grass by day, hostile on dark ground at night, ring around the player, mob cap, despawn by distance | `PARTIAL` | Per-biome spawn weights and light-based rules are simplified |
+| Movement: gravity, block collision, wander, hostile chase within 16 blocks, step up | `DONE` | |
+| Mob models and animations | `PARTIAL` | Tinted boxes (body and head); part models, legs, head tracking and walk cycles are phase 5 |
+| Combat: attack, damage, knockback, death, drops, experience | `PLANNED` | Phase 5. Health and a damage method exist, but nothing deals damage yet |
+| Breeding, taming, villager professions, bosses, projectiles, boats, minecarts | `PLANNED` | Phase 5 |
+| The remaining mob catalogue (about 80 kinds) | `PLANNED` | Phase 5 |
 
 ## 5. Animal and creature
 
-State: `PLANNED` · phase 5. Covered by the mob phase; listed separately here because the
-acceptance criteria name it separately.
+State: `PARTIAL`. Five passive animals (pig, cow, sheep, chicken, rabbit) exist as wandering
+mobs with gravity and collision. Breeding, baby variants, drops on death, shearing, milking and
+the rest of the passive catalogue are phase 5.
 
 ## 6. Plant, tree and vegetation
 

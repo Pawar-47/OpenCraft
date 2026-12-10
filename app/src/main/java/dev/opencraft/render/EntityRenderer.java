@@ -1,0 +1,129 @@
+package dev.opencraft.render;
+
+import android.opengl.GLES20;
+
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+import java.nio.FloatBuffer;
+import java.util.Arrays;
+
+import dev.opencraft.entity.Mob;
+import dev.opencraft.world.World;
+
+/**
+ * Draws mobs as two tinted boxes (body and head) with the atlas' neutral entity tile.
+ *
+ * <p>The reference models mobs as textured part hierarchies. Boxes are a first step, not a
+ * substitute: the inventory marks mob models as `PARTIAL` until part models and animations
+ * exist. Geometry is rebuilt per frame, which is cheap for the mob cap of 48.</p>
+ */
+public final class EntityRenderer {
+
+    private static final int FLOATS_PER_VERTEX = 10; // position 3, uv 2, sky 1, block 1, tint 3
+    private static final int STRIDE_BYTES = FLOATS_PER_VERTEX * 4;
+
+    private float[] data = new float[65536];
+    private int size;
+    private FloatBuffer buffer;
+
+    public void onSurfaceCreated() {
+        buffer = ByteBuffer.allocateDirect(data.length * 4)
+                .order(ByteOrder.nativeOrder()).asFloatBuffer();
+    }
+
+    public void draw(World world, ShaderProgram program, TextureAtlas atlas) {
+        size = 0;
+        int tile = atlas.entityTile();
+        float u0 = atlas.u0(tile);
+        float u1 = atlas.u1(tile);
+        float v0 = atlas.v0(tile);
+        float v1 = atlas.v1(tile);
+
+        for (Mob mob : world.mobs().mobs()) {
+            double halfWidth = mob.type.width / 2.0;
+            double height = mob.type.height;
+            int sky = world.skyLightAt((int) Math.floor(mob.x),
+                    (int) Math.floor(mob.y + 0.1), (int) Math.floor(mob.z));
+            int block = world.blockLightAt((int) Math.floor(mob.x),
+                    (int) Math.floor(mob.y + 0.1), (int) Math.floor(mob.z));
+
+            double bodyTop = mob.y + height * 0.62;
+            box(mob.x - halfWidth, mob.y, mob.z - halfWidth,
+                    mob.x + halfWidth, bodyTop, mob.z + halfWidth,
+                    u0, v0, u1, v1, sky, block, mob.type.bodyColor);
+
+            double headHalf = halfWidth * 0.7;
+            double headTop = Math.min(mob.y + height, bodyTop + height * 0.38);
+            box(mob.x - headHalf, bodyTop, mob.z - headHalf,
+                    mob.x + headHalf, headTop, mob.z + headHalf,
+                    u0, v0, u1, v1, sky, block, mob.type.headColor);
+        }
+
+        if (size == 0) return;
+        if (size > data.length) {
+            data = Arrays.copyOf(data, data.length * 2);
+            buffer = ByteBuffer.allocateDirect(data.length * 4)
+                    .order(ByteOrder.nativeOrder()).asFloatBuffer();
+        }
+        buffer.clear();
+        buffer.put(data, 0, size);
+        buffer.flip();
+
+        buffer.position(0);
+        GLES20.glVertexAttribPointer(program.aPos, 3, GLES20.GL_FLOAT, false, STRIDE_BYTES, buffer);
+        buffer.position(3);
+        GLES20.glVertexAttribPointer(program.aUv, 2, GLES20.GL_FLOAT, false, STRIDE_BYTES, buffer);
+        buffer.position(5);
+        GLES20.glVertexAttribPointer(program.aSky, 1, GLES20.GL_FLOAT, false, STRIDE_BYTES, buffer);
+        buffer.position(6);
+        GLES20.glVertexAttribPointer(program.aBlock, 1, GLES20.GL_FLOAT, false, STRIDE_BYTES, buffer);
+        buffer.position(7);
+        GLES20.glVertexAttribPointer(program.aTint, 3, GLES20.GL_FLOAT, false, STRIDE_BYTES, buffer);
+        GLES20.glDrawArrays(GLES20.GL_TRIANGLES, 0, size / FLOATS_PER_VERTEX);
+    }
+
+    private void box(double x0, double y0, double z0, double x1, double y1, double z1,
+                     float u0, float v0, float u1, float v1, int skyLight, int blockLight,
+                     int color) {
+        face(x0, y1, z1, x1, y1, z1, x1, y1, z0, x0, y1, z0, u0, v0, u1, v1, skyLight, blockLight, color);
+        face(x0, y0, z0, x1, y0, z0, x1, y0, z1, x0, y0, z1, u0, v0, u1, v1, skyLight, blockLight, color);
+        face(x0, y0, z0, x0, y1, z0, x1, y1, z0, x1, y0, z0, u0, v0, u1, v1, skyLight, blockLight, color);
+        face(x1, y0, z1, x1, y1, z1, x0, y1, z1, x0, y0, z1, u0, v0, u1, v1, skyLight, blockLight, color);
+        face(x0, y0, z1, x0, y1, z1, x0, y1, z0, x0, y0, z0, u0, v0, u1, v1, skyLight, blockLight, color);
+        face(x1, y0, z0, x1, y1, z0, x1, y1, z1, x1, y0, z1, u0, v0, u1, v1, skyLight, blockLight, color);
+    }
+
+    private void face(double x0, double y0, double z0, double x1, double y1, double z1,
+                      double x2, double y2, double z2, double x3, double y3, double z3,
+                      float u0, float v0, float u1, float v1,
+                      int skyLight, int blockLight, int color) {
+        float tr = ((color >> 16) & 0xFF) / 255f;
+        float tg = ((color >> 8) & 0xFF) / 255f;
+        float tb = (color & 0xFF) / 255f;
+        float sky = skyLight / 15f;
+        float block = blockLight / 15f;
+        vertex(x0, y0, z0, u0, v0, sky, block, tr, tg, tb);
+        vertex(x1, y1, z1, u0, v1, sky, block, tr, tg, tb);
+        vertex(x2, y2, z2, u1, v1, sky, block, tr, tg, tb);
+        vertex(x0, y0, z0, u0, v0, sky, block, tr, tg, tb);
+        vertex(x2, y2, z2, u1, v1, sky, block, tr, tg, tb);
+        vertex(x3, y3, z3, u1, v0, sky, block, tr, tg, tb);
+    }
+
+    private void vertex(double x, double y, double z, float u, float v,
+                        float sky, float block, float tr, float tg, float tb) {
+        if (size + FLOATS_PER_VERTEX > data.length) {
+            data = Arrays.copyOf(data, data.length * 2);
+        }
+        data[size++] = (float) x;
+        data[size++] = (float) y;
+        data[size++] = (float) z;
+        data[size++] = u;
+        data[size++] = v;
+        data[size++] = sky;
+        data[size++] = block;
+        data[size++] = tr;
+        data[size++] = tg;
+        data[size++] = tb;
+    }
+}

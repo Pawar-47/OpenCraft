@@ -42,6 +42,11 @@ What runs today:
   filled from emitters, so caves are dark and torches, glowstone and lava light their
   surroundings. Known gap: sky light does not yet bleed sideways into cave mouths, and there is no
   ambient occlusion.
+- **Mobs**: nine mob kinds (pig, cow, sheep, chicken, rabbit, zombie, skeleton, spider,
+  creeper) with a spawn cycle (passive animals on lit grass by day, hostiles on dark ground at
+  night), a wander behaviour, hostile chase within 16 blocks, gravity and block collision, a mob
+  cap and despawning by distance. Mobs draw as tinted boxes: part models, animations, combat,
+  drops and sounds are not implemented.
 - **Persistence**: gzip level header plus one gzip file per chunk, versioned format.
 - **Commands**: `/help /seed /stats /selftest /time /weather /gamerule /tp /setblock /fill
   /give /clear /gamemode /fly /biome /locate /difficulty /kill /version`.
