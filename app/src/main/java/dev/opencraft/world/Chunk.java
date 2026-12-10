@@ -25,7 +25,9 @@ public final class Chunk {
     public static final int SECTIONS = HEIGHT / 16;
     public static final int VOLUME = SIZE * SIZE * HEIGHT;
 
-    private static final int FORMAT = 1;
+    // Format 2: the block registry changed (26.x blocks added), so ids in a format 1 file mean
+    // different blocks. Old chunk files are rejected instead of loading as the wrong terrain.
+    private static final int FORMAT = 2;
 
     public final int x;
     public final int z;

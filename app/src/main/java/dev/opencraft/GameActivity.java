@@ -76,12 +76,11 @@ public final class GameActivity extends Activity {
         Player loaded = storage.load(world);
         if (loaded != null) {
             player = loaded;
-            // A save from an older build can leave the player inside terrain or in mid air.
-            int feetY = (int) Math.floor(player.y - 0.2);
-            if (!Blocks.get(world.getBlockId((int) Math.floor(player.x), feetY,
-                    (int) Math.floor(player.z))).solid) {
-                player.moveToSurface(world);
-            }
+            // Put the player on top of the highest solid block in the column. A stale or
+            // half-written save can otherwise leave the camera inside terrain, where every
+            // surrounding face is culled and the screen looks like a grey wall.
+            player.moveToSurface(world);
+            player.setSpawn(player.x, player.y, player.z);
         } else {
             world.seed = System.nanoTime();
             world.reseed(world.seed);
@@ -512,6 +511,7 @@ public final class GameActivity extends Activity {
             }
         }
         Player created = new Player(spawnX + 0.5, y + 0.05, spawnZ + 0.5, 0f);
+        created.moveToSurface(world);
         created.setSpawn(created.x, created.y, created.z);
         return created;
     }

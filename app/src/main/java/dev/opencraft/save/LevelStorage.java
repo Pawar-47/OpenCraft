@@ -24,7 +24,9 @@ import dev.opencraft.world.World;
  */
 public final class LevelStorage {
 
-    private static final int FORMAT = 1;
+    // Format 2 pairs with the chunk format change: a level written against the old block ids
+    // cannot be interpreted, so it is discarded and a fresh world is generated.
+    private static final int FORMAT = 2;
     private static final String LEVEL_FILE = "level.dat";
     private static final String CHUNK_DIR = "chunks";
 
