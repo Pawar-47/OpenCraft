@@ -39,7 +39,7 @@ public final class EntityRenderer {
         float v0 = atlas.v0(tile);
         float v1 = atlas.v1(tile);
 
-        for (Mob mob : world.mobs().mobs()) {
+        for (Mob mob : world.mobs.mobs()) {
             double halfWidth = mob.type.width / 2.0;
             double height = mob.type.height;
             int sky = world.skyLightAt((int) Math.floor(mob.x),
