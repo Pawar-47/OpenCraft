@@ -140,8 +140,11 @@ public final class LevelStorage implements World.ChunkSource {
 
     private void writeLevel(World world, Player player) throws IOException {
         File levelFile = new File(root, LEVEL_FILE);
+        // Written through a temporary file and renamed: a save interrupted halfway must not
+        // replace a readable level with a truncated one.
+        File temporary = new File(root, LEVEL_FILE + ".tmp");
 
-        try (DataOutputStream out = new DataOutputStream(new GZIPOutputStream(new FileOutputStream(levelFile)))) {
+        try (DataOutputStream out = new DataOutputStream(new GZIPOutputStream(new FileOutputStream(temporary)))) {
             out.writeInt(FORMAT);
             out.writeLong(world.seed);
             out.writeLong(world.gameTime);
@@ -164,6 +167,10 @@ public final class LevelStorage implements World.ChunkSource {
             out.writeFloat(player.health);
             out.writeFloat(player.food);
             writeInventory(out, player);
+        }
+        if (!temporary.renameTo(levelFile)) {
+            temporary.delete();
+            throw new IOException("cannot replace " + levelFile);
         }
     }
 

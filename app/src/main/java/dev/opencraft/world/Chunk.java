@@ -144,13 +144,22 @@ public final class Chunk {
         return true;
     }
 
+    /**
+     * Writes the chunk through a temporary file and renames it into place, so an interrupted
+     * write leaves the previous copy intact instead of a truncated file that cannot be read.
+     */
     public void write(File file) throws IOException {
-        try (DataOutputStream out = new DataOutputStream(new GZIPOutputStream(new FileOutputStream(file)))) {
+        File temporary = new File(file.getPath() + ".tmp");
+        try (DataOutputStream out = new DataOutputStream(new GZIPOutputStream(new FileOutputStream(temporary)))) {
             out.writeInt(FORMAT);
             out.writeInt(x);
             out.writeInt(z);
             for (short value : blocks) out.writeShort(value);
             out.write(meta);
+        }
+        if (!temporary.renameTo(file)) {
+            temporary.delete();
+            throw new IOException("cannot replace " + file);
         }
     }
 

@@ -155,8 +155,9 @@ daemon thread after the surface pauses, so it cannot block the frame loop.
 
 The level file lists every chunk the world has produced and every resident chunk is written when
 the surface pauses. A chunk the player changed is written when it is evicted, so an edit survives
-leaving the area even before the next save. What is still missing from the format is an atomic
-temporary-file rename and a write thread for those evictions; both are Stage 4.
+leaving the area even before the next save. Both the level file and a chunk file are written to a
+temporary file and renamed into place, so a save that is interrupted or fails halfway leaves the
+previous readable copy instead of a truncated one.
 
 ## Asset policy
 

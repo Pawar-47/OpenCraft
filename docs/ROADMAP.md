@@ -16,7 +16,8 @@ per-category diff.
 
 ## Phase 1 — Foundation (this repository, current)
 
-- Gradle Android app in Java, CI build, tests scaffolded later.
+- Gradle Android app in Java, CI build, and two automated checks: engine checks on a plain JVM
+  (`tools/harness/`) and an emulator run that launches the APK and collects what it prints.
 - Block/item/biome/recipe registries as audited data tables.
 - Noise stack, heightfield, rivers, caves, veins, vegetation, 54 biome climate table.
 - Chunk store with block state metadata, world access layer, ray casting.
