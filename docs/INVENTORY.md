@@ -129,10 +129,13 @@ State: `PARTIAL` · code: `world/gen/TerrainGenerator.java`
 
 ## 8. Structure and naturally generated building
 
-State: `PLANNED` · phase 6. Required: structure registry, jigsaw/template placement, all
-structure types (mineshafts, strongholds, monuments, mansions, outposts, ancient cities,
-trial chambers, ruined portals, shipwrecks, ocean ruins, igloos, desert temples, jungle
-temples, witch huts, bastions, fortresses, end cities, villages).
+State: `PARTIAL` · code: `world/gen/StructureGenerator.java`
+
+| Entry | State | Notes |
+| --- | --- | --- |
+| Boulders, loose rocks, ruined huts, camps and desert wells | `PARTIAL` | Placed per chunk from a seed, terrain-adaptive by column height; no loot, no jigsaw pieces, no rotation |
+| Structures as data with template pieces, jigsaw placement and loot tables | `PLANNED` | Phase 6 |
+| The reference structure catalogue: mineshafts, strongholds, ocean monuments, woodland mansions, pillager outposts, ancient cities, trial chambers, ruined portals, shipwrecks, ocean ruins, igloos, desert and jungle temples, witch huts, fossils, nether fortresses, bastions, end cities | `PLANNED` | Phase 6 |
 
 ## 9. Village and settlement type
 

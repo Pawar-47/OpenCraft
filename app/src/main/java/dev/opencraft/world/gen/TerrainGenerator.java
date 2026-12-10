@@ -120,6 +120,7 @@ public final class TerrainGenerator {
         carveCaves(chunk, heights);
         placeOres(chunk, random);
         decorate(chunk, heights, biomes, random);
+        StructureGenerator.generate(chunk, random, biomes, heights);
     }
 
     private void column(Chunk chunk, int lx, int lz, int worldX, int worldZ, int height, Biome biome) {

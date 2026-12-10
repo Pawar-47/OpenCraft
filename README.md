@@ -57,6 +57,11 @@ What runs today:
   a dead mob drops its loot, a tap hits the mob in front of you (using the held item's attack
   damage and durability), hostile mobs hit back with knockback, and death respawns you at the
   spawn point with your items lost.
+- **Structures**: small surface structures placed during generation — boulders in taiga and
+  highlands, loose rocks in open country, ruined huts and camps in plains, and desert wells.
+  Each adapts to the ground height of its own column, so a hut on a slope sits on a stepped
+  foundation instead of floating. Villages, mineshafts, strongholds, monuments and the rest of the
+  structure catalogue are not implemented.
 - **Persistence**: gzip level header plus one gzip file per chunk, versioned format.
 - **Commands**: `/help /seed /stats /selftest /time /weather /gamerule /tp /setblock /fill
   /give /clear /gamemode /fly /biome /locate /difficulty /kill /version`.
