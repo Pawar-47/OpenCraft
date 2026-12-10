@@ -7,6 +7,7 @@ import java.util.List;
 import dev.opencraft.item.ItemStack;
 import dev.opencraft.item.Items;
 import dev.opencraft.world.Block;
+import dev.opencraft.world.Blocks;
 import dev.opencraft.world.World;
 
 /**
@@ -129,7 +130,8 @@ public final class MobManager {
 
     private static int surfaceY(World world, int x, int z) {
         for (int y = 200; y > -60; y--) {
-            if (world.getBlock(x, y, z).solid) return y;
+            // Loaded-only block access: spawning must never generate terrain.
+            if (Blocks.get(world.getBlockId(x, y, z)).solid) return y;
         }
         return Integer.MIN_VALUE;
     }

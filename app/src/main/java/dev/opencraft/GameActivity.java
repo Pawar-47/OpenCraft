@@ -76,6 +76,12 @@ public final class GameActivity extends Activity {
         Player loaded = storage.load(world);
         if (loaded != null) {
             player = loaded;
+            // A save from an older build can leave the player inside terrain or in mid air.
+            int feetY = (int) Math.floor(player.y - 0.2);
+            if (!Blocks.get(world.getBlockId((int) Math.floor(player.x), feetY,
+                    (int) Math.floor(player.z))).solid) {
+                player.moveToSurface(world);
+            }
         } else {
             world.seed = System.nanoTime();
             world.reseed(world.seed);

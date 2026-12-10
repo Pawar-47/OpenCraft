@@ -29,14 +29,14 @@ import dev.opencraft.world.gen.Biome;
  */
 public final class WorldRenderer implements GLSurfaceView.Renderer {
 
-    private static final int VIEW_CHUNKS = 2;
-    private static final int GENERATE_BUDGET = 2;
-    private static final int MESH_BUDGET = 1;
-    private static final int LIGHT_BUDGET = 1;
+    private static final int VIEW_CHUNKS = 3;
+    private static final int GENERATE_BUDGET = 3;
+    private static final int MESH_BUDGET = 2;
+    private static final int LIGHT_BUDGET = 2;
     private static final double TICK_SECONDS = 0.05;
 
-    private static final float FOG_START = 18f;
-    private static final float FOG_END = 36f;
+    private static final float FOG_START = 30f;
+    private static final float FOG_END = 46f;
 
     private final World world;
     private final Player player;
@@ -152,6 +152,20 @@ public final class WorldRenderer implements GLSurfaceView.Renderer {
                         generateBudget--;
                     }
                 }
+            }
+        }
+
+        // The chunk the player stands in is served first, so the ground under the camera is
+        // never missing while the rest of the ring fills in.
+        Chunk standing = world.getChunk(centerX, centerZ);
+        if (standing != null) {
+            if (!standing.lit) {
+                LightEngine.lightChunk(standing);
+            }
+            long standingKey = Chunk.key(centerX, centerZ);
+            if (meshes.get(standingKey) == null || standing.dirty) {
+                meshes.put(standingKey, ChunkMeshBuilder.build(world, standing, atlas));
+                standing.dirty = false;
             }
         }
 
@@ -272,7 +286,7 @@ public final class WorldRenderer implements GLSurfaceView.Renderer {
         GLES20.glDepthMask(true);
         GLES20.glDisable(GLES20.GL_BLEND);
 
-        hud.draw(player, world, aspect);
+        hud.draw(player, world, aspect, meshCount);
     }
 
     private static float clamp01(float value) {
@@ -286,5 +300,10 @@ public final class WorldRenderer implements GLSurfaceView.Renderer {
                 + " biome=" + world.generator().biomeAt((int) Math.floor(player.x),
                 (int) Math.floor(player.z)).key
                 + " day=" + String.format(java.util.Locale.US, "%.2f", world.timeOfDay());
+    }
+
+    /** Number of chunk meshes currently drawn, for the HUD. */
+    public int meshCount() {
+        return meshCount;
     }
 }

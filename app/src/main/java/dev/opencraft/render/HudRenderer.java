@@ -83,7 +83,7 @@ public final class HudRenderer {
                 .order(ByteOrder.nativeOrder()).asFloatBuffer();
     }
 
-    public void draw(Player player, World world, float aspect) {
+    public void draw(Player player, World world, float aspect, int chunks) {
         this.aspect = aspect;
         size = 0;
 
@@ -146,7 +146,8 @@ public final class HudRenderer {
                 -0.97f, 0.86f, 0.011f, 0.85f, 0.95f, 0.85f, 0.9f);
         text("TIME " + (world.gameTime % World.DAY_LENGTH),
                 -0.97f, 0.78f, 0.011f, 0.85f, 0.9f, 1f, 0.9f);
-        text("MOBS " + world.mobs.count() + " ITEMS " + world.mobs.items().size(),
+        text("MOBS " + world.mobs.count() + " ITEMS " + world.mobs.items().size()
+                        + " CHUNKS " + chunks,
                 -0.97f, 0.70f, 0.011f, 0.9f, 0.9f, 0.9f, 0.8f);
 
         ItemStack selected = player.inventory.selectedStack();
