@@ -177,6 +177,7 @@ public final class Player {
 
         onGround = false;
         move(world, vx * dt, vy * dt, vz * dt);
+        unstick(world);
 
         if (x < -3.0e7) x = -3.0e7;
         if (x > 3.0e7) x = 3.0e7;
@@ -231,9 +232,32 @@ public final class Player {
         return false;
     }
 
+    /**
+     * If the player ends up inside a solid block (a bad save, a teleport, a block placed on
+     * them), lift them out. Vanilla pushes the body out of a block; without this, the camera
+     * sits inside terrain and every surrounding face is culled, which looks like a grey wall.
+     */
+    private void unstick(World world) {
+        int headY = (int) Math.floor(y + EYE_HEIGHT);
+        int feetY = (int) Math.floor(y + 0.1);
+        for (int by = feetY; by <= headY; by++) {
+            Block atBody = Blocks.get(world.getBlockId((int) Math.floor(x), by, (int) Math.floor(z)));
+            if (!atBody.solid) continue;
+            for (int step = 0; step < 4; step++) {
+                y += 1.0;
+                if (!Blocks.get(world.getBlockId((int) Math.floor(x),
+                        (int) Math.floor(y + 0.1), (int) Math.floor(z))).solid
+                        && !Blocks.get(world.getBlockId((int) Math.floor(x),
+                        (int) Math.floor(y + EYE_HEIGHT), (int) Math.floor(z))).solid) {
+                    vy = 0;
+                    return;
+                }
+            }
+        }
+    }
+
     /** Places the player on the highest solid block in a column. */
-    public void moveToSurface(World world) {
-        int ix = (int) Math.floor(x);
+    public void moveToSurface(World world) {        int ix = (int) Math.floor(x);
         int iz = (int) Math.floor(z);
         for (int y = 300; y > -64; y--) {
             if (Blocks.get(world.blockIdAt(ix, y, iz)).solid) {
