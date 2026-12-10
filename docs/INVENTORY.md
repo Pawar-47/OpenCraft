@@ -1,0 +1,297 @@
+# Master content inventory
+
+This is the tracking document for complete parity work. Every category the finished game must
+cover is listed here with its current state, where it lives in the code, and which roadmap
+phase finishes it.
+
+**Nothing may be marked `DONE` because it "mostly works".** `DONE` means the entry's actual
+functionality, appearance, interactions and integration are implemented *and* verified by the
+checks in `docs/VERIFICATION.md`.
+
+## Reference version
+
+Target: the Java Edition 1.20.x feature set (1.20.5 data era), overworld build range
+`-64..319`, 16x16 chunks, 24 sections, 20 ticks per second. The reference version is pinned in
+one place, this section, so later phases add content against a single definition instead of a
+moving target.
+
+## Status legend
+
+| Status | Meaning |
+| --- | --- |
+| `DONE` | Implemented and verified against the checklist for that entry. |
+| `PARTIAL` | Real implementation exists and runs, but listed sub-features are missing. |
+| `PLANNED` | Not implemented. Scheduled in `docs/ROADMAP.md`. Nothing pretends otherwise. |
+| `BLOCKED` | Waiting on another entry. |
+
+Live counts of every registry are reported in game by the `/stats` command, so this document
+never has to invent numbers:
+
+```
+/stats → blocks=… items=… biomes=… recipes=… chunks=…
+```
+
+## 1. Biome and biome variant
+
+State: `PARTIAL` · code: `world/gen/Biomes.java`, `world/gen/Biome.java`, `world/gen/TerrainGenerator.java`
+
+| Entry | State | Notes |
+| --- | --- | --- |
+| Overworld biome table (54 entries incl. ocean, beach, forest, taiga, jungle, badlands, peaks, caves, mushroom, cherry) | `DONE` | Each carries temperature, downfall, surface/subsurface/underwater blocks, tree identity, cover densities, grass/foliage/water tints, snow flag |
+| Climate table (temperature, humidity, elevation, river) selecting biomes | `DONE` | `Biomes.pick` |
+| Deep and surface ocean variants, warm/lukewarm/cold/frozen oceans | `DONE` | Selected by elevation and temperature |
+| Rivers and frozen rivers | `PARTIAL` | Carved by a river noise, biome assigned; no river bank blending yet |
+| Cave biomes as underground volumes (lush, dripstone, deep dark) | `PARTIAL` | Present as data; not yet selected by depth/3D noise during generation |
+| Nether and End biome generation | `PLANNED` | Data entries exist; dimension generators are phase 7 |
+| Multi-noise style climate parameters, parameter blending and neighbour smoothing | `PLANNED` | Phase 4 |
+| Biome-specific structure lists, mob spawn lists, ambient sound, weather behaviour | `PLANNED` | Phases 5, 6, 9 |
+| Biome variants (e.g. `*_hills` legacy variants, beach/snowy transitions) | `PARTIAL` | Modern-style table present, legacy variant list audited in phase 4 |
+
+## 2. Block and block state
+
+State: `PARTIAL` · code: `world/Blocks.java`, `world/Block.java`, `world/BlockBuilder.java`
+
+| Entry | State | Notes |
+| --- | --- | --- |
+| Block registry with hardness, resistance, light, solid, opaque, cutout, liquid, plant, gravity, replaceable, state count, colour, texture style | `DONE` | Data table, audited at start up |
+| Terrain, stone family, ore, mineral, wood, plant, nether, end, redstone, technical and 16-colour sets | `PARTIAL` | Broad first pass; the remaining 1.20 blocks (coral, copper oxidation levels, candle/amethyst clusters, banners, signs, doors, trapdoors, stairs, slabs, walls, fences, buttons of every material, etc.) are phase 2 |
+| Per-position block state storage | `PARTIAL` | `Chunk` stores block id + 4 bit meta; typed state properties (facing, half, waterlogged, powered, age) are phase 2 |
+| Block items for placeable blocks | `DONE` | Generated from the block table |
+| Block entities (chests, furnaces, signs, banners, beds, beacons, conduits, lecterns, jukeboxes) | `PLANNED` | Phase 3 |
+| Block update/neighbour notification, scheduled ticks, random ticks | `PARTIAL` | `Chunk.dirty` for meshing only; world tick scheduler is phase 3 |
+| Explosion resistance consumers, piston movement, falling blocks | `PARTIAL` | Data present; behaviour phase 3 |
+
+## 3. Item and item variant
+
+State: `PARTIAL` · code: `item/Items.java`, `item/ItemStack.java`, `item/Inventory.java`
+
+| Entry | State | Notes |
+| --- | --- | --- |
+| Materials, food, tools, armour families, utility, projectile, bucket and potion items | `PARTIAL` | Generated families and explicit entries; item-by-item audit vs the reference list is phase 2 |
+| Stack sizes, durability, tool tier, mining speed, attack damage, food value, enchantability | `DONE` | Fields on every `Item` |
+| Durability consumption, tool-tier gating of drops, cooldowns, attack timing | `PLANNED` | Phase 3 |
+| Item variants (potion contents, tipped arrows, spawn eggs, music discs, banners, books) | `PLANNED` | Phase 3 |
+| Inventory: 36 main slots, hotbar selection, merging, armour and off hand | `PARTIAL` | Slots and merging work; containers/UI screens are phase 3 |
+
+## 4. Mob and entity
+
+State: `PLANNED` · phase 5
+
+Nothing is implemented. Required: entity registry, AI goals, pathfinding, spawning rules,
+despawn rules, breeding, taming, villager professions and trades, boss entities, projectiles,
+item entities, boats and minecarts, entity persistence.
+
+## 5. Animal and creature
+
+State: `PLANNED` · phase 5. Covered by the mob phase; listed separately here because the
+acceptance criteria name it separately.
+
+## 6. Plant, tree and vegetation
+
+State: `PARTIAL` · code: `world/gen/TerrainGenerator.java`, `world/Blocks.java`
+
+| Entry | State | Notes |
+| --- | --- | --- |
+| Eight tree shapes (oak, birch, spruce, jungle, acacia, dark oak, mangrove, cherry) plus cactus | `DONE` | Generated per biome chance |
+| Ground cover: grass, fern, dead bush, ten flowers, mushrooms, bamboo | `DONE` | Placed during decoration |
+| Crops (wheat, carrots, potatoes, beetroot, nether wart, sweet berries) as blocks | `PARTIAL` | Blocks registered; growth stages and farming are phase 3 |
+| Sapling growth, bonemeal, vine/mangrove propagation, big mushroom, chorus growth | `PLANNED` | Phase 3 |
+| Full 1.20 vegetation list (coral fans, kelp, seagrass, big dripleaf, spore blossom, azalea, cave vines, glow berries) | `PLANNED` | Phase 2 data, phase 4 placement |
+
+## 7. Mineral, ore and geological formation
+
+State: `PARTIAL` · code: `world/gen/TerrainGenerator.java`
+
+| Entry | State | Notes |
+| --- | --- | --- |
+| Coal, copper, iron, gold, redstone, lapis, diamond, emerald veins with deepslate variants and y ranges | `DONE` | Random-walk veins, stone/deepslate replacement |
+| Rock blobs (andesite, diorite, granite, tuff, gravel, dirt) | `DONE` | |
+| Raw ore blocks, mineral blocks, ancient debris (data) | `DONE` | Nether placement is phase 7 |
+| Amethyst geodes, dripstone clusters, large ore veins, cave/floor ore distribution tuned per 1.20 | `PLANNED` | Phase 4 |
+
+## 8. Structure and naturally generated building
+
+State: `PLANNED` · phase 6. Required: structure registry, jigsaw/template placement, all
+structure types (mineshafts, strongholds, monuments, mansions, outposts, ancient cities,
+trial chambers, ruined portals, shipwrecks, ocean ruins, igloos, desert temples, jungle
+temples, witch huts, bastions, fortresses, end cities, villages).
+
+## 9. Village and settlement type
+
+State: `PLANNED` · phase 6. Required: village generator, piece templates, profession/workstation
+pairing, villager housing logic, zombie villages, village type per biome.
+
+## 10. Dimension and dimension-specific feature
+
+State: `PARTIAL` · code: `world/World.java`, `world/gen/*`
+
+| Entry | State | Notes |
+| --- | --- | --- |
+| Overworld dimension (build range, sea level, sky, day cycle) | `DONE` | |
+| Nether dimension generation (netherrack terrain, lava sea, soul sand valleys, biomes, fortresses) | `PLANNED` | Phase 7 |
+| End dimension generation (main island, end cities, outer islands) | `PLANNED` | Phase 7 |
+| Portal linking and coordinate scaling | `PLANNED` | Phase 7 |
+| Custom dimensions via data packs | `PLANNED` | Phase 11 |
+
+## 11. Cave and underground formation
+
+State: `PARTIAL`
+
+| Entry | State | Notes |
+| --- | --- | --- |
+| Tunnel and chamber carving from 3D noise | `DONE` | `TerrainGenerator.carveCaves` |
+| Aquifer/water table handling, lava lakes, ravines, noodle caves, cave biome choice, amethyst geode placement | `PLANNED` | Phase 4 |
+
+## 12. Terrain and environmental feature
+
+State: `PARTIAL`
+
+| Entry | State | Notes |
+| --- | --- | --- |
+| Continental/erosion/ridge heightfield, rivers, beaches, mountain peaks, sea level fill | `DONE` | |
+| Surface rules per biome (grass, podzol, mycelium, sand, red sand, terracotta, snow, gravel, mud) | `DONE` | |
+| Terrain features: lakes, waterfalls, floating islands, icebergs, frozen surface, dunes, surface fossil | `PLANNED` | Phase 4 |
+
+## 13. Crafting and smelting recipe
+
+State: `PARTIAL` · code: `crafting/Recipe.java`, `crafting/Recipes.java`
+
+| Entry | State | Notes |
+| --- | --- | --- |
+| Shaped recipes with mirroring and offset placement, shapeless recipes, 3x3 grid matching | `DONE` | |
+| Recipe data: wood conversions, tools and armour per material, storage blocks both directions, utility blocks | `PARTIAL` | First pass; full 1.20 recipe list is phase 3 |
+| Smelting, blasting, smoking, campfire cooking, stonecutting, smithing, brewing, crafting special cases | `PLANNED` | Phase 3 |
+| Recipe book, unlock conditions, recipe serialisation | `PLANNED` | Phase 3 |
+
+## 14. Tool, weapon and armour type
+
+State: `PARTIAL`
+
+| Entry | State | Notes |
+| --- | --- | --- |
+| Six material tiers x five tool types, six armour materials x four slots, shears, flint and steel, fishing rod, bow, crossbow, trident, shield, elytra, brush, spyglass | `PARTIAL` | Data complete for the listed items; durability, mining speed application and armour points in combat are phase 3 |
+| Enchantment application, anvil repair and renaming, mending | `PLANNED` | Phase 3 |
+
+## 15. Food and consumable
+
+State: `PARTIAL`. Data for hunger values is present (`Items.food`). Eating, saturation,
+regeneration timing, side effects (poison, nausea), bowl returns and stack rules are phase 3.
+
+## 16. Enchantment and potion
+
+State: `PLANNED` · phase 8. Required: enchantment registry, enchanting table maths, anvil
+combining, every potion and effect with durations and amplifiers, brewing stand recipes,
+beacon effects, tipped arrows, lingering clouds.
+
+## 17. Redstone component
+
+State: `PARTIAL` · data only. Wire, torch, repeater, comparator, piston, sticky piston,
+observer, dispenser, dropper, hopper, rails, lever, buttons, pressure plates, lamp, target,
+note block, jukebox, daylight detector, tripwire and hook are registered as blocks with state
+counts. **No signal simulation exists yet**: power propagation, update ordering, quasi
+connectivity quirks, comparator modes, hopper transfer and minecart logic are phase 9.
+
+## 18. Fluid and fluid interaction
+
+State: `PARTIAL`. Water and lava blocks with level metadata and swimming physics exist.
+Flow spread, source/destination rules, waterlogging, lava/water conversion, flow direction
+state, fluid mixing and bucket placement are phase 9.
+
+## 19. Weather and atmospheric effect
+
+State: `PARTIAL`. `World.weather` (clear/rain/thunder), `/weather` and a deterministic weather
+cycle exist. Rain/snow precipitation rendering, lightning, thunder audio, sky gradient by
+biome and time, fog by biome and weather are phase 10.
+
+## 20. Sound and gameplay event
+
+State: `PLANNED` · phase 10. Required: sound event registry, positional audio, block break/place
+sounds per material, mob sounds, ambient loops, music, UI sounds, sound categories and volume
+settings. All audio must be original or appropriately licensed — no extracted game audio.
+
+## 21. Particle and visual effect
+
+State: `PLANNED` · phase 10. Required: particle registry, block break and dust particles,
+splash, lava pop, smoke, flames, crit, enchant glyphs, explosion, portal, note, bubble.
+
+## 22. Animation and entity behaviour
+
+State: `PLANNED` · phase 5. Required: entity model/animation system, walk and idle animations,
+head tracking, item use animations, player arm swing, block/item render models beyond cubes.
+
+## 23. Advancement and achievement
+
+State: `PLANNED` · phase 11. Required: advancement registry and triggers, progress storage,
+advancement UI, recipe unlocks tied to advancements.
+
+## 24. Game rule and configuration
+
+State: `PARTIAL` · code: `world/World.java`, `command/Commands.java`
+
+| Entry | State | Notes |
+| --- | --- | --- |
+| Game rule table with defaults and `/gamerule` get/set | `DONE` | 12 rules incl. daylight cycle, weather cycle, mob spawning, keep inventory, random tick speed |
+| Rules actually consumed by simulation | `PARTIAL` | Daylight cycle, weather cycle, difficulty stored; the rest take effect as their systems arrive |
+| Options screen: render distance, FOV, GUI scale, sound, gamma, subtitles, controls remap | `PLANNED` | Phase 12 |
+| Data-driven configuration (data packs, resource packs, world presets) | `PLANNED` | Phase 11 |
+
+## 25. Command and command-block capability
+
+State: `PARTIAL` · code: `command/Commands.java`
+
+| Entry | State | Notes |
+| --- | --- | --- |
+| `/help /seed /stats /time /weather /gamerule /tp /setblock /fill /give /clear /gamemode /fly /biome /locate /difficulty /kill /version` | `DONE` | Working dispatcher with relative `~` coordinates, fill volume limit, feedback text |
+| Remaining command surface: `/execute`, `/clone`, `/data`, `/summon`, `/effect`, `/enchant`, `/particle`, `/scoreboard`, `/tag`, `/team`, `/worldborder`, `/spawnpoint`, `/setworldspawn`, `/playsound`, `/stopsound`, `/recipe`, `/advancement`, `/loot`, `/item`, `/ride`, `/spectate`, `/title`, `/bossbar`, `/forceload`, `/place`, `/random`, `/function`, `/schedule`, `/return`, `/attribute`, `/damage`, `/tick`, `/dialogue` | `PLANNED` | Phase 11 |
+| Command blocks, functions, tags, selectors (`@a @p @s @e @r` with arguments) | `PLANNED` | Phase 11 |
+
+## 26. World-generation feature
+
+State: `PARTIAL`
+
+| Entry | State | Notes |
+| --- | --- | --- |
+| Heightfield, rivers, caves, veins, vegetation, biome surface rules | `DONE` | |
+| Structure generation, feature ordering by generation step, carvers vs features ordering, ore/generate features as data | `PLANNED` | Phases 4-6 |
+| Seed parity: same seed produces the same terrain as the reference version | `PLANNED` (by design different) | Noise stack is original; parity of *content*, not of literal seeds is the target. This is documented, not hidden |
+
+## 27. Multiplayer and server capability
+
+State: `PLANNED` · phase 13. Required: LAN discovery, dedicated server, protocol,
+entity/block synchronisation, chat, player skins, permissions, ops, whitelist.
+
+## 28. Technical and extensibility feature
+
+State: `PARTIAL`
+
+| Entry | State | Notes |
+| --- | --- | --- |
+| Registry-driven content with start up audits (unique keys/ids, air first, sane states) | `DONE` | `Blocks.audit`, `Items`, `Biomes`, `Recipes` |
+| Versioned save format (level header + per-chunk files, format ids) | `DONE` | `save/LevelStorage`, `Chunk.write/read` |
+| Data-driven content loading from files, data pack style resources | `PLANNED` | Phase 11 |
+| Debug tooling: `/stats`, hitboxes, chunk borders, time controls | `PARTIAL` | `/stats` and commands live; overlays phase 12 |
+| Automated verification in CI | `PARTIAL` | APK build runs in CI; test suite phase 2 |
+
+## Engine-level inventory
+
+These rows cover the systems the categories above depend on.
+
+| System | State | Notes |
+| --- | --- | --- |
+| Fixed 20 tick simulation loop with frame accumulator | `DONE` | `render/WorldRenderer.onDrawFrame` |
+| Chunk streaming (generate budget, mesh budget, unload) | `DONE` | 3 chunk radius, 4 generate + 2 mesh per frame |
+| Block collision, gravity, jump, swim, sneak, sprint, flight | `DONE` | `entity/Player` |
+| Sky light / block light engine (15 level propagation) | `PLANNED` | Phase 3. Faces use fixed shading today; this is a known placeholder, not parity |
+| Ambient occlusion and smooth lighting | `PLANNED` | Phase 3 |
+| Transparent render pass with sorting | `PLANNED` | Phase 3. Water renders opaque today |
+| Biome colour blending into vertex colours | `PLANNED` | Phase 4 |
+| HUD (crosshair, hotbar icons, health, hunger, debug overlay) | `PLANNED` | Phase 3. Hotbar slot name is a text button today |
+| Text rendering and font atlas | `PLANNED` | Phase 3 |
+| Audio engine | `PLANNED` | Phase 10 |
+| Save-on-background and level migration | `PARTIAL` | Saves on a daemon thread; migration hooks phase 12 |
+
+## Gaps register
+
+Every gap above is a `PARTIAL` note or a `PLANNED` row with a phase. There is no backlog item
+that is missing from this document, and no `DONE` row without a matching entry in
+`docs/VERIFICATION.md`. Adding content means editing this file in the same commit as the code.

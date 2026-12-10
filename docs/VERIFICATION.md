@@ -1,0 +1,91 @@
+# Verification
+
+A feature is complete only when it has been verified. This file defines what verification means
+for each kind of feature and lists the checks that exist today.
+
+## Automated checks
+
+| Check | Where | What it proves |
+| --- | --- | --- |
+| Debug APK builds | GitHub Actions `Android CI`, `gradle :app:assembleDebug` | The whole source tree compiles against the Android SDK, so no file is stale or unreferenced-but-broken |
+| APK artifact uploaded | Same workflow | The build produced an installable artifact |
+| Block registry audit | `Blocks.audit()` on start up | Unique keys and ids, `air` is id 0, id order matches declaration order, state counts in range, transparent solids declare cutout |
+| Item registry | Built when `Items` initialises | Tool and armour families are generated from material rows, so a family cannot be missing a member; block items are generated from blocks |
+| Recipe registry | `Recipes` initialises on start up; `GameActivity` fails if empty | Every recipe references an item that exists (`Recipes.item()` throws on unknown keys) |
+| Live registry counts | `/stats` in game | Reports block, item, biome, recipe and chunk counts from the running process |
+
+Not yet automated: unit tests. Phase 2 adds a JVM test source set with registry, recipe and
+save-format tests, and phase 3 adds generation determinism tests. Until then this file says so
+explicitly rather than implying coverage that does not exist.
+
+## Manual checklists
+
+### World generation
+
+- [ ] New world spawns on solid ground, not in water or inside a block.
+- [ ] Walking 200 blocks in one direction generates terrain without holes at chunk borders.
+- [ ] Ocean, beach, plains, forest, taiga, desert, savanna, jungle, badlands, swamp, peaks and
+      a snowy biome all appear within a reasonable exploration distance.
+- [ ] Caves open to the surface somewhere and do not flood the world.
+- [ ] Ore veins appear in their intended depth bands.
+- [ ] Trees match their biome (spruce conical, acacia slanted, jungle tall, cactus in desert).
+- [ ] Rivers form connected valleys.
+
+### Blocks and interaction
+
+- [ ] Breaking a block removes it, drops the matching item and updates the hotbar.
+- [ ] Placing a block puts it against the aimed face, not inside the player.
+- [ ] Unbreakable blocks (bedrock, portal frames, end portal) refuse to break.
+- [ ] Plants render as cross models and do not cull their neighbours.
+- [ ] Water surfaces render at the surface level and do not render internal faces.
+- [ ] Re-entering a chunk after leaving shows the edited blocks, not regenerated terrain.
+
+### Player and physics
+
+- [ ] Gravity, jumping and landing behave consistently at 20 ticks per second.
+- [ ] Walking into a wall slides instead of stopping dead or clipping through.
+- [ ] Sneaking reduces speed; sprinting increases it; both end when the input ends.
+- [ ] Swimming rises while holding jump and sinks slowly otherwise.
+- [ ] Flight toggles with the `FLY` button and moves vertically with jump/sneak.
+
+### Persistence
+
+- [ ] Break a distinctive pattern of blocks, background the app, reopen it: the pattern is intact.
+- [ ] Player position, yaw, pitch, health, food, flight state and inventory survive a restart.
+- [ ] The level seed survives a restart (`/seed` before and after).
+- [ ] A corrupt or truncated chunk file is skipped without losing the rest of the level.
+
+### Commands
+
+- [ ] `/help` lists every implemented command.
+- [ ] `/time set night` changes the sky state, `/time query` reports it.
+- [ ] `/setblock` and `/fill` change the world visibly; `/fill` refuses oversized volumes.
+- [ ] `/give` adds the item and the hotbar label updates.
+- [ ] `/tp` with `~` coordinates is relative, without is absolute.
+- [ ] `/biome` and `/locate biome` report the generator's real answer.
+- [ ] `/gamerule doDaylightCycle false` freezes the clock.
+
+### Controls and interface
+
+- [ ] Left side drag moves, right side drag looks, both at the same time with two fingers.
+- [ ] Tap breaks, hold or second finger places; neither fires while dragging.
+- [ ] Hotbar switcher cycles slots and shows the selected item name.
+- [ ] Command prompt opens, runs a command and shows feedback.
+
+### Performance and stability
+
+- [ ] A 10 minute session on a mid-range device stays playable while generating new chunks.
+- [ ] No crash when flying to the build limits or to the world border.
+- [ ] No crash when backgrounding while a save is in progress.
+- [ ] Memory stays flat while exploring (meshes are dropped beyond the view radius).
+
+## Definition of done for an inventory row
+
+1. The behaviour exists in code and is reachable from normal play or a command.
+2. Its entry in `docs/INVENTORY.md` states what is implemented and what is not.
+3. At least one check above (automated or manual) covers it, and the check has been run.
+4. Visual or content entries also have a screenshot or a described comparison saved with the
+   change.
+
+Rows that fail 1-4 stay `PARTIAL` or `PLANNED`. Marking a row `DONE` without the check is a
+defect in this process, not a shortcut.

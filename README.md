@@ -1,0 +1,90 @@
+# OpenCraft
+
+An independent, Java-first reimplementation of the Java Edition sandbox survival game for
+native Android: block world, biome and terrain generation, chunk streaming, survival physics,
+a block/item/recipe catalogue and a server-style command dispatcher.
+
+OpenCraft is **not** a port of any existing code base and contains **no** copied game assets.
+Every texture is painted procedurally at runtime from each block's base colour and texture
+style, and every model is generated from block definitions.
+
+## Status: phase 1 of a phased parity plan
+
+This repository is the foundation, not a finished game. It deliberately keeps the architecture
+that a full parity build needs (registries as data, fixed tick simulation, chunk store,
+commands) and it ships a runnable slice: you can walk, look, break and place blocks, generate
+terrain across the full overworld biome table, save and load the world, and run commands.
+
+What runs today:
+
+- **World generation**: continental/erosion/ridge heightfield with rivers, 24 sections of
+  build height (-64..319), caves, 14 ore/rock vein tables, and vegetation (eight tree shapes,
+  flowers, grass, dead bushes, cacti).
+- **Biomes**: 54 biome entries with their own climate, surface materials, vegetation identity
+  and tints, selected by a climate table.
+- **Blocks**: a block registry with hardness, resistance, light, occlusion, liquid, plant,
+  gravity and state counts, plus per-position metadata in chunks.
+- **Items**: materials, food, tools and armour families generated from material tables, and one
+  block item per placeable block.
+- **Crafting**: shaped (mirrored accepted) and shapeless recipes over a 3x3 grid.
+- **Player**: 20 tick simulation, AABB collision, gravity, jumping, swimming, sneaking,
+  sprinting, creative flight, eye height.
+- **Rendering**: GLES2 with a procedurally painted 512x512 atlas, exposed-face chunk meshing,
+  cross models for plants, liquid surfaces, face shading, distance fog placeholder.
+- **Persistence**: gzip level header plus one gzip file per chunk, versioned format.
+- **Commands**: `/help /seed /stats /time /weather /gamerule /tp /setblock /fill /give /clear
+  /gamemode /fly /biome /locate /difficulty /kill /version`.
+- **Android UI**: touch movement stick, look drag, tap to break, hold or second finger to place,
+  jump/sneak/flight buttons, hotbar slot switcher, command prompt.
+
+What is not implemented yet: mobs and their AI, structures and villages, the Nether and the End
+generation, the light engine, redstone signal simulation, enchanting, brewing, trading,
+advancements, multiplayer, the full HUD and any audio. `docs/INVENTORY.md` tracks all of it
+category by category and `docs/ROADMAP.md` says which phase each item lands in.
+
+Nothing in this repository claims parity it does not have: incomplete systems are listed as
+incomplete.
+
+## Build
+
+The project is a standard Gradle Android application written in Java.
+
+- Android Studio: open the folder and run the `app` configuration.
+- Command line: `gradle :app:assembleDebug` (Gradle 8.7, JDK 17, Android SDK 34).
+- Continuous integration: every push builds the debug APK on GitHub Actions and uploads it as
+  the `OpenCraft-debug-apk` artifact.
+
+## Controls
+
+| Input | Action |
+| --- | --- |
+| Drag on the left third | Move (virtual stick) |
+| Drag on the right side | Look around |
+| Tap on the right side | Break the targeted block |
+| Hold on the right side, or second finger | Place the selected block |
+| `JUMP` / `SNEAK` | Hold to jump or sneak |
+| `FLY` | Toggle creative flight |
+| `SLOT <` / `SLOT >` | Change hotbar slot |
+| `CMD` | Open the command prompt |
+
+## Layout
+
+```
+app/src/main/java/dev/opencraft/
+  GameActivity.java        activity, touch controls, HUD, lifecycle
+  world/                   block registry, chunk store, world access, ray casting
+  world/gen/               noise, biome registry, terrain generator
+  item/                    item registry, stacks, inventory
+  crafting/                recipe model and registry
+  entity/                  player physics and AABB
+  render/                  atlas, shader, chunk mesher, renderer
+  command/                 command dispatcher
+  save/                    level persistence
+docs/                      inventory, roadmap, architecture, verification
+```
+
+## Licence and assets
+
+All code in this repository is original work. All textures, models, sounds and interface
+artwork are generated or authored for this project; no game assets or source code from another
+implementation are included. See `docs/ARCHITECTURE.md` for the asset policy.

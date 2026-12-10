@@ -1,0 +1,258 @@
+package dev.opencraft.world;
+
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+import dev.opencraft.world.gen.TerrainGenerator;
+
+/**
+ * The world: the chunk map, the generator, the clock and the block access layer every other
+ * system goes through (renderer, player physics, commands, redstone).
+ */
+public final class World {
+
+    /** Ticks in one full day/night cycle of the reference version. */
+    public static final int DAY_LENGTH = 24000;
+    /** Fixed simulation rate of the reference version. */
+    public static final int TICKS_PER_SECOND = 20;
+
+    public long seed;
+    public long gameTime;
+
+    /** 0 clear, 1 rain, 2 thunder, matching the reference version's weather states. */
+    public int weather;
+    public int weatherTicks;
+
+    /** Game rule table. Values are stored as strings like the reference version's commands. */
+    public final Map<String, String> gamerules = new HashMap<>();
+
+    private final Map<Long, Chunk> chunks = new HashMap<>();
+    private TerrainGenerator generator;
+
+    public World(long seed) {
+        this.seed = seed;
+        this.generator = new TerrainGenerator(seed);
+        gamerules.put("doDaylightCycle", "true");
+        gamerules.put("doWeatherCycle", "true");
+        gamerules.put("doMobSpawning", "true");
+        gamerules.put("doFireTick", "true");
+        gamerules.put("keepInventory", "false");
+        gamerules.put("mobGriefing", "true");
+        gamerules.put("naturalRegeneration", "true");
+        gamerules.put("randomTickSpeed", "3");
+        gamerules.put("commandBlockOutput", "true");
+        gamerules.put("doImmediateRespawn", "false");
+        gamerules.put("showCoordinates", "true");
+        gamerules.put("spawnRadius", "10");
+        gamerules.put("difficulty", "normal");
+    }
+
+    public void reseed(long seed) {
+        this.seed = seed;
+        this.generator = new TerrainGenerator(seed);
+    }
+
+    public TerrainGenerator generator() {
+        return generator;
+    }
+
+    // ------------------------------------------------------------------ chunk access
+
+    public Chunk getChunk(int cx, int cz) {
+        return chunks.get(Chunk.key(cx, cz));
+    }
+
+    /** Returns the chunk at this position, generating terrain and features on first use. */
+    public Chunk chunk(int cx, int cz) {
+        long key = Chunk.key(cx, cz);
+        Chunk chunk = chunks.get(key);
+        if (chunk == null) {
+            chunk = new Chunk(cx, cz);
+            chunks.put(key, chunk);
+            generator.generate(chunk);
+            chunk.populated = true;
+            chunk.dirty = true;
+        }
+        return chunk;
+    }
+
+    public void putChunk(Chunk chunk) {
+        chunks.put(Chunk.key(chunk.x, chunk.z), chunk);
+    }
+
+    public Collection<Chunk> loadedChunks() {
+        return Collections.unmodifiableCollection(chunks.values());
+    }
+
+    public List<Chunk> chunksWithin(int cx, int cz, int radius) {
+        List<Chunk> list = new ArrayList<>();
+        for (int dx = -radius; dx <= radius; dx++) {
+            for (int dz = -radius; dz <= radius; dz++) {
+                Chunk c = getChunk(cx + dx, cz + dz);
+                if (c != null) list.add(c);
+            }
+        }
+        return list;
+    }
+
+    public void unloadChunk(int cx, int cz) {
+        chunks.remove(Chunk.key(cx, cz));
+    }
+
+    // ------------------------------------------------------------------ block access
+
+    public int getBlockId(int x, int y, int z) {
+        if (!Chunk.contains(y)) return 0;
+        Chunk chunk = getChunk(x >> 4, z >> 4);
+        if (chunk == null) return 0;
+        return chunk.getBlockId(x & 15, y, z & 15);
+    }
+
+    /** Like {@link #getBlockId(int, int, int)} but generates the chunk if needed. */
+    public int blockIdAt(int x, int y, int z) {
+        if (!Chunk.contains(y)) return 0;
+        return chunk(x >> 4, z >> 4).getBlockId(x & 15, y, z & 15);
+    }
+
+    public void setBlockId(int x, int y, int z, int id) {
+        if (!Chunk.contains(y)) return;
+        Chunk chunk = chunk(x >> 4, z >> 4);
+        chunk.setBlockId(x & 15, y, z & 15, id);
+        chunk.dirty = true;
+    }
+
+    public void setBlockMeta(int x, int y, int z, int meta) {
+        if (!Chunk.contains(y)) return;
+        Chunk chunk = chunk(x >> 4, z >> 4);
+        chunk.setMeta(x & 15, y, z & 15, meta);
+    }
+
+    public int getBlockMeta(int x, int y, int z) {
+        if (!Chunk.contains(y)) return 0;
+        Chunk chunk = getChunk(x >> 4, z >> 4);
+        return chunk == null ? 0 : chunk.getMeta(x & 15, y, z & 15);
+    }
+
+    public Block getBlock(int x, int y, int z) {
+        return Blocks.get(blockIdAt(x, y, z));
+    }
+
+    public boolean isSolid(int x, int y, int z) {
+        return getBlock(x, y, z).solid;
+    }
+
+    public boolean isOpaque(int x, int y, int z) {
+        return getBlock(x, y, z).opaque;
+    }
+
+    public boolean isLiquid(int x, int y, int z) {
+        return getBlock(x, y, z).liquid;
+    }
+
+    /** True when nothing opaque stands between this position and the sky. */
+    public boolean isSkyExposed(int x, int y, int z) {
+        Chunk chunk = getChunk(x >> 4, z >> 4);
+        if (chunk == null) return true;
+        int lx = x & 15;
+        int lz = z & 15;
+        for (int yy = y + 1; yy < Chunk.MAX_Y; yy++) {
+            if (Blocks.get(chunk.getBlockId(lx, yy, lz)).opaque) return false;
+        }
+        return true;
+    }
+
+    // ------------------------------------------------------------------ time
+
+    public void tick() {
+        if (Boolean.parseBoolean(gamerules.get("doDaylightCycle"))) {
+            gameTime++;
+        }
+        if (Boolean.parseBoolean(gamerules.get("doWeatherCycle"))) {
+            if (weatherTicks > 0) {
+                weatherTicks--;
+                if (weatherTicks == 0) weather = 0;
+            } else {
+                // deterministic weather cycle: rain for a while, then clear for longer
+                long phase = gameTime % 24000L;
+                if (phase == 0L) weather = (gameTime / 24000L) % 8 == 0 ? 1 : 0;
+            }
+        }
+    }
+
+    public String gamerule(String name) {
+        return gamerules.get(name);
+    }
+
+    public boolean setGamerule(String name, String value) {
+        if (!gamerules.containsKey(name)) return false;
+        gamerules.put(name, value);
+        return true;
+    }
+
+    /** Day progress in [0,1), 0 at sunrise like the reference version's day time. */
+    public double timeOfDay() {
+        return (gameTime % DAY_LENGTH) / (double) DAY_LENGTH;
+    }
+
+    public boolean isDay() {
+        double t = timeOfDay();
+        return t < 0.5;
+    }
+
+    // ------------------------------------------------------------------ ray casting
+
+    /** A block hit from {@link #raycast(double, double, double, double, double, double, double)}. */
+    public static final class Hit {
+        public final int x;
+        public final int y;
+        public final int z;
+        /** The empty cell in front of the hit face, used for placement. */
+        public final int placeX;
+        public final int placeY;
+        public final int placeZ;
+
+        Hit(int x, int y, int z, int placeX, int placeY, int placeZ) {
+            this.x = x;
+            this.y = y;
+            this.z = z;
+            this.placeX = placeX;
+            this.placeY = placeY;
+            this.placeZ = placeZ;
+        }
+    }
+
+    /**
+     * Walks a ray in small increments and returns the first solid block it enters, together
+     * with the previous cell for block placement.
+     */
+    public Hit raycast(double ox, double oy, double oz, double dx, double dy, double dz, double maxDistance) {
+        double length = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        if (length < 1e-6) return null;
+        dx /= length;
+        dy /= length;
+        dz /= length;
+
+        int lastX = (int) Math.floor(ox);
+        int lastY = (int) Math.floor(oy);
+        int lastZ = (int) Math.floor(oz);
+        double step = 0.05;
+        for (double t = 0; t <= maxDistance; t += step) {
+            int bx = (int) Math.floor(ox + dx * t);
+            int by = (int) Math.floor(oy + dy * t);
+            int bz = (int) Math.floor(oz + dz * t);
+            if (bx == lastX && by == lastY && bz == lastZ) continue;
+            Block block = Blocks.get(blockIdAt(bx, by, bz));
+            if (block.solid && !block.liquid) {
+                return new Hit(bx, by, bz, lastX, lastY, lastZ);
+            }
+            lastX = bx;
+            lastY = by;
+            lastZ = bz;
+        }
+        return null;
+    }
+}

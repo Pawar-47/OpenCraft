@@ -1,0 +1,200 @@
+package dev.opencraft.render;
+
+import android.opengl.GLES20;
+
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+
+import dev.opencraft.world.Block;
+import dev.opencraft.world.Blocks;
+
+/**
+ * The texture atlas, painted at runtime.
+ *
+ * <p>Every block owns one 16x16 tile, drawn procedurally from the block's base colour and
+ * texture style with a deterministic hash so the look never changes between launches. No
+ * third party image is loaded, which keeps the art pipeline entirely independent.</p>
+ */
+public final class TextureAtlas {
+
+    public static final int TILE_PX = 16;
+    public static final int GRID = 32;
+    public static final int SIZE = TILE_PX * GRID;
+
+    private final int[] tileOf;
+    private int textureId;
+
+    public TextureAtlas() {
+        tileOf = new int[Math.max(1, Blocks.count())];
+        byte[] pixels = new byte[SIZE * SIZE * 4];
+        int capacity = GRID * GRID;
+        for (int i = 0; i < Blocks.count(); i++) {
+            int tile = i % capacity;
+            tileOf[i] = tile;
+            paintTile(pixels, tile, Blocks.get(i));
+        }
+        textureId = upload(pixels);
+    }
+
+    public int textureId() {
+        return textureId;
+    }
+
+    public int tileOf(Block block) {
+        return block.id >= 0 && block.id < tileOf.length ? tileOf[block.id] : 0;
+    }
+
+    public float u0(Block block) {
+        int tile = tileOf(block);
+        return (tile % GRID + 0.02f) / GRID;
+    }
+
+    public float u1(Block block) {
+        int tile = tileOf(block);
+        return (tile % GRID + 0.98f) / GRID;
+    }
+
+    public float v0(Block block) {
+        int tile = tileOf(block);
+        return (tile / GRID + 0.02f) / GRID;
+    }
+
+    public float v1(Block block) {
+        int tile = tileOf(block);
+        return (tile / GRID + 0.98f) / GRID;
+    }
+
+    private static void paintTile(byte[] pixels, int tile, Block block) {
+        int col = tile % GRID;
+        int row = tile / GRID;
+        int baseR = (block.color >> 16) & 0xFF;
+        int baseG = (block.color >> 8) & 0xFF;
+        int baseB = block.color & 0xFF;
+        int keyHash = block.key.hashCode();
+
+        for (int y = 0; y < TILE_PX; y++) {
+            for (int x = 0; x < TILE_PX; x++) {
+                int noise = hash(keyHash, x, y);
+                float shade = 0.94f + (noise & 15) / 15f * 0.12f;
+                int alpha = 255;
+
+                switch (block.style) {
+                    case PLANK:
+                        if (y % 8 == 7) shade = 0.78f;
+                        break;
+                    case LOG_SIDE:
+                        if (x % 5 == 0) shade = 0.8f;
+                        else shade *= 1.02f;
+                        break;
+                    case LOG_TOP: {
+                        double dx = x - 7.5;
+                        double dy = y - 7.5;
+                        double d = Math.sqrt(dx * dx + dy * dy);
+                        shade = (d < 2.0 || (d > 3.5 && d < 4.5) || d > 6.5) ? 1.12f : 0.9f;
+                        break;
+                    }
+                    case LEAVES:
+                        if ((noise & 7) == 0) alpha = 0;
+                        shade *= 0.92f;
+                        break;
+                    case PLANT:
+                    case FLOWER:
+                    case CROP: {
+                        alpha = plantAlpha(x, y, noise, block.style == TextureStyle.CROP);
+                        if (block.style == TextureStyle.FLOWER && y > 8 && (noise & 3) == 0) {
+                            shade = 1.25f;
+                        }
+                        break;
+                    }
+                    case ORE:
+                        if ((noise & 31) < 6) shade = 1.4f;
+                        break;
+                    case LIQUID:
+                        shade = 0.9f + (y & 3) * 0.03f;
+                        break;
+                    case BRICK: {
+                        boolean mortar = y % 8 == 0 || (x + (y / 8) * 4) % 8 == 0;
+                        if (mortar) shade = 1.22f;
+                        break;
+                    }
+                    case GLASS: {
+                        boolean border = x == 0 || y == 0 || x == TILE_PX - 1 || y == TILE_PX - 1;
+                        alpha = border ? 220 : 60;
+                        break;
+                    }
+                    case CRAFTED: {
+                        boolean border = x == 0 || y == 0 || x == TILE_PX - 1 || y == TILE_PX - 1;
+                        if (border) shade = 0.78f;
+                        break;
+                    }
+                    case WOOL:
+                        shade = 0.95f + (((x & 1) ^ (y & 1)) * 0.04f);
+                        break;
+                    case METAL:
+                        if ((x + y) % 8 == 0) shade += 0.2f;
+                        break;
+                    case STONE_BRICK: {
+                        boolean seam = y % 8 == 0 || ((x + (y / 8) * 8) % 16 == 0);
+                        if (seam) shade = 1.2f;
+                        break;
+                    }
+                    case GRAINY:
+                        shade += ((noise >> 4) & 7) * 0.012f;
+                        break;
+                    default:
+                        break;
+                }
+
+                int r = clamp(baseR * shade);
+                int g = clamp(baseG * shade);
+                int b = clamp(baseB * shade);
+                int index = ((row * TILE_PX + y) * SIZE + (col * TILE_PX + x)) * 4;
+                pixels[index] = (byte) r;
+                pixels[index + 1] = (byte) g;
+                pixels[index + 2] = (byte) b;
+                pixels[index + 3] = (byte) alpha;
+            }
+        }
+    }
+
+    private static int plantAlpha(int x, int y, int noise, boolean crop) {
+        if (crop) {
+            return y > 9 || (noise & 3) != 0 ? 255 : 0;
+        }
+        // stalk
+        if (x >= 7 && x <= 8 && y >= 2) return 255;
+        // two leaves around the stalk
+        int leaf = 4 - Math.abs(y - 9);
+        if (leaf > 0 && Math.abs(x - 7) <= leaf) return 255;
+        int leaf2 = 3 - Math.abs(y - 5);
+        if (leaf2 > 0 && Math.abs(x - 8) <= leaf2 && (noise & 1) == 0) return 255;
+        return 0;
+    }
+
+    private static int clamp(float value) {
+        int v = (int) value;
+        return v < 0 ? 0 : v > 255 ? 255 : v;
+    }
+
+    private static int hash(int seed, int x, int y) {
+        int h = seed * 374761393 + x * 668265263 + y * 1442695041;
+        h = (h ^ (h >>> 13)) * 1274126177;
+        return h ^ (h >>> 16);
+    }
+
+    private static int upload(byte[] pixels) {
+        int[] handle = new int[1];
+        GLES20.glGenTextures(1, handle, 0);
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, handle[0]);
+        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_NEAREST);
+        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_NEAREST);
+        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_CLAMP_TO_EDGE);
+        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_T, GLES20.GL_CLAMP_TO_EDGE);
+        ByteBuffer buffer = ByteBuffer.allocateDirect(pixels.length).order(ByteOrder.nativeOrder());
+        buffer.put(pixels);
+        buffer.position(0);
+        GLES20.glTexImage2D(GLES20.GL_TEXTURE_2D, 0, GLES20.GL_RGBA, SIZE, SIZE, 0,
+                GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, buffer);
+        return handle[0];
+    }
+}

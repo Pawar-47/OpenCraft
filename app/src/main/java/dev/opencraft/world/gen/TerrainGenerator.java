@@ -1,0 +1,325 @@
+package dev.opencraft.world.gen;
+
+import java.util.Random;
+
+import dev.opencraft.world.Blocks;
+import dev.opencraft.world.Chunk;
+
+/**
+ * Overworld terrain and feature generation.
+ *
+ * <p>Generation is deterministic per world seed and per chunk position, so a chunk always
+ * looks the same whether it is generated now or loaded from disk. Stages, in order:
+ * heightfield (continents, erosion, ridges, rivers), biome selection, stone/deepslate
+ * columns with surface rules, water fill, cave carving, ore veins and finally vegetation
+ * (trees, flowers, ground cover).</p>
+ */
+public final class TerrainGenerator {
+
+    public static final int SEA_LEVEL = 63;
+    private static final int MIN_Y = Chunk.MIN_Y;
+
+    private final long seed;
+    private final Noise continents;
+    private final Noise erosion;
+    private final Noise detail;
+    private final Noise temperature;
+    private final Noise humidity;
+    private final Noise rivers;
+    private final Noise caveA;
+    private final Noise caveB;
+    private final Noise oreNoise;
+
+    public TerrainGenerator(long seed) {
+        this.seed = seed;
+        this.continents = new Noise(seed);
+        this.erosion = new Noise(seed * 31 + 7);
+        this.detail = new Noise(seed * 17 + 3);
+        this.temperature = new Noise(seed * 101 + 11);
+        this.humidity = new Noise(seed * 211 + 13);
+        this.rivers = new Noise(seed * 307 + 19);
+        this.caveA = new Noise(seed * 401 + 23);
+        this.caveB = new Noise(seed * 503 + 29);
+        this.oreNoise = new Noise(seed * 601 + 31);
+    }
+
+    // ------------------------------------------------------------------ climate
+
+    public double temperatureAt(int x, int z) {
+        double t = temperature.fbm2(x * 0.0016, z * 0.0016, 3, 2.0, 0.5) * 1.4;
+        return Math.max(-1.0, Math.min(1.0, t));
+    }
+
+    public double humidityAt(int x, int z) {
+        double h = humidity.fbm2(x * 0.0021, z * 0.0021, 3, 2.0, 0.5) * 1.5;
+        return Math.max(-1.0, Math.min(1.0, h));
+    }
+
+    /** True when this column is part of a river valley. */
+    public boolean isRiver(int x, int z) {
+        double r = Math.abs(rivers.fbm2(x * 0.0032, z * 0.0032, 2, 2.0, 0.5));
+        return r < 0.035;
+    }
+
+    // ------------------------------------------------------------------ height
+
+    public int heightAt(int x, int z) {
+        double continent = continents.fbm2(x * 0.0011, z * 0.0011, 4, 2.0, 0.5);
+        double ero = erosion.fbm2(x * 0.0023, z * 0.0023, 3, 2.0, 0.5);
+        double fine = detail.fbm2(x * 0.02, z * 0.02, 3, 2.0, 0.5);
+
+        double base = SEA_LEVEL + continent * 30.0;
+        double ridge = Math.max(0, 1 - Math.abs(ero)) * Math.max(0, continent) * 46.0;
+        double height = base + ridge + fine * 7.0;
+
+        if (isRiver(x, z) && continent > -0.35) {
+            double blend = 1 - Math.abs(rivers.fbm2(x * 0.0032, z * 0.0032, 2, 2.0, 0.5)) / 0.035;
+            double target = SEA_LEVEL - 5;
+            height = height * (1 - blend * 0.9) + target * blend * 0.9;
+        }
+
+        int result = (int) Math.round(height);
+        if (result < MIN_Y + 4) result = MIN_Y + 4;
+        if (result > Chunk.MAX_Y - 10) result = Chunk.MAX_Y - 10;
+        return result;
+    }
+
+    public Biome biomeAt(int x, int z) {
+        int surface = heightAt(x, z);
+        double t = temperatureAt(x, z) - Math.max(0, surface - 96) * 0.012;
+        double h = humidityAt(x, z);
+        return Biomes.pick(t, h, surface, SEA_LEVEL, isRiver(x, z) && surface > SEA_LEVEL - 6);
+    }
+
+    // ------------------------------------------------------------------ generation
+
+    public void generate(Chunk chunk) {
+        Random random = new Random(seed) ;
+        random.setSeed((chunk.x * 341873128712L + chunk.z * 132897987541L) ^ seed);
+
+        for (int lx = 0; lx < 16; lx++) {
+            for (int lz = 0; lz < 16; lz++) {
+                int worldX = (chunk.x << 4) + lx;
+                int worldZ = (chunk.z << 4) + lz;
+                int height = heightAt(worldX, worldZ);
+                Biome biome = biomeAt(worldX, worldZ);
+                column(chunk, lx, lz, worldX, worldZ, height, biome);
+            }
+        }
+
+        carveCaves(chunk);
+        placeOres(chunk, random);
+        decorate(chunk, random);
+    }
+
+    private void column(Chunk chunk, int lx, int lz, int worldX, int worldZ, int height, Biome biome) {
+        boolean underwater = height < SEA_LEVEL;
+        for (int y = MIN_Y; y <= Math.max(height, SEA_LEVEL); y++) {
+            int id;
+            if (y <= MIN_Y + 1) {
+                id = Blocks.BEDROCK.id;
+            } else if (y > height) {
+                id = Blocks.WATER.id;
+            } else if (y == height) {
+                id = underwater ? biome.underwater : biome.surface;
+            } else if (y >= height - 3) {
+                id = biome.subsurface;
+            } else if (y < 0) {
+                id = Blocks.DEEPSLATE.id;
+                if (y > -32 && oreNoise.noise3(worldX * 0.08, y * 0.08, worldZ * 0.08) > 0.45) {
+                    id = Blocks.STONE.id;
+                }
+            } else {
+                id = Blocks.STONE.id;
+            }
+            chunk.setBlockId(lx, y, lz, id);
+        }
+
+        // Cold biomes get a snow cover on their top block, and beaches never freeze grass.
+        if (biome.snowy && !underwater) {
+            chunk.setBlockId(lx, height + 1, lz, Blocks.SNOW_BLOCK.id);
+        }
+    }
+
+    private void carveCaves(Chunk chunk) {
+        for (int lx = 0; lx < 16; lx++) {
+            for (int lz = 0; lz < 16; lz++) {
+                int worldX = (chunk.x << 4) + lx;
+                int worldZ = (chunk.z << 4) + lz;
+                int height = heightAt(worldX, worldZ);
+                boolean ocean = height < SEA_LEVEL;
+                int top = Math.min(height - 2, SEA_LEVEL - 6);
+                for (int y = MIN_Y + 3; y <= top; y++) {
+                    int id = chunk.getBlockId(lx, y, lz);
+                    if (id != Blocks.STONE.id && id != Blocks.DEEPSLATE.id
+                            && id != Blocks.DIRT.id && id != Blocks.GRAVEL.id
+                            && id != Blocks.SAND.id && id != Blocks.TUFF.id) {
+                        continue;
+                    }
+                    double a = caveA.noise3(worldX * 0.028, y * 0.055, worldZ * 0.028);
+                    double b = caveB.noise3(worldX * 0.021, y * 0.048, worldZ * 0.021);
+                    boolean tunnel = Math.abs(a) < 0.055 || Math.abs(b) < 0.05;
+                    boolean chamber = a > 0.58 && y < 40;
+                    if (tunnel || chamber) {
+                        if (ocean && y > height - 6) continue;
+                        chunk.setBlockId(lx, y, lz, Blocks.AIR.id);
+                    }
+                }
+            }
+        }
+    }
+
+    private void placeOres(Chunk chunk, Random random) {
+        vein(chunk, random, Blocks.COAL_ORE, Blocks.DEEPSLATE_COAL_ORE, 20, 0, 150, 12);
+        vein(chunk, random, Blocks.IRON_ORE, Blocks.DEEPSLATE_IRON_ORE, 20, -56, 72, 9);
+        vein(chunk, random, Blocks.COPPER_ORE, Blocks.DEEPSLATE_COPPER_ORE, 16, -16, 112, 9);
+        vein(chunk, random, Blocks.GOLD_ORE, Blocks.DEEPSLATE_GOLD_ORE, 6, -60, 34, 9);
+        vein(chunk, random, Blocks.REDSTONE_ORE, Blocks.DEEPSLATE_REDSTONE_ORE, 8, -60, 16, 8);
+        vein(chunk, random, Blocks.LAPIS_ORE, Blocks.DEEPSLATE_LAPIS_ORE, 2, -60, 64, 7);
+        vein(chunk, random, Blocks.DIAMOND_ORE, Blocks.DEEPSLATE_DIAMOND_ORE, 1, -60, 16, 8);
+        vein(chunk, random, Blocks.EMERALD_ORE, Blocks.DEEPSLATE_EMERALD_ORE, 1, 48, 160, 3);
+        vein(chunk, random, Blocks.GRAVEL, Blocks.GRAVEL, 8, -40, 96, 24);
+        vein(chunk, random, Blocks.DIRT, Blocks.DIRT, 6, -40, 120, 28);
+        vein(chunk, random, Blocks.ANDESITE, Blocks.ANDESITE, 5, -20, 96, 28);
+        vein(chunk, random, Blocks.DIORITE, Blocks.DIORITE, 5, -20, 96, 28);
+        vein(chunk, random, Blocks.GRANITE, Blocks.GRANITE, 5, -20, 96, 28);
+        vein(chunk, random, Blocks.TUFF, Blocks.TUFF, 4, -60, 0, 24);
+    }
+
+    private void vein(Chunk chunk, Random random, dev.opencraft.world.Block normal,
+                      dev.opencraft.world.Block deepslate, int count, int minY, int maxY, int size) {
+        for (int i = 0; i < count; i++) {
+            int baseX = random.nextInt(16);
+            int baseZ = random.nextInt(16);
+            int span = Math.max(1, maxY - minY);
+            int baseY = minY + random.nextInt(span);
+            double x = baseX;
+            double y = baseY;
+            double z = baseZ;
+            for (int step = 0; step < size; step++) {
+                int bx = (int) Math.round(x);
+                int by = (int) Math.round(y);
+                int bz = (int) Math.round(z);
+                int existing = chunk.getBlockId(bx, by, bz);
+                if (existing == Blocks.STONE.id || existing == Blocks.DEEPSLATE.id) {
+                    int id = by < 0 ? deepslate.id : normal.id;
+                    chunk.setBlockId(bx, by, bz, id);
+                }
+                x += random.nextDouble() * 2 - 1;
+                y += random.nextDouble() * 2 - 1;
+                z += random.nextDouble() * 2 - 1;
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ vegetation
+
+    private void decorate(Chunk chunk, Random random) {
+        for (int lx = 0; lx < 16; lx++) {
+            for (int lz = 0; lz < 16; lz++) {
+                int worldX = (chunk.x << 4) + lx;
+                int worldZ = (chunk.z << 4) + lz;
+                int height = heightAt(worldX, worldZ);
+                Biome biome = biomeAt(worldX, worldZ);
+
+                if (height <= SEA_LEVEL) continue;
+                int groundId = chunk.getBlockId(lx, height, lz);
+                if (groundId != biome.surface) continue;
+                if (chunk.getBlockId(lx, height + 1, lz) != Blocks.AIR.id) continue;
+
+                if (biome.treeChance > 0 && random.nextFloat() < biome.treeChance) {
+                    growTree(chunk, worldX, height + 1, worldZ, biome, random);
+                }
+                boolean surfaceStillEmpty = chunk.getBlockId(lx, height + 1, lz) == Blocks.AIR.id;
+                if (surfaceStillEmpty && random.nextFloat() < biome.flowerChance) {
+                    chunk.setBlockId(lx, height + 1, lz, randomFlower(random).id);
+                } else if (surfaceStillEmpty && random.nextFloat() < biome.grassChance) {
+                    int id = biome.category.equals("jungle") || biome.category.equals("swamp")
+                            ? Blocks.FERN.id : Blocks.SHORT_GRASS.id;
+                    chunk.setBlockId(lx, height + 1, lz, id);
+                } else if (surfaceStillEmpty && biome.extraPlant != 0
+                        && random.nextFloat() < 0.004f) {
+                    chunk.setBlockId(lx, height + 1, lz, biome.extraPlant);
+                }
+            }
+        }
+    }
+
+    private dev.opencraft.world.Block randomFlower(Random random) {
+        int pick = random.nextInt(9);
+        switch (pick) {
+            case 0: return Blocks.DANDELION;
+            case 1: return Blocks.POPPY;
+            case 2: return Blocks.BLUE_ORCHID;
+            case 3: return Blocks.ALLIUM;
+            case 4: return Blocks.AZURE_BLUET;
+            case 5: return Blocks.RED_TULIP;
+            case 6: return Blocks.ORANGE_TULIP;
+            case 7: return Blocks.PINK_TULIP;
+            default: return Blocks.OXEYE_DAISY;
+        }
+    }
+
+    private void growTree(Chunk chunk, int x, int y, int z, Biome biome, Random random) {
+        if (biome.tree.equals("cactus")) {
+            int height = 1 + random.nextInt(3);
+            for (int i = 0; i < height; i++) set(chunk, x, y + i, z, Blocks.CACTUS.id);
+            return;
+        }
+        if (biome.logId == 0 || biome.leavesId == 0) return;
+
+        int trunk = 4 + random.nextInt(3);
+        boolean big = false;
+        switch (biome.tree) {
+            case "birch": trunk = 5 + random.nextInt(3); break;
+            case "spruce": trunk = 7 + random.nextInt(5); break;
+            case "jungle": trunk = 7 + random.nextInt(6); big = true; break;
+            case "acacia": trunk = 5 + random.nextInt(2); break;
+            case "dark_oak": trunk = 5 + random.nextInt(3); big = true; break;
+            case "cherry": trunk = 5 + random.nextInt(3); break;
+            default: trunk = 4 + random.nextInt(3); break;
+        }
+
+        for (int i = 0; i < trunk; i++) set(chunk, x, y + i, z, biome.logId);
+
+        if (biome.tree.equals("spruce")) {
+            for (int layer = 2; layer < trunk + 1; layer++) {
+                int radius = Math.max(0, (int) Math.round((trunk - layer) / 3.0)) + 1;
+                canopy(chunk, x, y + layer, z, radius, biome.leavesId);
+            }
+            set(chunk, x, y + trunk, z, biome.leavesId);
+        } else if (big) {
+            canopy(chunk, x, y + trunk - 1, z, 3, biome.leavesId);
+            canopy(chunk, x, y + trunk, z, 2, biome.leavesId);
+            set(chunk, x, y + trunk + 1, z, biome.leavesId);
+        } else {
+            canopy(chunk, x, y + trunk - 1, z, 2, biome.leavesId);
+            canopy(chunk, x, y + trunk, z, 1, biome.leavesId);
+            set(chunk, x, y + trunk, z, biome.leavesId);
+        }
+    }
+
+    private void canopy(Chunk chunk, int cx, int cy, int cz, int radius, int id) {
+        int r2 = radius * radius;
+        for (int dx = -radius; dx <= radius; dx++) {
+            for (int dz = -radius; dz <= radius; dz++) {
+                if (dx * dx + dz * dz > r2) continue;
+                int x = cx + dx;
+                int z = cz + dz;
+                int lx = x - (chunk.x << 4);
+                int lz = z - (chunk.z << 4);
+                if (lx < 0 || lx > 15 || lz < 0 || lz > 15) continue;
+                if (chunk.getBlockId(lx, cy, lz) == Blocks.AIR.id) {
+                    chunk.setBlockId(lx, cy, lz, id);
+                }
+            }
+        }
+    }
+
+    private void set(Chunk chunk, int x, int y, int z, int id) {
+        int lx = x - (chunk.x << 4);
+        int lz = z - (chunk.z << 4);
+        if (lx < 0 || lx > 15 || lz < 0 || lz > 15) return;
+        chunk.setBlockId(lx, y, lz, id);
+    }
+}

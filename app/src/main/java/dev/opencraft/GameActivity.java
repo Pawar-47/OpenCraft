@@ -1,0 +1,395 @@
+package dev.opencraft;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.opengl.GLSurfaceView;
+import android.os.Bundle;
+import android.view.Gravity;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.WindowManager;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.Toast;
+
+import java.io.File;
+
+import dev.opencraft.command.Commands;
+import dev.opencraft.crafting.Recipes;
+import dev.opencraft.entity.Player;
+import dev.opencraft.item.ItemStack;
+import dev.opencraft.item.Items;
+import dev.opencraft.render.WorldRenderer;
+import dev.opencraft.save.LevelStorage;
+import dev.opencraft.world.Block;
+import dev.opencraft.world.Blocks;
+import dev.opencraft.world.World;
+
+/**
+ * The game activity: owns the world, the player, persistence and the touch controls.
+ *
+ * <p>Controls are the Android translation of the desktop input set: the left third of the
+ * screen is a movement stick, the right side looks around, a tap breaks a block, a hold or a
+ * second finger places one, and dedicated buttons hold jump, sneak and flight.</p>
+ */
+public final class GameActivity extends Activity {
+
+    private static final int FLAG_JUMP = 0;
+    private static final int FLAG_SNEAK = 1;
+
+    private GLSurfaceView surface;
+    private World world;
+    private Player player;
+    private WorldRenderer renderer;
+    private LevelStorage storage;
+    private Button slotLabel;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+
+        Blocks.audit();
+        if (Recipes.all().isEmpty()) {
+            throw new IllegalStateException("recipe registry is empty");
+        }
+        storage = new LevelStorage(new File(getFilesDir(), "world"));
+        world = new World(0L);
+
+        Player loaded = storage.load(world);
+        if (loaded != null) {
+            player = loaded;
+        } else {
+            world.seed = System.nanoTime();
+            world.reseed(world.seed);
+            world.gameTime = 1000L;
+            player = spawn(world);
+            giveStartKit(player);
+        }
+
+        renderer = new WorldRenderer(world, player);
+        surface = new GLSurfaceView(this);
+        surface.setEGLContextClientVersion(2);
+        surface.setRenderer(renderer);
+        surface.setOnTouchListener(new TouchControls());
+
+        setContentView(buildLayout());
+        updateSlotLabel();
+        toast("Drag left to move, drag right to look, tap to break, hold or second finger to place");
+    }
+
+    // ------------------------------------------------------------------ layout
+
+    private FrameLayout buildLayout() {
+        FrameLayout root = new FrameLayout(this);
+        root.addView(surface, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+
+        LinearLayout rightColumn = new LinearLayout(this);
+        rightColumn.setOrientation(LinearLayout.VERTICAL);
+        rightColumn.addView(holdButton("JUMP", FLAG_JUMP));
+        rightColumn.addView(holdButton("SNEAK", FLAG_SNEAK));
+        rightColumn.addView(tapButton("FLY", view -> {
+            player.toggleFlying();
+            toast("Flight " + (player.flying ? "on" : "off"));
+        }));
+        rightColumn.addView(tapButton("CMD", view -> showCommandPrompt()));
+        FrameLayout.LayoutParams rightParams = new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT);
+        rightParams.gravity = Gravity.BOTTOM | Gravity.END;
+        rightParams.setMargins(0, 0, 16, 16);
+        root.addView(rightColumn, rightParams);
+
+        LinearLayout leftColumn = new LinearLayout(this);
+        leftColumn.setOrientation(LinearLayout.VERTICAL);
+        slotLabel = tapButton("Slot", view -> {
+            player.inventory.selectSlot((player.inventory.selected + 1) % 9);
+            updateSlotLabel();
+        });
+        leftColumn.addView(tapButton("SLOT <", view -> {
+            player.inventory.scroll(-1);
+            updateSlotLabel();
+        }));
+        leftColumn.addView(slotLabel);
+        leftColumn.addView(tapButton("SLOT >", view -> {
+            player.inventory.scroll(1);
+            updateSlotLabel();
+        }));
+        FrameLayout.LayoutParams leftParams = new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT);
+        leftParams.gravity = Gravity.BOTTOM | Gravity.START;
+        leftParams.setMargins(16, 0, 0, 16);
+        root.addView(leftColumn, leftParams);
+
+        return root;
+    }
+
+    private Button controlButton(String label) {
+        Button button = new Button(this);
+        button.setText(label);
+        button.setTextSize(11f);
+        button.setAlpha(0.6f);
+        button.setMinWidth(0);
+        button.setMinimumWidth(0);
+        button.setPadding(10, 0, 10, 0);
+        return button;
+    }
+
+    private Button tapButton(String label, View.OnClickListener listener) {
+        Button button = controlButton(label);
+        button.setOnClickListener(listener);
+        return button;
+    }
+
+    private Button holdButton(String label, int flag) {
+        Button button = controlButton(label);
+        button.setOnTouchListener((view, event) -> {
+            switch (event.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    setFlag(flag, true);
+                    return true;
+                case MotionEvent.ACTION_UP:
+                case MotionEvent.ACTION_CANCEL:
+                    setFlag(flag, false);
+                    return true;
+                default:
+                    return false;
+            }
+        });
+        return button;
+    }
+
+    private void setFlag(int flag, boolean value) {
+        if (flag == FLAG_JUMP) player.inputJump = value;
+        else if (flag == FLAG_SNEAK) player.inputSneak = value;
+    }
+
+    private void updateSlotLabel() {
+        ItemStack stack = player.inventory.selectedStack();
+        String name = stack == null ? "empty" : stack.name();
+        slotLabel.setText((player.inventory.selected + 1) + ": " + name);
+    }
+
+    // ------------------------------------------------------------------ touch
+
+    private final class TouchControls implements View.OnTouchListener {
+
+        private int movePointer = -1;
+        private int lookPointer = -1;
+        private float moveOriginX;
+        private float moveOriginY;
+        private float lookLastX;
+        private float lookLastY;
+        private long lookDownTime;
+        private boolean lookMoved;
+
+        @Override
+        public boolean onTouch(View view, MotionEvent event) {
+            switch (event.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN: {
+                    float x = event.getX();
+                    float y = event.getY();
+                    if (x < view.getWidth() * 0.4f) {
+                        movePointer = event.getPointerId(0);
+                        moveOriginX = x;
+                        moveOriginY = y;
+                    } else {
+                        lookPointer = event.getPointerId(0);
+                        lookLastX = x;
+                        lookLastY = y;
+                        lookDownTime = System.currentTimeMillis();
+                        lookMoved = false;
+                    }
+                    return true;
+                }
+                case MotionEvent.ACTION_POINTER_DOWN:
+                    placeBlock();
+                    return true;
+                case MotionEvent.ACTION_MOVE: {
+                    float scale = Math.max(120f, view.getWidth() * 0.1f);
+                    for (int i = 0; i < event.getPointerCount(); i++) {
+                        int id = event.getPointerId(i);
+                        if (id == movePointer) {
+                            float dx = (event.getX(i) - moveOriginX) / scale;
+                            float dy = (event.getY(i) - moveOriginY) / scale;
+                            player.inputStrafe = clampAxis(dx);
+                            player.inputForward = clampAxis(-dy);
+                            player.inputSprint = Math.abs(dx) + Math.abs(dy) > 0.98f;
+                        } else if (id == lookPointer) {
+                            float dx = event.getX(i) - lookLastX;
+                            float dy = event.getY(i) - lookLastY;
+                            lookLastX = event.getX(i);
+                            lookLastY = event.getY(i);
+                            if (Math.abs(dx) + Math.abs(dy) > 4f) lookMoved = true;
+                            player.yaw -= dx * 0.22f;
+                            player.pitch = clampPitch(player.pitch - dy * 0.22f);
+                        }
+                    }
+                    return true;
+                }
+                case MotionEvent.ACTION_UP: {
+                    long held = System.currentTimeMillis() - lookDownTime;
+                    if (!lookMoved && lookPointer == event.getPointerId(0) && lookPointer != -1) {
+                        if (held < 250) breakBlock();
+                        else placeBlock();
+                    }
+                    releaseInputs();
+                    movePointer = -1;
+                    lookPointer = -1;
+                    return true;
+                }
+                case MotionEvent.ACTION_POINTER_UP: {
+                    int id = event.getPointerId(event.getActionIndex());
+                    if (id == movePointer) {
+                        movePointer = -1;
+                        player.inputForward = 0f;
+                        player.inputStrafe = 0f;
+                        player.inputSprint = false;
+                    } else if (id == lookPointer) {
+                        lookPointer = -1;
+                    }
+                    return true;
+                }
+                case MotionEvent.ACTION_CANCEL:
+                    releaseInputs();
+                    movePointer = -1;
+                    lookPointer = -1;
+                    return true;
+                default:
+                    return true;
+            }
+        }
+
+        private void releaseInputs() {
+            player.inputForward = 0f;
+            player.inputStrafe = 0f;
+            player.inputSprint = false;
+        }
+    }
+
+    private static float clampAxis(float value) {
+        return value < -1f ? -1f : value > 1f ? 1f : value;
+    }
+
+    private static float clampPitch(float value) {
+        return value < -89f ? -89f : value > 89f ? 89f : value;
+    }
+
+    // ------------------------------------------------------------------ block interaction
+
+    private World.Hit pick() {
+        double yawRad = Math.toRadians(player.yaw);
+        double pitchRad = Math.toRadians(player.pitch);
+        double cosPitch = Math.cos(pitchRad);
+        double dx = -Math.sin(yawRad) * cosPitch;
+        double dy = Math.sin(pitchRad);
+        double dz = -Math.cos(yawRad) * cosPitch;
+        return world.raycast(player.eyeX(), player.eyeY(), player.eyeZ(), dx, dy, dz, 5.5);
+    }
+
+    private void breakBlock() {
+        World.Hit hit = pick();
+        if (hit == null) return;
+        Block block = world.getBlock(hit.x, hit.y, hit.z);
+        if (block.hardness < 0f) {
+            toast("That block cannot be broken");
+            return;
+        }
+        world.setBlockId(hit.x, hit.y, hit.z, Blocks.AIR.id);
+        Items.Item drop = Items.byKey(block.key);
+        if (drop != null) {
+            ItemStack stack = new ItemStack(drop.id, 1);
+            if (!player.inventory.add(stack)) toast("Inventory full");
+        }
+        updateSlotLabel();
+    }
+
+    private void placeBlock() {
+        ItemStack stack = player.inventory.selectedStack();
+        if (stack == null) return;
+        Items.Item item = stack.item();
+        if (item == null || !item.isBlockItem()) return;
+        World.Hit hit = pick();
+        if (hit == null) return;
+        if (!world.getBlock(hit.placeX, hit.placeY, hit.placeZ).replaceable) return;
+        Block target = Blocks.get(item.blockId);
+        if (target.isAir()) return;
+        world.setBlockId(hit.placeX, hit.placeY, hit.placeZ, target.id);
+        player.inventory.consumeSelected(1);
+        updateSlotLabel();
+    }
+
+    // ------------------------------------------------------------------ commands
+
+    private void showCommandPrompt() {
+        EditText input = new EditText(this);
+        input.setText("/");
+        input.setSelection(input.getText().length());
+        new AlertDialog.Builder(this)
+                .setTitle("Command")
+                .setView(input)
+                .setPositiveButton("Run", (dialog, which) -> {
+                    String feedback = Commands.run(input.getText().toString(), world, player);
+                    toast(feedback);
+                    updateSlotLabel();
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private void toast(String message) {
+        Toast.makeText(this, message, Toast.LENGTH_SHORT).show();
+    }
+
+    // ------------------------------------------------------------------ lifecycle
+
+    private static Player spawn(World world) {
+        world.chunk(0, 0);
+        int y = world.getChunk(0, 0).highestBlockY(8, 8) + 1;
+        if (y < 64) y = 64;
+        return new Player(8.5, y, 8.5, 0f);
+    }
+
+    private static void giveStartKit(Player player) {
+        set(player, 0, "iron_pickaxe", 1);
+        set(player, 1, "iron_axe", 1);
+        set(player, 2, "iron_shovel", 1);
+        set(player, 3, "stone", 64);
+        set(player, 4, "oak_planks", 64);
+        set(player, 5, "dirt", 32);
+        set(player, 6, "torch", 64);
+        set(player, 7, "crafting_table", 1);
+        set(player, 8, "glass", 32);
+    }
+
+    private static void set(Player player, int slot, String key, int count) {
+        Items.Item item = Items.byKey(key);
+        if (item == null) return;
+        player.inventory.set(slot, new ItemStack(item.id, count));
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (surface != null) surface.onResume();
+    }
+
+    @Override
+    protected void onPause() {
+        if (surface != null) surface.onPause();
+        final World savedWorld = world;
+        final Player savedPlayer = player;
+        Thread writer = new Thread(() -> {
+            try {
+                storage.save(savedWorld, savedPlayer);
+            } catch (RuntimeException ignored) {
+                // Saving is best effort while the app is going to the background.
+            }
+        }, "opencraft-save");
+        writer.setDaemon(true);
+        writer.start();
+        super.onPause();
+    }
+}
