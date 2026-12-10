@@ -178,6 +178,7 @@ State: `PARTIAL` · code: `crafting/Recipe.java`, `crafting/Recipes.java`
 | --- | --- | --- |
 | Shaped recipes with mirroring and offset placement, shapeless recipes, 3x3 grid matching | `DONE` | |
 | Recipe data: wood conversions, tools and armour per material, storage blocks both directions, utility blocks | `PARTIAL` | First pass; full 1.20 recipe list is phase 3 |
+| Crafting screen: 3x3 grid, output slot, inventory slots, tap to place, take back and craft | `PARTIAL` | `crafting/CraftingScreen.java` and the HUD panel; shift-click, dragging stacks, the recipe book and the furnace, smoker, stonecutter and smithing screens are missing |
 | Smelting, blasting, smoking, campfire cooking, stonecutting, smithing, brewing, crafting special cases | `PLANNED` | Phase 3 |
 | Recipe book, unlock conditions, recipe serialisation | `PLANNED` | Phase 3 |
 

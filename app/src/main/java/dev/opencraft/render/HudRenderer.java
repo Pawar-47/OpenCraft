@@ -7,6 +7,7 @@ import java.nio.ByteOrder;
 import java.nio.FloatBuffer;
 import java.util.Arrays;
 
+import dev.opencraft.crafting.CraftingScreen;
 import dev.opencraft.entity.Player;
 import dev.opencraft.item.ItemStack;
 import dev.opencraft.world.Block;
@@ -155,6 +156,10 @@ public final class HudRenderer {
             text(selected.name(), -0.16f, -0.72f, 0.013f, 1f, 1f, 1f, 0.95f);
         }
 
+        if (world.crafting.open) {
+            drawCrafting(world, player);
+        }
+
         int vertexCount = size / FLOATS_PER_VERTEX;
         if (vertexCount == 0) return;
         buffer.clear();
@@ -185,6 +190,40 @@ public final class HudRenderer {
     private static int blockIdOf(ItemStack stack) {
         if (stack.item() == null) return 0;
         return stack.item().blockId;
+    }
+
+    /** The crafting panel: a 3x3 grid, the output slot and the main inventory. */
+    private void drawCrafting(World world, Player player) {
+        rect(0f, 0f, 0.70f, 0.60f, 0.07f, 0.08f, 0.10f, 0.94f);
+        text("CRAFTING", -0.64f, 0.55f, 0.014f, 1f, 1f, 1f, 0.95f);
+        text("TAP ITEM - TAP GRID - TAP OUTPUT", -0.64f, 0.47f, 0.010f,
+                0.8f, 0.9f, 0.8f, 0.85f);
+
+        for (int i = 0; i < 9; i++) {
+            drawSlot(i, world.crafting.grid[i], false);
+        }
+        drawSlot(CraftingScreen.OUTPUT, world.crafting.preview(), true);
+        for (int i = 0; i < CraftingScreen.INVENTORY_SLOTS; i++) {
+            drawSlot(CraftingScreen.FIRST_INVENTORY + i, player.inventory.get(i + 9), false);
+        }
+    }
+
+    private void drawSlot(int index, ItemStack stack, boolean output) {
+        float cx = CraftingScreen.slotCenterX(index, aspect);
+        float cy = CraftingScreen.slotCenterY(index);
+        float halfWidth = CraftingScreen.halfWidth(aspect);
+        float halfHeight = CraftingScreen.halfHeight();
+        rect(cx, cy, halfWidth, halfHeight,
+                output ? 0.16f : 0.26f, output ? 0.30f : 0.27f, output ? 0.18f : 0.32f, 0.92f);
+        if (stack == null) return;
+        int color = 0xBFBFBF;
+        if (stack.item() != null && stack.item().blockId != 0) {
+            color = Blocks.get(stack.item().blockId).color;
+        }
+        rect(cx, cy, halfWidth * 0.74f, halfHeight * 0.74f,
+                ((color >> 16) & 0xFF) / 255f,
+                ((color >> 8) & 0xFF) / 255f,
+                (color & 0xFF) / 255f, 0.96f);
     }
 
     /** Draws text with the 3x5 font, one quad per lit glyph pixel. */

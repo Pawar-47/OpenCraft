@@ -33,7 +33,9 @@ What runs today:
   coloured sets.
 - **Items**: materials, food, tools and armour families generated from material tables, and one
   block item per placeable block.
-- **Crafting**: shaped (mirrored accepted) and shapeless recipes over a 3x3 grid.
+- **Crafting**: shaped (mirrored accepted) and shapeless recipes over a 3x3 grid, with a
+  crafting screen: tap an inventory slot to place an ingredient, tap a grid slot to take it back,
+  tap the output to craft, and closing the screen returns the ingredients.
 - **Player**: 20 tick simulation, AABB collision, gravity, jumping, swimming, sneaking,
   sprinting, creative flight, eye height.
 - **Rendering**: GLES2 with a procedurally painted 512x512 atlas, exposed-face chunk meshing,

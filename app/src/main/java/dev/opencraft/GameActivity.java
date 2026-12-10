@@ -17,6 +17,7 @@ import android.widget.Toast;
 import java.io.File;
 
 import dev.opencraft.command.Commands;
+import dev.opencraft.crafting.CraftingScreen;
 import dev.opencraft.crafting.Recipes;
 import dev.opencraft.entity.Mob;
 import dev.opencraft.entity.Player;
@@ -142,6 +143,13 @@ public final class GameActivity extends Activity {
             toast("Flight " + (player.flying ? "on" : "off"));
         }));
         rightColumn.addView(tapButton("CMD", view -> showCommandPrompt()));
+        rightColumn.addView(tapButton("CRAFT", view -> {
+            world.crafting.toggle();
+            if (!world.crafting.open) {
+                world.crafting.returnAll(player.inventory);
+            }
+            updateSlotLabel();
+        }));
         FrameLayout.LayoutParams rightParams = new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT);
         rightParams.gravity = Gravity.BOTTOM | Gravity.END;
@@ -232,6 +240,12 @@ public final class GameActivity extends Activity {
 
         @Override
         public boolean onTouch(View view, MotionEvent event) {
+            if (world.crafting.open) {
+                if (event.getActionMasked() == MotionEvent.ACTION_UP) {
+                    handleCraftTap(event.getX(), event.getY(), view);
+                }
+                return true;
+            }
             switch (event.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN: {
                     float x = event.getX();
@@ -317,9 +331,44 @@ public final class GameActivity extends Activity {
     private static float clampAxis(float value) {
         return value < -1f ? -1f : value > 1f ? 1f : value;
     }
-
     private static float clampPitch(float value) {
         return value < -89f ? -89f : value > 89f ? 89f : value;
+    }
+
+    // ------------------------------------------------------------------ crafting
+
+    /** Maps a tap on the crafting panel to a slot and acts on it. */
+    private void handleCraftTap(float px, float py, View view) {
+        float width = Math.max(1f, view.getWidth());
+        float height = Math.max(1f, view.getHeight());
+        float aspect = width / height;
+        float ndcX = (px / width) * 2f - 1f;
+        float ndcY = 1f - (py / height) * 2f;
+
+        int slot = CraftingScreen.hitTest(ndcX, ndcY, aspect);
+        if (slot == CraftingScreen.NONE) return;
+
+        if (slot < 9) {
+            world.crafting.takeFromGrid(player.inventory, slot);
+        } else if (slot == CraftingScreen.OUTPUT) {
+            ItemStack result = world.crafting.craft(player.inventory);
+            if (result != null) toast("Crafted " + result.name());
+        } else {
+            int inventorySlot = slot - CraftingScreen.FIRST_INVENTORY + 9;
+            world.crafting.putIntoGrid(player.inventory, inventorySlot);
+        }
+        updateSlotLabel();
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (world.crafting.open) {
+            world.crafting.returnAll(player.inventory);
+            world.crafting.toggle();
+            updateSlotLabel();
+            return;
+        }
+        super.onBackPressed();
     }
 
     // ------------------------------------------------------------------ block interaction

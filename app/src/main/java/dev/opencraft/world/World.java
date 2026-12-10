@@ -33,6 +33,9 @@ public final class World {
     /** Living mobs of this world. */
     public final dev.opencraft.entity.MobManager mobs = new dev.opencraft.entity.MobManager();
 
+    /** The crafting screen state: its grid and whether it is open. */
+    public final dev.opencraft.crafting.CraftingScreen crafting = new dev.opencraft.crafting.CraftingScreen();
+
     private final Map<Long, Chunk> chunks = new HashMap<>();
     private TerrainGenerator generator;
 
