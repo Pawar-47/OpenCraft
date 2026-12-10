@@ -4,6 +4,8 @@ import android.opengl.GLES20;
 import android.opengl.GLSurfaceView;
 import android.opengl.Matrix;
 
+import java.io.PrintWriter;
+import java.io.StringWriter;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
@@ -11,6 +13,7 @@ import java.util.Map;
 import javax.microedition.khronos.egl.EGLConfig;
 import javax.microedition.khronos.opengles.GL10;
 
+import dev.opencraft.Diagnostics;
 import dev.opencraft.entity.Player;
 import dev.opencraft.world.Block;
 import dev.opencraft.world.Blocks;
@@ -86,6 +89,9 @@ public final class WorldRenderer implements GLSurfaceView.Renderer {
     /** Set when surface creation failed, so the activity can show it instead of a crash. */
     public static volatile String startupError;
 
+    /** Set when the frame loop throws; the activity shows it and pauses the surface. */
+    public static volatile String renderError;
+
     @Override
     public void onSurfaceCreated(GL10 gl, EGLConfig config) {
         try {
@@ -132,7 +138,36 @@ public final class WorldRenderer implements GLSurfaceView.Renderer {
             GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT | GLES20.GL_DEPTH_BUFFER_BIT);
             return;
         }
-        applyPendingWorld();
+        if (renderError != null) {
+            // The loop already failed once; keep clearing instead of repeating the failure.
+            GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT | GLES20.GL_DEPTH_BUFFER_BIT);
+            return;
+        }
+        try {
+            applyPendingWorld();
+            tick();
+            Diagnostics.stage("stream");
+            streamChunks();
+            Diagnostics.stage("render");
+            render();
+            frames++;
+            Diagnostics.stage("idle");
+            if (Diagnostics.heartbeatDue()) {
+                Diagnostics.heartbeat(stateLine());
+            }
+        } catch (Throwable problem) {
+            // A failure here used to kill the process silently. Record it, stop the loop and let
+            // the activity show the report: a wrong frame must not take the world with it.
+            Diagnostics.record("render loop, frame " + frames, problem);
+            java.io.StringWriter buffer = new java.io.StringWriter();
+            problem.printStackTrace(new java.io.PrintWriter(buffer));
+            renderError = "after " + frames + " frames: " + buffer;
+            GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT | GLES20.GL_DEPTH_BUFFER_BIT);
+        }
+    }
+
+    /** Advances the simulation in fixed 0.05 s ticks, at most four per frame. */
+    private void tick() {
         long now = System.nanoTime();
         double elapsed = (now - lastFrameNanos) / 1_000_000_000.0;
         lastFrameNanos = now;
@@ -150,10 +185,20 @@ public final class WorldRenderer implements GLSurfaceView.Renderer {
         if (ticks == 0) {
             accumulator = Math.min(accumulator, TICK_SECONDS);
         }
+    }
 
-        streamChunks();
-        render();
-        frames++;
+    /** One line describing the loop, for the heartbeat file. */
+    private String stateLine() {
+        return "frames=" + frames
+                + " chunks=" + world.loadedChunks().size()
+                + " meshes=" + meshCount
+                + " verts=" + drawnVertices
+                + " mobs=" + world.mobs.mobs().size()
+                + " items=" + world.mobs.items().size()
+                + " x=" + Math.round(player.x)
+                + " y=" + Math.round(player.y)
+                + " z=" + Math.round(player.z)
+                + " nether=" + (world.dimension == World.Dimension.NETHER);
     }
 
     // ------------------------------------------------------------------ streaming

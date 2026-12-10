@@ -52,19 +52,20 @@ public final class GameActivity extends Activity {
     private WorldRenderer renderer;
     private LevelStorage storage;
     private Button slotLabel;
+    private boolean renderProblemShown;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        installCrashHandler();
+        Diagnostics.install(this);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
 
-        reportPreviousCrash();
+        reportPreviousRun();
         try {
             Blocks.audit();
         } catch (RuntimeException problem) {
             // A data mistake must not make the game unlaunchable: report it and continue.
-            writeCrash("block table: " + problem);
+            Diagnostics.record("block table", problem);
             toast("Block table problem: " + problem.getMessage());
         }
         try {
@@ -72,7 +73,7 @@ public final class GameActivity extends Activity {
                 throw new IllegalStateException("recipe registry is empty");
             }
         } catch (RuntimeException problem) {
-            writeCrash("recipe table: " + problem);
+            Diagnostics.record("recipe table", problem);
             toast("Recipe table problem: " + problem.getMessage());
         }
         storage = new LevelStorage(new File(getFilesDir(), "world"));
@@ -109,11 +110,12 @@ public final class GameActivity extends Activity {
             String problem = WorldRenderer.startupError;
             if (problem != null) {
                 toast("Renderer problem: " + problem);
-                writeCrash("renderer: " + problem);
+                Diagnostics.note("renderer startup", problem);
             }
         }, 2000);
 
-        // Death and respawn are checked on the UI thread so the player can be told.
+        // Death, respawn and a stopped render loop are checked on the UI thread, so the player
+        // can be told instead of the app vanishing.
         final android.os.Handler ticker = new android.os.Handler(getMainLooper());
         ticker.postDelayed(new Runnable() {
             @Override
@@ -126,6 +128,12 @@ public final class GameActivity extends Activity {
                         player.respawn(world);
                         updateSlotLabel();
                         toast("You died");
+                    }
+                    String problem = WorldRenderer.renderError;
+                    if (problem != null && !renderProblemShown) {
+                        renderProblemShown = true;
+                        if (surface != null) surface.onPause();
+                        showReport("Render loop stopped", problem);
                     }
                 } catch (RuntimeException ignored) {
                     // A dead player must never take the app down with them.
@@ -580,42 +588,31 @@ public final class GameActivity extends Activity {
 
     // ------------------------------------------------------------------ crash reporting
 
-    /** Records the exception that kills the process so the next launch can show it. */
-    private void installCrashHandler() {
-        final Thread.UncaughtExceptionHandler previous = Thread.getDefaultUncaughtExceptionHandler();
-        Thread.setDefaultUncaughtExceptionHandler((thread, throwable) -> {
-            java.io.StringWriter buffer = new java.io.StringWriter();
-            throwable.printStackTrace(new java.io.PrintWriter(buffer));
-            writeCrash("uncaught on " + thread.getName() + ": " + buffer.toString());
-            if (previous != null) previous.uncaughtException(thread, throwable);
-        });
+    /**
+     * Shows what the last run recorded. A build that runs on a phone without a debugger has no
+     * other channel: the report is a dialog, not a log line, and it is deleted once shown.
+     */
+    private void reportPreviousRun() {
+        String report = Diagnostics.pendingReport(this);
+        if (report == null) return;
+        Diagnostics.clear(this);
+        showReport("Previous run stopped", report);
     }
 
-    private void writeCrash(String text) {
-        try (java.io.FileWriter writer = new java.io.FileWriter(new File(getFilesDir(), "crash.txt"), true)) {
-            writer.write(text);
-            writer.write("\n");
-        } catch (Exception ignored) {
-            // Reporting must never itself crash the app.
-        }
-    }
-
-    private void reportPreviousCrash() {
-        File file = new File(getFilesDir(), "crash.txt");
-        if (!file.isFile()) return;
-        StringBuilder text = new StringBuilder();
-        try (java.io.BufferedReader reader = new java.io.BufferedReader(new java.io.FileReader(file))) {
-            String line;
-            int lines = 0;
-            while ((line = reader.readLine()) != null && lines < 5) {
-                text.append(line).append('\n');
-                lines++;
-            }
-        } catch (Exception ignored) {
-            text.append("crash log unreadable");
-        }
-        file.delete();
-        toast("Previous crash: " + text);
+    /** A scrolling dialog, because a stack trace does not fit in a toast. */
+    private void showReport(String title, String text) {
+        android.widget.TextView view = new android.widget.TextView(this);
+        view.setText(text);
+        view.setTextSize(11f);
+        view.setTypeface(android.graphics.Typeface.MONOSPACE);
+        view.setPadding(24, 16, 24, 16);
+        android.widget.ScrollView scroll = new android.widget.ScrollView(this);
+        scroll.addView(view);
+        new AlertDialog.Builder(this)
+                .setTitle(title)
+                .setView(scroll)
+                .setPositiveButton("OK", null)
+                .show();
     }
 
     // ------------------------------------------------------------------ lifecycle
@@ -685,6 +682,8 @@ public final class GameActivity extends Activity {
     @Override
     protected void onPause() {
         if (surface != null) surface.onPause();
+        // The loop stopped on purpose, so the heartbeat file must not read as a crash next time.
+        Diagnostics.stoppedCleanly();
         final World savedWorld = world;
         final Player savedPlayer = player;
         Thread writer = new Thread(() -> {
