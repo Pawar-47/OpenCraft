@@ -253,7 +253,14 @@ public final class WorldRenderer implements GLSurfaceView.Renderer {
         float daylight = 0.2f + 0.8f * clamp01((sunHeight + 0.18f) / 0.34f);
         if (underwater) daylight *= 0.72f;
 
-        sky.draw(timeOfDay, player.yaw, player.pitch, underwater, biome.waterTint);
+        // The Nether has no sky: reuse the submerged sky path with a lava haze so no sun,
+        // moon or stars are drawn there.
+        boolean nether = world.dimension == World.Dimension.NETHER;
+        if (nether) {
+            sky.draw(timeOfDay, player.yaw, player.pitch, true, 0x7A1E0C);
+        } else {
+            sky.draw(timeOfDay, player.yaw, player.pitch, underwater, biome.waterTint);
+        }
 
         Matrix.setIdentityM(view, 0);
         Matrix.rotateM(view, 0, player.yaw, 0f, 1f, 0f);
@@ -264,7 +271,15 @@ public final class WorldRenderer implements GLSurfaceView.Renderer {
         float fogRed;
         float fogGreen;
         float fogBlue;
-        if (underwater) {
+        float fogStart = FOG_START;
+        float fogEnd = FOG_END;
+        if (nether) {
+            fogRed = 0.30f;
+            fogGreen = 0.09f;
+            fogBlue = 0.05f;
+            fogStart = 8f;
+            fogEnd = 28f;
+        } else if (underwater) {
             int tint = biome.waterTint;
             fogRed = ((tint >> 16) & 0xFF) / 255f * 0.18f;
             fogGreen = ((tint >> 8) & 0xFF) / 255f * 0.24f;
@@ -280,7 +295,7 @@ public final class WorldRenderer implements GLSurfaceView.Renderer {
         program.setMvp(mvp);
         program.setCamera((float) eyeX, (float) eyeY, (float) eyeZ);
         program.setDayLight(daylight);
-        program.setFog(fogRed, fogGreen, fogBlue, FOG_START, FOG_END);
+        program.setFog(fogRed, fogGreen, fogBlue, fogStart, fogEnd);
         GLES20.glActiveTexture(GLES20.GL_TEXTURE0);
         GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, atlas.textureId());
         GLES20.glUniform1i(program.uTex, 0);
