@@ -246,7 +246,7 @@ public final class World {
             int bz = (int) Math.floor(oz + dz * t);
             if (bx == lastX && by == lastY && bz == lastZ) continue;
             Block block = Blocks.get(blockIdAt(bx, by, bz));
-            if (block.solid && !block.liquid) {
+            if ((block.solid || block.plant) && !block.liquid) {
                 return new Hit(bx, by, bz, lastX, lastY, lastZ);
             }
             lastX = bx;

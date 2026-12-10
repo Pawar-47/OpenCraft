@@ -94,6 +94,7 @@ final class BlockBuilder {
         solid = false;
         opaque = false;
         cutout = true;
+        replaceable = true;
         return this;
     }
 
