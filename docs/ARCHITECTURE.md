@@ -50,23 +50,33 @@ prints their live sizes so documentation never drifts from code silently.
 ## Simulation model
 
 - The world advances in fixed 0.05 s ticks (20 per second), independent of frame rate.
-- `WorldRenderer.onDrawFrame` accumulates real time and runs at most 8 ticks per frame, which
+- `WorldRenderer.onDrawFrame` accumulates real time and runs at most 4 ticks per frame, which
   keeps a stalled frame from producing a burst of catch-up ticks.
 - `World.tick()` advances the clock and weather according to the game rules.
 - `Player.tick()` reads the input fields written by the touch layer and performs movement with
   axis-separated AABB collision in steps of at most 0.2 blocks, so fast movement cannot tunnel
   through a wall.
-- The render thread is the only writer of GL state and drives the simulation; the activity only
-  writes player input fields, which keeps the UI thread out of the world entirely.
+- The render thread is the only writer of GL state and drives the simulation. The activity writes
+  player input fields and also issues discrete actions (block edits, commands, portal travel,
+  respawn) directly on the UI thread. That direct mutation is a known defect, recorded in
+  `docs/INVENTORY.md`, and Stage 1 of the performance plan moves it to a game-thread command
+  queue. Until then, treat UI-thread world mutation as unsafe rather than as an invariant.
+- The camera is rendered by interpolating between the previous and the current tick state with the
+  tick accumulator. Physics never reads the interpolated values, and a teleport or respawn syncs
+  the previous state so the camera does not sweep across the distance.
 
 ## Chunk streaming
 
 Per frame:
 
-1. Generate at most 4 missing chunks inside the view radius plus one ring (the ring exists so
+1. Generate at most 3 missing chunks inside the view radius plus one ring (the ring exists so
    border faces are culled correctly).
 2. Build at most 2 chunk meshes for chunks that have no mesh or are flagged dirty.
 3. Drop meshes farther than the view radius plus one.
+
+Generation runs synchronously in `onDrawFrame`. That is the main source of frame hitching while
+moving and is Stage 3 of the performance plan: generate, light and mesh on a bounded worker, and
+drain completed work on the GL thread.
 
 A chunk mesh only contains exposed faces: a face is skipped when the neighbour occludes it. That
 is what makes a 16x384x16 column drawable; section-level empty checks (`Chunk.isSectionEmpty`)
@@ -78,18 +88,22 @@ are already in place for the next optimisation pass.
 - `TextureAtlas` paints each tile at run time from the block's base colour and a texture style
   (grains, planks, bark, rings, leaves, ore speckles, mortar, glass edges, wool weave, metal
   streaks, plant silhouettes, crop rows) with a deterministic per-pixel hash.
-- Vertex format: position (3), atlas UV (2), face light (1), 24 bytes per vertex, drawn with
-  client-side direct float buffers.
-- The shader discards alpha under 0.5 and multiplies the texel by the face light factor.
-- Face light today is a fixed per-direction shade. The light engine and ambient occlusion are
-  phase 3; this is recorded in the inventory as a placeholder, not as parity.
+- Vertex format: position (3), atlas UV (2), sky light (1), block light (1), tint (3), 40 bytes
+  per vertex, drawn with client-side direct float buffers.
+- The shader discards below an alpha test, multiplies the texel by the vertex tint and by
+  `max(skyLight * daylight, blockLight)`, and mixes toward the fog colour with distance.
+- `LightEngine` fills sky light per column (15 down to the first opaque block) and flood fills
+  block light from emitters. Known gaps: sky light does not bleed sideways into cave mouths, and
+  there is no ambient occlusion.
+- There is a liquid pass with blending and an underwater tint, and a HUD pass. There is no sorted
+  transparent pass, so glass is drawn in the opaque pass with an alpha test.
 
 ## Persistence format
 
 `<filesDir>/world/level.dat` — gzip `DataOutputStream`:
 
 ```
-int    format (1)
+int    format (2)
 long   seed
 long   gameTime
 double playerX, playerY, playerZ
@@ -106,15 +120,22 @@ int    itemId/count/damage per main slot (-1 itemId for empty)
 `<filesDir>/world/chunks/<cx>_<cz>.chunk` — gzip:
 
 ```
-int    format (1)
+int    format (2)
 int    chunkX, chunkZ
 short  block ids, 16 * 16 * 384 entries
 byte   meta, 16 * 16 * 384 entries
 ```
 
+Format 2 rejects a level or chunk written against the older block ids, which no longer mean
+the same blocks. Light is recomputed on load rather than stored.
+
 Chunk files carry their own coordinates and format id, so loading tolerates a partially written
 directory: an unreadable chunk is skipped instead of failing the whole level. Saving runs on a
 daemon thread after the surface pauses, so it cannot block the frame loop.
+
+The current format writes only the chunks that are resident, so chunks cannot be unloaded until a
+durable chunk manifest exists. That, and atomic temporary-file writes, are Stage 4 of the
+performance plan.
 
 ## Asset policy
 
@@ -129,11 +150,16 @@ Copying assets or source code from another implementation is not acceptable unde
 
 ## Known architectural debt
 
-| Item | Consequence | Phase |
+| Item | Consequence | Stage |
 | --- | --- | --- |
 | 4-bit meta instead of typed block states | Cannot express waterlogged/facing/half combinations fully | 2 |
 | Registries are static Java tables | No pack loading, no per-world content | 2 and 11 |
-| Chunk generation on the render thread | Frame hitching when moving fast | 14 |
-| Fixed face shading instead of a light engine | Lighting is not parity | 3 |
-| No transparent pass | Water and glass are not sorted | 3 |
-| Meshing walks the full column | Wasted work on empty sky sections | 14 |
+| Generation, lighting and CPU meshing on the render thread | Frame hitching when moving fast | 3 |
+| World, chunks and player are mutated from the UI thread | Data races, stale reads, iteration hazards | 1 |
+| No chunk manifest, so chunks are never unloaded | Memory and save time grow with exploration | 4 |
+| No camera frustum culling | Chunks behind the camera are still submitted | 5 |
+| Vertex and light arrays are two full-volume `byte[]` per chunk with no section counts | ~480 KiB per chunk and a scanning mesher | 5 |
+| Sky light does not cross chunk borders | Lighting seams at borders | 5 |
+| Entity boxes are rebuilt every frame | Mob and item cost grows with counts | 6 |
+| No render interpolation | 20 Hz stepping at 60 FPS (fixed in this change) | 6 |
+| Meshing walks the full column | Wasted work on empty sky sections | 5 |

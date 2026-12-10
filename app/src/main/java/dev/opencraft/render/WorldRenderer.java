@@ -239,10 +239,6 @@ public final class WorldRenderer implements GLSurfaceView.Renderer {
     private void render() {
         GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT | GLES20.GL_DEPTH_BUFFER_BIT);
 
-        double eyeX = player.eyeX();
-        double eyeY = player.eyeY();
-        double eyeZ = player.eyeZ();
-
         // Interpolate between the previous and the current simulation state for rendering only.
         // Without this the camera holds one 20 Hz position for several 60 Hz frames and then
         // jumps, which reads as stepping even when the frame rate is stable.
