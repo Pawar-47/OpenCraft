@@ -13,6 +13,7 @@ for each kind of feature and lists the checks that exist today.
 | Item registry | Built when `Items` initialises | Tool and armour families are generated from material rows, so a family cannot be missing a member; block items are generated from blocks |
 | Recipe registry | `Recipes` initialises on start up; `GameActivity` fails if empty | Every recipe references an item that exists (`Recipes.item()` throws on unknown keys) |
 | Live registry counts | `/stats` in game | Reports block, item, biome, recipe and chunk counts from the running process |
+| Catalogue parity report | `Catalogue parity` workflow, `tools/parity/` | Per-category matched, missing and extra entries against the reference pinned in `docs/RESEARCH.md`; uploaded as `catalogue-parity-report` |
 | Live self test | `/selftest` in game | Runs the block audit, asserts the registries are non-empty, asserts an empty crafting grid crafts nothing, and regenerates the same chunk twice from the same seed to prove generation is deterministic. Reports `failures=N`, which must be `0` |
 
 Not yet automated: unit tests. Phase 2 adds a JVM test source set with registry, recipe and

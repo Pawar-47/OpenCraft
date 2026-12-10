@@ -1,0 +1,125 @@
+#!/usr/bin/env python3
+"""Download the reference content catalogue from the Minecraft Wiki API.
+
+Usage:
+    python3 tools/parity/fetch_catalogue.py [--refresh] [--out DIR]
+
+Writes one file per category under tools/parity/catalogue/. Only bullet-list entries are
+taken from each page, which is where the wiki keeps its content lists; infobox and prose links
+are ignored so the catalogue does not fill up with unrelated article names.
+
+No third party dependency: only the standard library is used.
+"""
+
+import argparse
+import json
+import pathlib
+import re
+import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+
+API = "https://minecraft.wiki/api.php"
+USER_AGENT = "OpenCraft-parity-harness/1.0 (+https://github.com/Pawar-47/OpenCraft)"
+
+# category -> wiki page whose bullet lists hold that category's entries
+PAGES = {
+    "biomes": "Biome",
+    "blocks": "Block",
+    "items": "Item",
+    "mobs": "Mob",
+    "structures": "Structure",
+    "effects": "Effect",
+    "enchantments": "Enchantment",
+    "commands": "Commands",
+    "particles": "Particle",
+    "gamerules": "Game_rule",
+}
+
+BULLET_LINK = re.compile(r"^[#*:;]+\s*\[\[([^\]\|#]+)(?:\|[^\]]*)?\]\]")
+NAMESPACE = re.compile(r"^(file|image|category|template|special|help|tutorial|wikipedia|wikt):",
+                       re.IGNORECASE)
+PARENTHETICAL = re.compile(r"\s*\([^)]*\)\s*$")
+
+
+def fetch_wikitext(page, retries=3):
+    query = urllib.parse.urlencode({
+        "action": "parse",
+        "page": page,
+        "prop": "wikitext",
+        "format": "json",
+        "formatversion": "2",
+    })
+    url = API + "?" + query
+    request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+    for attempt in range(1, retries + 1):
+        try:
+            with urllib.request.urlopen(request, timeout=60) as response:
+                payload = json.load(response)
+            if "error" in payload:
+                raise RuntimeError(payload["error"].get("info", "wiki API error"))
+            return payload["parse"]["wikitext"]
+        except (urllib.error.URLError, RuntimeError, KeyError, TimeoutError) as error:
+            if attempt == retries:
+                raise SystemExit("cannot fetch %s: %s" % (page, error))
+            time.sleep(2 * attempt)
+    return ""
+
+
+def entries(wikitext):
+    found = set()
+    for line in wikitext.splitlines():
+        match = BULLET_LINK.match(line)
+        if not match:
+            continue
+        title = match.group(1).strip()
+        if not title or NAMESPACE.match(title):
+            continue
+        title = PARENTHETICAL.sub("", title).strip()
+        if not title:
+            continue
+        found.add(title)
+    return sorted(found)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--refresh", action="store_true",
+                        help="ignore cached files and fetch every page again")
+    parser.add_argument("--out", default="tools/parity/catalogue",
+                        help="directory to write the catalogue into")
+    parser.add_argument("--only", default=None,
+                        help="fetch a single category, e.g. biomes")
+    args = parser.parse_args()
+
+    out_dir = pathlib.Path(args.out)
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    selected = {args.only: PAGES[args.only]} if args.only in PAGES else PAGES
+    if args.only and args.only not in PAGES:
+        raise SystemExit("unknown category: %s" % args.only)
+
+    for category, page in selected.items():
+        target = out_dir / (category + ".txt")
+        if target.is_file() and not args.refresh and target.stat().st_size > 0:
+            print("%-12s cached (%d entries)" % (category, count(target)))
+            continue
+        wikitext = fetch_wikitext(page)
+        names = entries(wikitext)
+        header = "# %s: entries from https://minecraft.wiki/w/%s\n" % (category, page)
+        target.write_text(header + "\n".join(names) + "\n", encoding="utf-8")
+        print("%-12s %d entries written from %s" % (category, len(names), page))
+
+
+def count(path):
+    return sum(1 for line in path.read_text(encoding="utf-8").splitlines()
+               if line.strip() and not line.startswith("#"))
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except KeyboardInterrupt:
+        sys.exit(130)

@@ -10,6 +10,9 @@ style, and every model is generated from block definitions.
 
 ## Status: phase 1 of a phased parity plan
 
+Reference target: **Java Edition 26.4** ("Deep Freeze", released December 8, 2026, protocol 778,
+data version 5136), pinned with its sources and pack formats in `docs/RESEARCH.md`.
+
 This repository is the foundation, not a finished game. It deliberately keeps the architecture
 that a full parity build needs (registries as data, fixed tick simulation, chunk store,
 commands) and it ships a runnable slice: you can walk, look, break and place blocks, generate
@@ -20,8 +23,9 @@ What runs today:
 - **World generation**: continental/erosion/ridge heightfield with rivers, 24 sections of
   build height (-64..319), caves, 14 ore/rock vein tables, and vegetation (eight tree shapes,
   flowers, grass, dead bushes, cacti).
-- **Biomes**: 54 biome entries with their own climate, surface materials, vegetation identity
-  and tints, selected by a climate table.
+- **Biomes**: 60 biome entries (the reference has 67) with their own climate, surface materials,
+  vegetation identity and tints, selected by a climate table; the post-1.20 biomes (pale garden,
+  sulfur caves, ice caves, dappled forest) are not implemented yet.
 - **Blocks**: a block registry with hardness, resistance, light, occlusion, liquid, plant,
   gravity and state counts, plus per-position metadata in chunks.
 - **Items**: materials, food, tools and armour families generated from material tables, and one
@@ -43,7 +47,8 @@ advancements, multiplayer, the full HUD and any audio. `docs/INVENTORY.md` track
 category by category and `docs/ROADMAP.md` says which phase each item lands in.
 
 Nothing in this repository claims parity it does not have: incomplete systems are listed as
-incomplete.
+incomplete. `docs/RESEARCH.md` records what the reference actually contains and how the gap is
+measured; `tools/parity/` turns that into a per-category report.
 
 ## Build
 

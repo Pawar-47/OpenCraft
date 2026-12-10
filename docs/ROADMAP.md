@@ -4,6 +4,16 @@ Phases are ordered so that each one is verifiable on a device before the next be
 is not "done" because code exists: its exit criteria in `docs/VERIFICATION.md` must pass and
 `docs/INVENTORY.md` must be updated in the same change.
 
+## Phase 0 — Reference pin and measurement (done)
+
+- Pin the reference: Java Edition 26.4, protocol 778, data version 5136, pack formats 104.0/129.0.
+- Record the verified reference counts and the content added after the old 1.20 pin.
+- Add `tools/parity/`: fetch the reference lists from the wiki, diff them against the Java
+  registries, and publish the report as a build artifact.
+
+Exit: `docs/RESEARCH.md` states the pin with sources; `compare_catalogue.py` runs and reports a
+per-category diff.
+
 ## Phase 1 — Foundation (this repository, current)
 
 - Gradle Android app in Java, CI build, tests scaffolded later.
@@ -18,15 +28,21 @@ and run `/stats`.
 
 ## Phase 2 — Content completion and data-driven registries
 
-- Complete the 1.20 block list (stairs, slabs, walls, fences, doors, trapdoors, signs, banners,
-  coral, copper oxidation, candles, amethyst clusters, sculk, trial chamber blocks).
-- Typed block state schema replacing 4-bit meta; state property serialisation.
-- Item audit against the reference list; variants (potion contents, spawn eggs, discs).
-- Move registries behind a data-driven loader with JSON definitions and an audit report.
+- Complete the 26.4 block list: every stairs, slab, wall, fence, fence gate, door, trapdoor,
+  sign, hanging sign, button and pressure plate variant; coral, copper oxidation and waxed
+  states, copper chests and golem statues, candles, amethyst clusters, sculk, sulfur and
+  cinnabar sets, calcite and packed ice and snow brick sets, poplar and pale oak sets, shelves,
+  cushions, leaf litter, wildflowers, bushes, firefly bushes and the rest of the 26.x additions.
+- Typed block state schema replacing 4-bit meta; state properties and serialisation at data
+  version 5136.
+- Item audit against the reference list, including data components (`dispense_behavior`,
+  `entity_data`, `dye`, equipment), spawn eggs, music discs, books and nautilus armour.
+- Move registries behind a data-driven loader matching data pack format 129.0, with an audit
+  report.
 - Unit tests for registries and recipes in CI (JVM test source set).
 
-Exit: registry audit reports 100% of the reference list with no `MISSING` entries, and tests
-fail the build when a definition is malformed.
+Exit: the catalogue report shows 0 missing entries for blocks and items, and tests fail the
+build when a definition is malformed.
 
 ## Phase 3 — Simulation depth
 

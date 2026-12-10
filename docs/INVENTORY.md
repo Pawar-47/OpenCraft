@@ -10,10 +10,13 @@ checks in `docs/VERIFICATION.md`.
 
 ## Reference version
 
-Target: the Java Edition 1.20.x feature set (1.20.5 data era), overworld build range
-`-64..319`, 16x16 chunks, 24 sections, 20 ticks per second. The reference version is pinned in
-one place, this section, so later phases add content against a single definition instead of a
-moving target.
+Target: **Java Edition 26.4 ("Deep Freeze")**, released December 8, 2026, protocol 778, data
+version 5136, resource pack format 104.0, data pack format 129.0, overworld build range
+`-64..319`, 16x16 chunks, 24 sections, 20 ticks per second.
+
+The pin is stated once here and justified, with sources, in `docs/RESEARCH.md`. Anything that
+depends on the reference (block states, tags, pack formats, protocol) is checked against these
+numbers, not against a remembered version.
 
 ## Status legend
 
@@ -31,21 +34,25 @@ never has to invent numbers:
 /stats → blocks=… items=… biomes=… recipes=… chunks=…
 ```
 
+Catalogue-level parity (every reference entry versus this repository) is measured by
+`tools/parity/compare_catalogue.py`, and `docs/RESEARCH.md` records the reference counts that
+have been verified from the wiki so far.
+
 ## 1. Biome and biome variant
 
 State: `PARTIAL` · code: `world/gen/Biomes.java`, `world/gen/Biome.java`, `world/gen/TerrainGenerator.java`
 
 | Entry | State | Notes |
 | --- | --- | --- |
-| Overworld biome table (54 entries incl. ocean, beach, forest, taiga, jungle, badlands, peaks, caves, mushroom, cherry) | `DONE` | Each carries temperature, downfall, surface/subsurface/underwater blocks, tree identity, cover densities, grass/foliage/water tints, snow flag |
-| Climate table (temperature, humidity, elevation, river) selecting biomes | `DONE` | `Biomes.pick` |
-| Deep and surface ocean variants, warm/lukewarm/cold/frozen oceans | `DONE` | Selected by elevation and temperature |
-| Rivers and frozen rivers | `PARTIAL` | Carved by a river noise, biome assigned; no river bank blending yet |
-| Cave biomes as underground volumes (lush, dripstone, deep dark) | `PARTIAL` | Present as data; not yet selected by depth/3D noise during generation |
+| Biome registry: 60 entries registered (50 Overworld, 5 Nether, 5 End) | `PARTIAL` | Reference 26.4 has 67 biome types: 56 Overworld, 5 Nether, 5 End, plus one void-only type |
+| Biomes added after the old 1.20 pin: `pale_garden`, `sulfur_caves` (26.2), `ice_caves` (26.4), `dappled_forest` (26.3) | `PLANNED` | Named in `docs/RESEARCH.md` from the reference's biome page; none exist here |
+| Ocean, beach, forest, taiga, jungle, badlands, peaks, swamp, mushroom and cave biome data | `PARTIAL` | Present for the 1.20-era set; per-biome mob lists, structure lists, sounds and fog are phase 5-10 |
+| Climate table (temperature, humidity, elevation, river) selecting biomes | `PARTIAL` | `Biomes.pick`; the reference uses multi-noise parameter lists, phase 4 |
+| Rivers and frozen rivers | `PARTIAL` | Carved by a river noise, biome assigned; no bank blending yet |
+| Cave biomes as underground volumes (lush, dripstone, deep dark, sulfur, ice) | `PARTIAL` | Data entries only for the first three; none selected by depth/3D noise |
 | Nether and End biome generation | `PLANNED` | Data entries exist; dimension generators are phase 7 |
 | Multi-noise style climate parameters, parameter blending and neighbour smoothing | `PLANNED` | Phase 4 |
 | Biome-specific structure lists, mob spawn lists, ambient sound, weather behaviour | `PLANNED` | Phases 5, 6, 9 |
-| Biome variants (e.g. `*_hills` legacy variants, beach/snowy transitions) | `PARTIAL` | Modern-style table present, legacy variant list audited in phase 4 |
 
 ## 2. Block and block state
 

@@ -1,0 +1,41 @@
+name: Catalogue parity
+
+on:
+  workflow_dispatch:
+    inputs:
+      refresh:
+        description: Fetch the reference catalogue from the wiki before comparing
+        type: boolean
+        default: true
+  push:
+    paths:
+      - 'tools/parity/**'
+      - '.github/workflows/catalogue.yml'
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Fetch the reference catalogue
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.refresh }}
+        run: python3 tools/parity/fetch_catalogue.py --refresh
+
+      - name: Compare with the project registries
+        run: python3 tools/parity/compare_catalogue.py --report parity-report.md
+
+      - name: Show the summary
+        run: head -n 20 parity-report.md
+
+      - name: Upload the report
+        uses: actions/upload-artifact@v4
+        with:
+          name: catalogue-parity-report
+          path: parity-report.md
+          if-no-files-found: warn
