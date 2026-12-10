@@ -47,7 +47,7 @@ public final class ShaderProgram {
                     + "void main() {\n"
                     + "  vec4 texel = texture2D(uTex, vUv);\n"
                     + "  if (texel.a < uAlphaTest) discard;\n"
-                    + "  float light = max(max(vSky * uDayLight, vBlock), 0.05);\n"
+                    + "  float light = max(max(vSky * uDayLight, vBlock), 0.15);\n"
                     + "  vec3 color = texel.rgb * vTint * light;\n"
                     + "  float fog = clamp((vDistance - uFogStart) / max(1.0, uFogEnd - uFogStart), 0.0, 1.0);\n"
                     + "  color = mix(color, uFogColor, fog);\n"

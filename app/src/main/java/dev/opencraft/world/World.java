@@ -37,8 +37,11 @@ public final class World {
     public int weather;
     public int weatherTicks;
 
-    /** Distance fog. Turned off by {@code /fog} to see the whole view distance clearly. */
-    public boolean fog = true;
+    /** Distance fog. Off by default; {@code /fog} toggles it. */
+    public boolean fog;
+
+    /** Draws a magenta probe cube in front of the camera, for {@code /probe}. */
+    public boolean probe = true;
 
     /** Game rule table. Values are stored as strings like the reference version's commands. */
     public final Map<String, String> gamerules = new HashMap<>();

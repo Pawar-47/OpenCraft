@@ -20,7 +20,7 @@ public final class Commands {
     private static final String[] NAMES = {
             "help", "seed", "stats", "selftest", "time", "weather", "gamerule", "tp", "setblock",
             "fill", "give", "clear", "gamemode", "fly", "biome", "locate", "difficulty", "kill",
-            "fog", "version"
+            "fog", "probe", "version"
     };
 
     private Commands() {
@@ -75,6 +75,9 @@ public final class Commands {
                 case "fog":
                     world.fog = !world.fog;
                     return "Fog " + (world.fog ? "enabled" : "disabled");
+                case "probe":
+                    world.probe = !world.probe;
+                    return "Probe cube " + (world.probe ? "shown" : "hidden");
                 case "biome":
                     return biome(world, player);
                 case "locate":

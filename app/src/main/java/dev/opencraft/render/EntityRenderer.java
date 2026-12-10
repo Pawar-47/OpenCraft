@@ -12,7 +12,6 @@ import dev.opencraft.entity.Mob;
 import dev.opencraft.item.Items;
 import dev.opencraft.world.Blocks;
 import dev.opencraft.world.World;
-
 /**
  * Draws mobs as two tinted boxes (body and head) with the atlas' neutral entity tile.
  *
@@ -79,8 +78,26 @@ public final class EntityRenderer {
         }
 
         if (size == 0) return;
-        if (size > data.length) {
-            data = Arrays.copyOf(data, data.length * 2);
+        flush(program);
+    }
+
+    /**
+     * A single magenta cube at a world position, used as a probe: if it cannot be seen, the
+     * world program, the atlas or the camera matrix is at fault; if it can, the missing thing
+     * is the chunk geometry.
+     */
+    public void drawProbe(ShaderProgram program, TextureAtlas atlas, double x, double y, double z) {
+        size = 0;
+        int tile = atlas.tileOf(Blocks.get(Blocks.STONE.id));
+        box(x - 0.5, y, z - 0.5, x + 0.5, y + 1.0, z + 0.5,
+                atlas.u0(tile), atlas.v0(tile), atlas.u1(tile), atlas.v1(tile),
+                15, 0, 0xFF20FF);
+        if (size == 0) return;
+        flush(program);
+    }
+
+    private void flush(ShaderProgram program) {
+        if (buffer == null || buffer.capacity() < data.length) {
             buffer = ByteBuffer.allocateDirect(data.length * 4)
                     .order(ByteOrder.nativeOrder()).asFloatBuffer();
         }

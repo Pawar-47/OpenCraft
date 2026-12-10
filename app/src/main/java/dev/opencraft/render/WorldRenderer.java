@@ -337,6 +337,19 @@ public final class WorldRenderer implements GLSurfaceView.Renderer {
         }
         drawnVertices = vertices;
 
+        if (world.probe) {
+            // A magenta cube 2.5 blocks in front of the camera. It shares the world program,
+            // the atlas and the matrix with the terrain, so it separates "the world pass is
+            // broken" from "the chunk geometry is missing".
+            double lookYaw = Math.toRadians(yaw);
+            double lookPitch = Math.toRadians(pitch);
+            double cosPitch = Math.cos(lookPitch);
+            double probeX = eyeX - Math.sin(lookYaw) * cosPitch * 2.5;
+            double probeY = eyeY + Math.sin(lookPitch) * 2.5 - 0.5;
+            double probeZ = eyeZ - Math.cos(lookYaw) * cosPitch * 2.5;
+            entities.drawProbe(program, atlas, probeX, probeY, probeZ);
+        }
+
         entities.draw(world, program, atlas);
 
         GLES20.glEnable(GLES20.GL_BLEND);
