@@ -74,7 +74,7 @@ What runs today:
   and its mobs, fortresses and bastions are not implemented.
 - **Persistence**: gzip level header plus one gzip file per chunk, versioned format.
 - **Commands**: `/help /seed /stats /selftest /time /weather /gamerule /tp /setblock /fill
-  /give /clear /gamemode /fly /biome /locate /difficulty /kill /version`.
+  /give /clear /gamemode /fly /biome /locate /difficulty /kill /fog /probe /version`.
 - **Android UI**: touch movement stick, look drag, tap to break, hold or second finger to place,
   jump/sneak/flight buttons, hotbar slot switcher, command prompt.
 
