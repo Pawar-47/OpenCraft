@@ -19,6 +19,28 @@ OUT = pathlib.Path("build-shaders")
 LITERAL = re.compile(r'"((?:[^"\\]|\\.)*)"')
 
 
+def statement_body(text, start):
+    """The Java expression from a '=' to the statement's ';', ignoring ';' inside literals."""
+    in_string = False
+    escaped = False
+    index = start
+    while index < len(text):
+        character = text[index]
+        if in_string:
+            if escaped:
+                escaped = False
+            elif character == "\\":
+                escaped = True
+            elif character == '"':
+                in_string = False
+        elif character == '"':
+            in_string = True
+        elif character == ";":
+            return text[start:index]
+        index += 1
+    return ""
+
+
 def sources(text):
     """Returns the concatenated GLSL source of each *_SOURCE constant in a Java file."""
     result = {}
@@ -26,11 +48,11 @@ def sources(text):
         start = text.find("String " + name)
         if start < 0:
             continue
-        start = text.find("=", start)
-        end = text.find(";", start)
-        if start < 0 or end < 0:
+        equals = text.find("=", start)
+        if equals < 0:
             continue
-        parts = LITERAL.findall(text[start:end])
+        body = statement_body(text, equals + 1)
+        parts = LITERAL.findall(body)
         if not parts:
             continue
         result[name] = "".join(
@@ -66,6 +88,11 @@ def main():
                 print(result.stderr)
             else:
                 print("valid   %s" % target)
+
+    expected = len(FILES) * 2
+    if extracted != expected:
+        print("expected %d shader sources, extracted %d" % (expected, extracted))
+        failures += 1
 
     if validator is None:
         print("%d shaders extracted; glslangValidator is not installed so they were not "
