@@ -38,8 +38,9 @@ jobs:
       - name: Compile debug APK
         run: |
           set +e
+          version="0.1.0-$(git rev-parse --short HEAD)"
           for attempt in 1 2 3; do
-            gradle :app:assembleDebug --console=plain > build.log 2>&1
+            gradle :app:assembleDebug -PappVersion="$version" --console=plain > build.log 2>&1
             status=$?
             if [ $status -eq 0 ]; then
               echo "build succeeded on attempt $attempt"

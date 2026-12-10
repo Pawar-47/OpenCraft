@@ -136,7 +136,7 @@ public final class GameActivity extends Activity {
                     if (problem != null && !renderProblemShown) {
                         renderProblemShown = true;
                         if (surface != null) surface.onPause();
-                        showReport("Render loop stopped", problem);
+                        showReport("Render loop stopped (" + buildName() + ")", problem);
                     }
                 } catch (RuntimeException ignored) {
                     // A dead player must never take the app down with them.
@@ -599,7 +599,16 @@ public final class GameActivity extends Activity {
         String report = Diagnostics.pendingReport(this);
         if (report == null) return;
         Diagnostics.clear(this);
-        showReport("Previous run stopped", report);
+        showReport("Previous run stopped (" + buildName() + ")", report);
+    }
+
+    /** The version CI stamped into the APK, so a report names the build it came from. */
+    private String buildName() {
+        try {
+            return getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+        } catch (Exception problem) {
+            return "unknown build";
+        }
     }
 
     /** A scrolling dialog, because a stack trace does not fit in a toast. */

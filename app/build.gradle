@@ -11,7 +11,9 @@ android {
         minSdk 24
         targetSdk 34
         versionCode 1
-        versionName "0.1.0-phase1"
+        // CI passes -PappVersion with the commit it built, so a report from a phone names the
+        // exact build instead of "0.1.0-phase1" for every build ever made.
+        versionName project.findProperty("appVersion") ?: "0.1.0-phase1"
     }
 
     compileOptions {
