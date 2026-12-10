@@ -25,24 +25,24 @@ adb logcat -d -v brief > logcat.txt
 adb shell screencap -p /sdcard/shot.png
 adb pull /sdcard/shot.png screenshot.png
 
-echo "=== summary (read this first) ==="
-if [ -s process.txt ]; then
-  echo "the app process is alive after 45 s"
-else
-  echo "THE APP PROCESS IS GONE: it was killed or crashed"
-fi
-echo "--- frame heartbeat, files/state.txt ---"
-cat state.txt 2>/dev/null || echo "no heartbeat file"
-echo "--- crash report, files/crash.txt ---"
-if [ -s crash.txt ]; then cat crash.txt; else echo "no java exception was recorded"; fi
-echo "--- memory, in kilobytes ---"
+echo "=== details (the last lines of this log are the summary) ==="
 grep -E "TOTAL|Native Heap|Dalvik Heap" meminfo.txt
-echo "--- java exceptions and native aborts in logcat ---"
-grep -n -E "FATAL EXCEPTION|Fatal signal|OutOfMemoryError|Process $PACKAGE .*died|ANR in" logcat.txt | head -n 20
-echo "--- the exception block, if there is one ---"
 grep -A30 -E "FATAL EXCEPTION|Fatal signal|OutOfMemoryError" logcat.txt | head -n 60
-echo "--- low memory kills ---"
 grep -n -E "lowmemorykiller|am_kill|Killing .*$PACKAGE" logcat.txt | head -n 10
-echo "--- the app's own log lines ---"
-grep -n "$PACKAGE" logcat.txt | tail -n 40
+
+if [ -s process.txt ]; then
+  ALIVE="yes"
+else
+  ALIVE="no: the process was killed or crashed"
+fi
+FATALS=$(grep -c -E "FATAL EXCEPTION|Fatal signal|OutOfMemoryError" logcat.txt)
+HEARTBEAT=$(head -c 400 state.txt 2>/dev/null)
+CRASH=$(head -c 400 crash.txt 2>/dev/null)
+
+# Everything below is short on purpose: the runner keeps only the tail of a long log, so the
+# one-line evidence has to be the last thing printed.
+echo "SUMMARY alive=$ALIVE fatals=$FATALS"
+echo "SUMMARY heartbeat=${HEARTBEAT:-<no heartbeat file>}"
+echo "SUMMARY crash=${CRASH:-<no java exception>}"
+echo "SUMMARY memory=$(grep TOTAL meminfo.txt | tr -s ' ' | head -n 1)"
 echo "=== end of summary ==="
