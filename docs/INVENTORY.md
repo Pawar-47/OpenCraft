@@ -44,8 +44,9 @@ State: `PARTIAL` · code: `world/gen/Biomes.java`, `world/gen/Biome.java`, `worl
 
 | Entry | State | Notes |
 | --- | --- | --- |
-| Biome registry: 60 entries registered (50 Overworld, 5 Nether, 5 End) | `PARTIAL` | Reference 26.4 has 67 biome types: 56 Overworld, 5 Nether, 5 End, plus one void-only type |
-| Biomes added after the old 1.20 pin: `pale_garden`, `sulfur_caves` (26.2), `ice_caves` (26.4), `dappled_forest` (26.3) | `PLANNED` | Named in `docs/RESEARCH.md` from the reference's biome page; none exist here |
+| Biome registry: 64 entries registered (54 Overworld, 5 Nether, 5 End) | `PARTIAL` | Reference 26.4 has 67 biome types: 56 Overworld, 5 Nether, 5 End, plus one void-only type |
+| Biomes added after the old 1.20 pin: `pale_garden`, `dappled_forest` (data and climate selection) | `PARTIAL` | Surface selection works; their structures, mobs and sounds do not exist |
+| `sulfur_caves` (26.2) and `ice_caves` (26.4) | `PARTIAL` | Registered as data with surface materials and tints; not yet selected underground because cave biome selection is phase 4 |
 | Ocean, beach, forest, taiga, jungle, badlands, peaks, swamp, mushroom and cave biome data | `PARTIAL` | Present for the 1.20-era set; per-biome mob lists, structure lists, sounds and fog are phase 5-10 |
 | Climate table (temperature, humidity, elevation, river) selecting biomes | `PARTIAL` | `Biomes.pick`; the reference uses multi-noise parameter lists, phase 4 |
 | Rivers and frozen rivers | `PARTIAL` | Carved by a river noise, biome assigned; no bank blending yet |
@@ -288,10 +289,10 @@ These rows cover the systems the categories above depend on.
 | Fixed 20 tick simulation loop with frame accumulator | `DONE` | `render/WorldRenderer.onDrawFrame` |
 | Chunk streaming (generate budget, mesh budget, unload) | `DONE` | 3 chunk radius, 4 generate + 2 mesh per frame |
 | Block collision, gravity, jump, swim, sneak, sprint, flight | `DONE` | `entity/Player` |
-| Sky light / block light engine (15 level propagation) | `PLANNED` | Phase 3. Faces use fixed shading today; this is a known placeholder, not parity |
+| Sky light / block light engine (15 level propagation) | `PARTIAL` | `world/LightEngine.java`: sky light filled per column, block light flood filled from emitters; sideways sky bleed into cave mouths and light removal on block change are still missing |
 | Ambient occlusion and smooth lighting | `PLANNED` | Phase 3 |
-| Transparent render pass with sorting | `PLANNED` | Phase 3. Water renders opaque today |
-| Biome colour blending into vertex colours | `PLANNED` | Phase 4 |
+| Transparent render pass | `DONE` | Separate liquid mesh with blending, water alpha and underwater tint |
+| Biome colour blending into vertex colours | `PARTIAL` | Foliage and water tints are per 4x4 cell per chunk; no smoothing across the border |
 | HUD (crosshair, hotbar icons, health, hunger, debug overlay) | `PLANNED` | Phase 3. Hotbar slot name is a text button today |
 | Text rendering and font atlas | `PLANNED` | Phase 3 |
 | Audio engine | `PLANNED` | Phase 10 |

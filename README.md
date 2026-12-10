@@ -23,9 +23,10 @@ What runs today:
 - **World generation**: continental/erosion/ridge heightfield with rivers, 24 sections of
   build height (-64..319), caves, 14 ore/rock vein tables, and vegetation (eight tree shapes,
   flowers, grass, dead bushes, cacti).
-- **Biomes**: 60 biome entries (the reference has 67) with their own climate, surface materials,
-  vegetation identity and tints, selected by a climate table; the post-1.20 biomes (pale garden,
-  sulfur caves, ice caves, dappled forest) are not implemented yet.
+- **Biomes**: 64 biome entries (the reference has 67), including pale garden, dappled forest, sulfur
+  caves and ice caves. They carry their own climate, surface materials, vegetation identity and
+  tints; pale garden and dappled forest are selected by the climate table, while the two new cave
+  biomes are data only until cave biome selection exists.
 - **Blocks**: a block registry with hardness, resistance, light, occlusion, liquid, plant,
   gravity and state counts, plus per-position metadata in chunks.
 - **Items**: materials, food, tools and armour families generated from material tables, and one
@@ -37,8 +38,10 @@ What runs today:
   cross models for plants, a procedural sky that follows the day/night cycle (gradient, sun, moon,
   stars), a transparent liquid pass with underwater tint, per-biome foliage and water tints,
   distance fog, day/night light level, and a HUD with crosshair, hotbar, health and hunger.
-- **Note on lighting**: block light and ambient occlusion are not implemented yet, so caves and
-  night interiors are lit by the day/night factor alone. This is a recorded gap, not parity.
+- **Lighting**: sky light filled per column (15 to the first opaque block) and block light flood
+  filled from emitters, so caves are dark and torches, glowstone and lava light their
+  surroundings. Known gap: sky light does not yet bleed sideways into cave mouths, and there is no
+  ambient occlusion.
 - **Persistence**: gzip level header plus one gzip file per chunk, versioned format.
 - **Commands**: `/help /seed /stats /selftest /time /weather /gamerule /tp /setblock /fill
   /give /clear /gamemode /fly /biome /locate /difficulty /kill /version`.

@@ -302,6 +302,81 @@ public final class Blocks {
             .solid(false).opaque(false).cutout().light(15).build();
     public static final Block BUDDING_AMETHYST = new Block0("budding_amethyst", 0x8B6BC4, TextureStyle.GRAINY, 1.5f, 1.5f).states(4).build();
 
+    // ------------------------------------------------------------------ 26.x additions
+
+    public static final Block PALE_OAK_LOG = log("pale_oak_log", 0x6E6A5A);
+    public static final Block PALE_OAK_WOOD = log("pale_oak_wood", 0x625E50);
+    public static final Block PALE_OAK_PLANKS = planks("pale_oak_planks", 0xA89E8C);
+    public static final Block PALE_OAK_LEAVES = leaves("pale_oak_leaves", 0x7A8574);
+    public static final Block PALE_OAK_SAPLING = sapling("pale_oak_sapling", 0x7A8574);
+    public static final Block PALE_MOSS_BLOCK = new Block0("pale_moss_block", 0x7E8A6E, TextureStyle.GRAINY, 0.1f, 0.1f).build();
+    public static final Block PALE_HANGING_MOSS = plant("pale_hanging_moss", 0x8A9478);
+    public static final Block OPEN_EYEBLOSSOM = flower("open_eyeblossom", 0xE8E4D8);
+    public static final Block CLOSED_EYEBLOSSOM = flower("closed_eyeblossom", 0x8A7A6A);
+    public static final Block CREAKING_HEART = new Block0("creaking_heart", 0x5A4A3A, TextureStyle.LOG_SIDE, 3f, 3f).build();
+
+    public static final Block POPLAR_LOG = log("poplar_log", 0xC8B48A);
+    public static final Block POPLAR_WOOD = log("poplar_wood", 0xBCA87E);
+    public static final Block POPLAR_PLANKS = planks("poplar_planks", 0xD8C49A);
+    public static final Block RED_POPLAR_LEAVES = leaves("red_poplar_leaves", 0xB8543A);
+    public static final Block ORANGE_POPLAR_LEAVES = leaves("orange_poplar_leaves", 0xD8862A);
+    public static final Block YELLOW_POPLAR_LEAVES = leaves("yellow_poplar_leaves", 0xD8C43A);
+    public static final Block POPLAR_SAPLING = sapling("poplar_sapling", 0xD8C49A);
+    public static final Block RED_SHRUB = plant("red_shrub", 0xA8422A);
+
+    public static final Block SULFUR = stone("sulfur", 0xC8B44A, 1.5f, 6f);
+    public static final Block POTENT_SULFUR = new Block0("potent_sulfur", 0xD8C45A, TextureStyle.ORE, 1.5f, 6f).light(7).build();
+    public static final Block SULFUR_SPIKE = plant("sulfur_spike", 0xC8B44A);
+    public static final Block POLISHED_SULFUR = stoneBrick("polished_sulfur", 0xD2BE52, 1.5f, 6f);
+    public static final Block SULFUR_BRICKS = stoneBrick("sulfur_bricks", 0xBFAE46, 1.5f, 6f);
+    public static final Block CHISELED_SULFUR = stoneBrick("chiseled_sulfur", 0xC8B44A, 1.5f, 6f);
+    public static final Block CINNABAR = stone("cinnabar", 0xA8323A, 1.5f, 6f);
+    public static final Block POLISHED_CINNABAR = stoneBrick("polished_cinnabar", 0xB03C42, 1.5f, 6f);
+    public static final Block CINNABAR_BRICKS = stoneBrick("cinnabar_bricks", 0x9A2E34, 1.5f, 6f);
+    public static final Block CHISELED_CINNABAR = stoneBrick("chiseled_cinnabar", 0xA8323A, 1.5f, 6f);
+    public static final Block CHISELED_SOULSHALE = stoneBrick("chiseled_soulshale", 0x3A4A4A, 1.5f, 6f);
+
+    public static final Block BRITTLE_ICE = new Block0("brittle_ice", 0x9AC8F0, TextureStyle.GLASS, 0.5f, 0.5f)
+            .opaque(false).cutout().build();
+    public static final Block ICE_CRYSTAL = new Block0("ice_crystal", 0xB8E0F8, TextureStyle.CRAFTED, 0.6f, 0.6f)
+            .light(4).build();
+    public static final Block ICICLE = plant("icicle", 0xC8E8F8);
+    public static final Block PACKED_ICE_BRICKS = stoneBrick("packed_ice_bricks", 0x9DBBF0, 1.5f, 6f);
+    public static final Block CHISELED_PACKED_ICE = stoneBrick("chiseled_packed_ice", 0xA8C4F2, 1.5f, 6f);
+    public static final Block SNOW_BRICKS = stoneBrick("snow_bricks", 0xE4EEF2, 0.6f, 0.6f);
+    public static final Block POLISHED_CALCITE = stoneBrick("polished_calcite", 0xE2E2DC, 0.9f, 0.9f);
+    public static final Block POLISHED_CALCITE_BRICKS = stoneBrick("polished_calcite_bricks", 0xDCDCD6, 0.9f, 0.9f);
+    public static final Block CALCITE_PILLAR = stoneBrick("calcite_pillar", 0xE6E6E0, 0.9f, 0.9f);
+
+    public static final Block COPPER_GRATE = new Block0("copper_grate", 0xC07550, TextureStyle.METAL, 3f, 6f)
+            .opaque(false).cutout().build();
+    public static final Block COPPER_BULB = new Block0("copper_bulb", 0xC07A56, TextureStyle.METAL, 3f, 6f).light(15).states(8).build();
+    public static final Block COPPER_CHEST = new Block0("copper_chest", 0xC07550, TextureStyle.METAL, 3f, 6f).states(4).build();
+    public static final Block COPPER_GOLEM_STATUE = new Block0("copper_golem_statue", 0xC07550, TextureStyle.METAL, 3f, 6f).states(4).build();
+    public static final Block CUT_COPPER = stoneBrick("cut_copper", 0xC07550, 3f, 6f);
+    public static final Block CHISELED_COPPER = stoneBrick("chiseled_copper", 0xBC7048, 3f, 6f);
+    public static final Block LIGHTNING_ROD = new Block0("lightning_rod", 0xC07550, TextureStyle.METAL, 3f, 6f)
+            .solid(false).opaque(false).cutout().states(6).build();
+
+    static {
+        String[] oxidation = {"", "exposed_", "weathered_", "oxidized_"};
+        int[] oxidationColor = {0xC07550, 0xA97A5E, 0x8A9A7A, 0x4F8A72};
+        // The unoxidised members are declared above, so the loop only adds the weathered states.
+        for (int i = 1; i < oxidation.length; i++) {
+            String prefix = oxidation[i];
+            int color = oxidationColor[i];
+            new Block0(prefix + "copper_grate", color, TextureStyle.METAL, 3f, 6f)
+                    .opaque(false).cutout().build();
+            new Block0(prefix + "copper_bulb", color, TextureStyle.METAL, 3f, 6f).light(15).states(8).build();
+            new Block0(prefix + "copper_chest", color, TextureStyle.METAL, 3f, 6f).states(4).build();
+            new Block0(prefix + "copper_golem_statue", color, TextureStyle.METAL, 3f, 6f).states(4).build();
+            stoneBrick(prefix + "cut_copper", color, 3f, 6f);
+            stoneBrick(prefix + "chiseled_copper", color, 3f, 6f);
+            new Block0(prefix + "lightning_rod", color, TextureStyle.METAL, 3f, 6f)
+                    .solid(false).opaque(false).cutout().states(6).build();
+        }
+    }
+
     // ------------------------------------------------------------------ coloured sets
 
     public static final Block[] WOOL = new Block[16];

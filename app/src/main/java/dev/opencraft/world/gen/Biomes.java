@@ -207,6 +207,25 @@ public final class Biomes {
             .ground(Blocks.DEEPSLATE.id, Blocks.DEEPSLATE.id, Blocks.DEEPSLATE.id).cover(0f, 0f, 0)
             .tints(0x91BD59, 0x77AB2F, 0x3F76E4);
 
+    // ------------------------------------------------------------------ 26.x biomes
+
+    public static final Biome PALE_GARDEN = biome("pale_garden", "Pale Garden", "forest", 0.4f, 0.7f)
+            .ground(Blocks.PALE_MOSS_BLOCK.id, Blocks.DIRT.id, Blocks.DIRT.id)
+            .trees("oak", Blocks.PALE_OAK_LOG.id, Blocks.PALE_OAK_LEAVES.id, 0.05f)
+            .cover(0.06f, 0.02f, 0)
+            .tints(0x8A9478, 0x7A8574, 0x3F76E4);
+    public static final Biome DAPPLED_FOREST = biome("dappled_forest", "Dappled Forest", "forest", 0.5f, 0.7f)
+            .ground(Blocks.GRASS_BLOCK.id, Blocks.DIRT.id, Blocks.DIRT.id)
+            .trees("poplar", Blocks.POPLAR_LOG.id, Blocks.RED_POPLAR_LEAVES.id, 0.05f)
+            .cover(0.08f, 0.03f, Blocks.RED_SHRUB.id)
+            .tints(0xB6A64A, 0xC08A3A, 0x3F76E4);
+    public static final Biome SULFUR_CAVES = biome("sulfur_caves", "Sulfur Caves", "underground", 0.9f, 0.3f)
+            .ground(Blocks.SULFUR.id, Blocks.CINNABAR.id, Blocks.SULFUR.id).cover(0.02f, 0f, Blocks.SULFUR_SPIKE.id)
+            .tints(0xBFB755, 0xAEA42A, 0x6A5A2A);
+    public static final Biome ICE_CAVES = biome("ice_caves", "Ice Caves", "underground", -0.8f, 0.4f)
+            .ground(Blocks.PACKED_ICE.id, Blocks.CALCITE.id, Blocks.PACKED_ICE.id).cover(0f, 0f, 0)
+            .tints(0x80B497, 0x60A17B, 0x2A4A8A).snow();
+
     // ------------------------------------------------------------------ nether
 
     public static final Biome NETHER_WASTES = biome("nether_wastes", "Nether Wastes", "nether", 2f, 0f)
@@ -314,13 +333,14 @@ public final class Biomes {
             if (h < 0.1) return FOREST;
             if (h < 0.35) return BIRCH_FOREST;
             if (h < 0.55) return DARK_FOREST;
-            return OLD_GROWTH_PINE_TAIGA;
+            return PALE_GARDEN;
         }
         if (t < 0.55) {
             if (h < -0.4) return PLAINS;
             if (h < -0.1) return FLOWER_FOREST;
             if (h < 0.2) return FOREST;
             if (h < 0.45) return CHERRY_GROVE;
+            if (h < 0.62) return DAPPLED_FOREST;
             return SWAMP;
         }
         if (t < 0.9) {
