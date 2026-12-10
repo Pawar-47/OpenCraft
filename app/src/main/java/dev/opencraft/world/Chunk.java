@@ -32,11 +32,17 @@ public final class Chunk {
 
     private final short[] blocks = new short[VOLUME];
     private final byte[] meta = new byte[VOLUME];
+    private final byte[] skyLight = new byte[VOLUME];
+    private final byte[] blockLight = new byte[VOLUME];
 
     /** Set when a block changed and the renderer must rebuild this chunk's mesh. */
     public volatile boolean dirty = true;
     /** Set once terrain generation and features have run for this chunk. */
     public volatile boolean populated;
+    /** Set once the light engine has filled this chunk's light arrays. */
+    public volatile boolean lit;
+    /** Set when a block change requires the light arrays to be recomputed. */
+    public volatile boolean lightDirty = true;
 
     public Chunk(int x, int z) {
         this.x = x;
@@ -83,6 +89,32 @@ public final class Chunk {
         if (!contains(y) || lx < 0 || lx >= SIZE || lz < 0 || lz >= SIZE) return;
         meta[index(lx, y, lz)] = (byte) value;
         dirty = true;
+    }
+
+    public int getSkyLight(int lx, int y, int lz) {
+        if (!contains(y) || lx < 0 || lx >= SIZE || lz < 0 || lz >= SIZE) return 15;
+        return skyLight[index(lx, y, lz)] & 0xFF;
+    }
+
+    public void setSkyLight(int lx, int y, int lz, int value) {
+        if (!contains(y) || lx < 0 || lx >= SIZE || lz < 0 || lz >= SIZE) return;
+        skyLight[index(lx, y, lz)] = (byte) value;
+    }
+
+    public int getBlockLight(int lx, int y, int lz) {
+        if (!contains(y) || lx < 0 || lx >= SIZE || lz < 0 || lz >= SIZE) return 0;
+        return blockLight[index(lx, y, lz)] & 0xFF;
+    }
+
+    public void setBlockLight(int lx, int y, int lz, int value) {
+        if (!contains(y) || lx < 0 || lx >= SIZE || lz < 0 || lz >= SIZE) return;
+        blockLight[index(lx, y, lz)] = (byte) value;
+    }
+
+    public void clearLight() {
+        java.util.Arrays.fill(skyLight, (byte) 0);
+        java.util.Arrays.fill(blockLight, (byte) 0);
+        lit = false;
     }
 
     /** Highest non-air block in a column, or {@link #MIN_Y} when the column is empty. */

@@ -128,6 +128,7 @@ public final class World {
         Chunk chunk = chunk(x >> 4, z >> 4);
         chunk.setBlockId(x & 15, y, z & 15, id);
         chunk.dirty = true;
+        chunk.lightDirty = true;
     }
 
     public void setBlockMeta(int x, int y, int z, int meta) {
@@ -156,6 +157,35 @@ public final class World {
 
     public boolean isLiquid(int x, int y, int z) {
         return getBlock(x, y, z).liquid;
+    }
+
+    // ------------------------------------------------------------------ light
+
+    public int skyLightAt(int x, int y, int z) {
+        if (!Chunk.contains(y)) return y >= Chunk.MAX_Y ? 15 : 0;
+        Chunk chunk = getChunk(x >> 4, z >> 4);
+        return chunk == null ? 15 : chunk.getSkyLight(x & 15, y, z & 15);
+    }
+
+    public int blockLightAt(int x, int y, int z) {
+        if (!Chunk.contains(y)) return 0;
+        Chunk chunk = getChunk(x >> 4, z >> 4);
+        return chunk == null ? 0 : chunk.getBlockLight(x & 15, y, z & 15);
+    }
+
+    /** Recompute the light of the chunk covering this position and flag it for a new mesh. */
+    public void relight(int x, int z) {
+        Chunk chunk = getChunk(x >> 4, z >> 4);
+        if (chunk == null) return;
+        chunk.lightDirty = true;
+        Chunk west = getChunk(chunk.x - 1, chunk.z);
+        Chunk east = getChunk(chunk.x + 1, chunk.z);
+        Chunk north = getChunk(chunk.x, chunk.z - 1);
+        Chunk south = getChunk(chunk.x, chunk.z + 1);
+        if (west != null) west.lightDirty = true;
+        if (east != null) east.lightDirty = true;
+        if (north != null) north.lightDirty = true;
+        if (south != null) south.lightDirty = true;
     }
 
     /** True when nothing opaque stands between this position and the sky. */

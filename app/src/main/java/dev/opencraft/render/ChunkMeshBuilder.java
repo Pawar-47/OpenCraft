@@ -16,25 +16,23 @@ import dev.opencraft.world.gen.Biome;
 /**
  * Turns a chunk into two meshes: the opaque one and the transparent liquid one.
  *
- * <p>Performance rules that keep a phone smooth:</p>
- * <ul>
- *   <li>Only non-empty sections are visited.</li>
- *   <li>Neighbour lookups use the chunk's own array, and the four adjacent chunks for border
- *       cells, instead of a hash map lookup per face.</li>
- *   <li>Nothing here generates terrain: a missing neighbour simply does not occlude.</li>
- *   <li>Every vertex carries the biome tint for its column, so neighbouring biomes are visible
- *       without a second pass.</li>
- * </ul>
+ * <p>Every vertex carries the sky light and block light of the cell the face looks into, so the
+ * shader can combine them with the time of day: a torch stays warm at night, a cave stays dark,
+ * and the surface follows the sun. Biome tint is sampled on a 4x4 grid per chunk.</p>
+ *
+ * <p>Neighbour blocks and light use the chunk's own arrays plus the four adjacent chunks, not a
+ * hash map lookup per face, and nothing here generates terrain.</p>
  */
 public final class ChunkMeshBuilder {
 
-    private static final int FLOATS_PER_VERTEX = 9; // position 3, uv 2, light 1, tint 3
+    // position 3, uv 2, sky light 1, block light 1, tint 3
+    private static final int FLOATS_PER_VERTEX = 10;
     private static final int STRIDE_BYTES = FLOATS_PER_VERTEX * 4;
 
     private static final float SHADE_TOP = 1.0f;
-    private static final float SHADE_BOTTOM = 0.5f;
-    private static final float SHADE_SIDE_Z = 0.82f;
-    private static final float SHADE_SIDE_X = 0.68f;
+    private static final float SHADE_BOTTOM = 0.55f;
+    private static final float SHADE_SIDE_Z = 0.86f;
+    private static final float SHADE_SIDE_X = 0.74f;
 
     private static final int WHITE = 0xFFFFFF;
 
@@ -59,8 +57,10 @@ public final class ChunkMeshBuilder {
             buffer.position(3);
             GLES20.glVertexAttribPointer(program.aUv, 2, GLES20.GL_FLOAT, false, STRIDE_BYTES, buffer);
             buffer.position(5);
-            GLES20.glVertexAttribPointer(program.aLight, 1, GLES20.GL_FLOAT, false, STRIDE_BYTES, buffer);
+            GLES20.glVertexAttribPointer(program.aSky, 1, GLES20.GL_FLOAT, false, STRIDE_BYTES, buffer);
             buffer.position(6);
+            GLES20.glVertexAttribPointer(program.aBlock, 1, GLES20.GL_FLOAT, false, STRIDE_BYTES, buffer);
+            buffer.position(7);
             GLES20.glVertexAttribPointer(program.aTint, 3, GLES20.GL_FLOAT, false, STRIDE_BYTES, buffer);
             GLES20.glDrawArrays(GLES20.GL_TRIANGLES, 0, vertexCount);
         }
@@ -85,8 +85,8 @@ public final class ChunkMeshBuilder {
         private float[] data = new float[16384];
         private int size;
 
-        void vertex(float x, float y, float z, float u, float v, float light,
-                    float tr, float tg, float tb) {
+        void vertex(float x, float y, float z, float u, float v,
+                    float sky, float block, float tr, float tg, float tb) {
             if (size + FLOATS_PER_VERTEX > data.length) {
                 data = Arrays.copyOf(data, data.length * 2);
             }
@@ -95,7 +95,8 @@ public final class ChunkMeshBuilder {
             data[size++] = z;
             data[size++] = u;
             data[size++] = v;
-            data[size++] = light;
+            data[size++] = sky;
+            data[size++] = block;
             data[size++] = tr;
             data[size++] = tg;
             data[size++] = tb;
@@ -129,9 +130,6 @@ public final class ChunkMeshBuilder {
         Chunk west = world.getChunk(chunk.x - 1, chunk.z);
         Chunk east = world.getChunk(chunk.x + 1, chunk.z);
 
-        // Biome tint is sampled on a 4x4 grid per chunk and reused for the 4x4 cell it covers,
-        // which is far cheaper than one biome evaluation per column and still shows the border
-        // between neighbouring biomes.
         int[] grassTint = new int[16];
         int[] waterTint = new int[16];
         for (int gx = 0; gx < 4; gx++) {
@@ -160,7 +158,8 @@ public final class ChunkMeshBuilder {
                         int tint = tintOf(block, grassTint[column], waterTint[column]);
 
                         if (block.plant) {
-                            emitCross(opaque, worldX, y, baseZ + lz, u0, v0, u1, v1, tint);
+                            emitCross(opaque, chunk, north, south, west, east,
+                                    lx, y, lz, worldX, baseZ + lz, u0, v0, u1, v1, tint);
                         } else if (block.liquid) {
                             emitLiquid(liquid, chunk, north, south, west, east, block,
                                     lx, y, lz, worldX, baseZ + lz, u0, v0, u1, v1, tint);
@@ -198,6 +197,26 @@ public final class ChunkMeshBuilder {
         return self.getBlockId(lx, y, lz);
     }
 
+    private static int skyAt(Chunk self, Chunk north, Chunk south, Chunk west, Chunk east,
+                             int lx, int y, int lz) {
+        if (!Chunk.contains(y)) return y >= Chunk.MAX_Y ? 15 : 0;
+        if (lz < 0) return north == null ? 15 : north.getSkyLight(lx, y, lz + 16);
+        if (lz > 15) return south == null ? 15 : south.getSkyLight(lx, y, lz - 16);
+        if (lx < 0) return west == null ? 15 : west.getSkyLight(lx + 16, y, lz);
+        if (lx > 15) return east == null ? 15 : east.getSkyLight(lx - 16, y, lz);
+        return self.getSkyLight(lx, y, lz);
+    }
+
+    private static int blockLightAt(Chunk self, Chunk north, Chunk south, Chunk west, Chunk east,
+                                    int lx, int y, int lz) {
+        if (!Chunk.contains(y)) return 0;
+        if (lz < 0) return north == null ? 0 : north.getBlockLight(lx, y, lz + 16);
+        if (lz > 15) return south == null ? 0 : south.getBlockLight(lx, y, lz - 16);
+        if (lx < 0) return west == null ? 0 : west.getBlockLight(lx + 16, y, lz);
+        if (lx > 15) return east == null ? 0 : east.getBlockLight(lx - 16, y, lz);
+        return self.getBlockLight(lx, y, lz);
+    }
+
     private static boolean occludes(Chunk self, Chunk north, Chunk south, Chunk west, Chunk east,
                                     int lx, int y, int lz) {
         return Blocks.get(blockAt(self, north, south, west, east, lx, y, lz)).opaque;
@@ -214,28 +233,34 @@ public final class ChunkMeshBuilder {
         float z1 = z + 1f;
 
         if (!occludes(self, north, south, west, east, lx, y + 1, lz)) {
-            quad(out, x0, y1, z1, x1, y1, z1, x1, y1, z0, x0, y1, z0,
-                    u0, v0, u1, v1, SHADE_TOP, tint);
+            face(out, x0, y1, z1, x1, y1, z1, x1, y1, z0, x0, y1, z0, u0, v0, u1, v1,
+                    tint, SHADE_TOP, skyAt(self, north, south, west, east, lx, y + 1, lz),
+                    blockLightAt(self, north, south, west, east, lx, y + 1, lz));
         }
         if (!occludes(self, north, south, west, east, lx, y - 1, lz)) {
-            quad(out, x0, y0, z0, x1, y0, z0, x1, y0, z1, x0, y0, z1,
-                    u0, v0, u1, v1, SHADE_BOTTOM, tint);
+            face(out, x0, y0, z0, x1, y0, z0, x1, y0, z1, x0, y0, z1, u0, v0, u1, v1,
+                    tint, SHADE_BOTTOM, skyAt(self, north, south, west, east, lx, y - 1, lz),
+                    blockLightAt(self, north, south, west, east, lx, y - 1, lz));
         }
         if (!occludes(self, north, south, west, east, lx, y, lz - 1)) {
-            quad(out, x0, y0, z0, x0, y1, z0, x1, y1, z0, x1, y0, z0,
-                    u0, v0, u1, v1, SHADE_SIDE_Z, tint);
+            face(out, x0, y0, z0, x0, y1, z0, x1, y1, z0, x1, y0, z0, u0, v0, u1, v1,
+                    tint, SHADE_SIDE_Z, skyAt(self, north, south, west, east, lx, y, lz - 1),
+                    blockLightAt(self, north, south, west, east, lx, y, lz - 1));
         }
         if (!occludes(self, north, south, west, east, lx, y, lz + 1)) {
-            quad(out, x1, y0, z1, x1, y1, z1, x0, y1, z1, x0, y0, z1,
-                    u0, v0, u1, v1, SHADE_SIDE_Z, tint);
+            face(out, x1, y0, z1, x1, y1, z1, x0, y1, z1, x0, y0, z1, u0, v0, u1, v1,
+                    tint, SHADE_SIDE_Z, skyAt(self, north, south, west, east, lx, y, lz + 1),
+                    blockLightAt(self, north, south, west, east, lx, y, lz + 1));
         }
         if (!occludes(self, north, south, west, east, lx - 1, y, lz)) {
-            quad(out, x0, y0, z1, x0, y1, z1, x0, y1, z0, x0, y0, z0,
-                    u0, v0, u1, v1, SHADE_SIDE_X, tint);
+            face(out, x0, y0, z1, x0, y1, z1, x0, y1, z0, x0, y0, z0, u0, v0, u1, v1,
+                    tint, SHADE_SIDE_X, skyAt(self, north, south, west, east, lx - 1, y, lz),
+                    blockLightAt(self, north, south, west, east, lx - 1, y, lz));
         }
         if (!occludes(self, north, south, west, east, lx + 1, y, lz)) {
-            quad(out, x1, y0, z0, x1, y1, z0, x1, y1, z1, x1, y0, z1,
-                    u0, v0, u1, v1, SHADE_SIDE_X, tint);
+            face(out, x1, y0, z0, x1, y1, z0, x1, y1, z1, x1, y0, z1, u0, v0, u1, v1,
+                    tint, SHADE_SIDE_X, skyAt(self, north, south, west, east, lx + 1, y, lz),
+                    blockLightAt(self, north, south, west, east, lx + 1, y, lz));
         }
     }
 
@@ -243,61 +268,68 @@ public final class ChunkMeshBuilder {
                                    Chunk east, Block block, int lx, int y, int lz, int x, int z,
                                    float u0, float v0, float u1, float v1, int tint) {
         boolean aboveLiquid = blockAt(self, north, south, west, east, lx, y + 1, lz) == block.id;
+        int sky = skyAt(self, north, south, west, east, lx, y + 1, lz);
+        int light = blockLightAt(self, north, south, west, east, lx, y + 1, lz);
         float surface = aboveLiquid ? y + 1f : y + 0.88f;
         if (!aboveLiquid) {
-            quad(out, x, surface, z + 1, x + 1, surface, z + 1, x + 1, surface, z, x, surface, z,
-                    u0, v0, u1, v1, SHADE_TOP, tint);
+            face(out, x, surface, z + 1, x + 1, surface, z + 1, x + 1, surface, z, x, surface, z,
+                    u0, v0, u1, v1, tint, SHADE_TOP, sky, light);
         }
         if (blockAt(self, north, south, west, east, lx, y, lz - 1) != block.id) {
-            quad(out, x, y, z, x, surface, z, x + 1, surface, z, x + 1, y, z,
-                    u0, v0, u1, v1, SHADE_SIDE_Z, tint);
+            face(out, x, y, z, x, surface, z, x + 1, surface, z, x + 1, y, z,
+                    u0, v0, u1, v1, tint, SHADE_SIDE_Z, sky, light);
         }
         if (blockAt(self, north, south, west, east, lx, y, lz + 1) != block.id) {
-            quad(out, x + 1, y, z + 1, x + 1, surface, z + 1, x, surface, z + 1, x, y, z + 1,
-                    u0, v0, u1, v1, SHADE_SIDE_Z, tint);
+            face(out, x + 1, y, z + 1, x + 1, surface, z + 1, x, surface, z + 1, x, y, z + 1,
+                    u0, v0, u1, v1, tint, SHADE_SIDE_Z, sky, light);
         }
         if (blockAt(self, north, south, west, east, lx - 1, y, lz) != block.id) {
-            quad(out, x, y, z + 1, x, surface, z + 1, x, surface, z, x, y, z,
-                    u0, v0, u1, v1, SHADE_SIDE_X, tint);
+            face(out, x, y, z + 1, x, surface, z + 1, x, surface, z, x, y, z,
+                    u0, v0, u1, v1, tint, SHADE_SIDE_X, sky, light);
         }
         if (blockAt(self, north, south, west, east, lx + 1, y, lz) != block.id) {
-            quad(out, x + 1, y, z, x + 1, surface, z, x + 1, surface, z + 1, x + 1, y, z + 1,
-                    u0, v0, u1, v1, SHADE_SIDE_X, tint);
+            face(out, x + 1, y, z, x + 1, surface, z, x + 1, surface, z + 1, x + 1, y, z + 1,
+                    u0, v0, u1, v1, tint, SHADE_SIDE_X, sky, light);
         }
     }
 
-    private static void emitCross(Sink out, int x, int y, int z,
+    private static void emitCross(Sink out, Chunk self, Chunk north, Chunk south, Chunk west,
+                                  Chunk east, int lx, int y, int lz, int x, int z,
                                   float u0, float v0, float u1, float v1, int tint) {
-        float light = 0.95f;
         float inset = 0.15f;
-        quad(out,
+        int sky = skyAt(self, north, south, west, east, lx, y, lz);
+        int light = blockLightAt(self, north, south, west, east, lx, y, lz);
+        face(out,
                 x + inset, y, z + inset,
                 x + inset, y + 1, z + inset,
                 x + 1 - inset, y + 1, z + 1 - inset,
                 x + 1 - inset, y, z + 1 - inset,
-                u0, v0, u1, v1, light, tint);
-        quad(out,
+                u0, v0, u1, v1, tint, 1f, sky, light);
+        face(out,
                 x + 1 - inset, y, z + inset,
                 x + 1 - inset, y + 1, z + inset,
                 x + inset, y + 1, z + 1 - inset,
                 x + inset, y, z + 1 - inset,
-                u0, v0, u1, v1, light, tint);
+                u0, v0, u1, v1, tint, 1f, sky, light);
     }
 
-    private static void quad(Sink out,
+    private static void face(Sink out,
                              float x0, float y0, float z0,
                              float x1, float y1, float z1,
                              float x2, float y2, float z2,
                              float x3, float y3, float z3,
-                             float u0, float v0, float u1, float v1, float light, int tint) {
-        float tr = ((tint >> 16) & 0xFF) / 255f;
-        float tg = ((tint >> 8) & 0xFF) / 255f;
-        float tb = (tint & 0xFF) / 255f;
-        out.vertex(x0, y0, z0, u0, v0, light, tr, tg, tb);
-        out.vertex(x1, y1, z1, u0, v1, light, tr, tg, tb);
-        out.vertex(x2, y2, z2, u1, v1, light, tr, tg, tb);
-        out.vertex(x0, y0, z0, u0, v0, light, tr, tg, tb);
-        out.vertex(x2, y2, z2, u1, v1, light, tr, tg, tb);
-        out.vertex(x3, y3, z3, u1, v0, light, tr, tg, tb);
+                             float u0, float v0, float u1, float v1,
+                             int tint, float shade, int skyLight, int blockLight) {
+        float tr = ((tint >> 16) & 0xFF) / 255f * shade;
+        float tg = ((tint >> 8) & 0xFF) / 255f * shade;
+        float tb = (tint & 0xFF) / 255f * shade;
+        float sky = skyLight / 15f;
+        float block = blockLight / 15f;
+        out.vertex(x0, y0, z0, u0, v0, sky, block, tr, tg, tb);
+        out.vertex(x1, y1, z1, u0, v1, sky, block, tr, tg, tb);
+        out.vertex(x2, y2, z2, u1, v1, sky, block, tr, tg, tb);
+        out.vertex(x0, y0, z0, u0, v0, sky, block, tr, tg, tb);
+        out.vertex(x2, y2, z2, u1, v1, sky, block, tr, tg, tb);
+        out.vertex(x3, y3, z3, u1, v0, sky, block, tr, tg, tb);
     }
 }

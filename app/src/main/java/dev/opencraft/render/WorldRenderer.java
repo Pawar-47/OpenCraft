@@ -15,6 +15,7 @@ import dev.opencraft.entity.Player;
 import dev.opencraft.world.Block;
 import dev.opencraft.world.Blocks;
 import dev.opencraft.world.Chunk;
+import dev.opencraft.world.LightEngine;
 import dev.opencraft.world.World;
 import dev.opencraft.world.gen.Biome;
 
@@ -31,6 +32,7 @@ public final class WorldRenderer implements GLSurfaceView.Renderer {
     private static final int VIEW_CHUNKS = 3;
     private static final int GENERATE_BUDGET = 3;
     private static final int MESH_BUDGET = 2;
+    private static final int LIGHT_BUDGET = 2;
     private static final double TICK_SECONDS = 0.05;
 
     private static final float FOG_START = 30f;
@@ -76,7 +78,7 @@ public final class WorldRenderer implements GLSurfaceView.Renderer {
         lastFrameNanos = System.nanoTime();
     }
 
-    /** Mesh the chunks around the spawn point once, so the first frame is not empty. */
+    /** Light and mesh the chunks around the spawn point once, so the first frame is not empty. */
     private void primeNearbyChunks() {
         int centerX = ((int) Math.floor(player.x)) >> 4;
         int centerZ = ((int) Math.floor(player.z)) >> 4;
@@ -84,6 +86,7 @@ public final class WorldRenderer implements GLSurfaceView.Renderer {
             for (int dz = -1; dz <= 1; dz++) {
                 Chunk chunk = world.getChunk(centerX + dx, centerZ + dz);
                 if (chunk == null) continue;
+                LightEngine.lightChunk(chunk);
                 meshes.put(Chunk.key(chunk.x, chunk.z), ChunkMeshBuilder.build(world, chunk, atlas));
                 chunk.dirty = false;
             }
@@ -142,12 +145,22 @@ public final class WorldRenderer implements GLSurfaceView.Renderer {
         }
 
         int meshBudget = MESH_BUDGET;
-        for (int ring = 0; ring <= VIEW_CHUNKS && meshBudget > 0; ring++) {
-            for (int dx = -ring; dx <= ring && meshBudget > 0; dx++) {
-                for (int dz = -ring; dz <= ring && meshBudget > 0; dz++) {
+        int lightBudget = LIGHT_BUDGET;
+        for (int ring = 0; ring <= VIEW_CHUNKS && (meshBudget > 0 || lightBudget > 0); ring++) {
+            for (int dx = -ring; dx <= ring; dx++) {
+                for (int dz = -ring; dz <= ring; dz++) {
                     if (Math.max(Math.abs(dx), Math.abs(dz)) != ring) continue;
                     Chunk chunk = world.getChunk(centerX + dx, centerZ + dz);
                     if (chunk == null) continue;
+
+                    if (!chunk.lit || chunk.lightDirty) {
+                        if (lightBudget <= 0) continue;
+                        LightEngine.lightChunk(chunk);
+                        chunk.dirty = true;
+                        lightBudget--;
+                        continue;
+                    }
+                    if (meshBudget <= 0) continue;
                     if (world.getChunk(chunk.x - 1, chunk.z) == null
                             || world.getChunk(chunk.x + 1, chunk.z) == null
                             || world.getChunk(chunk.x, chunk.z - 1) == null

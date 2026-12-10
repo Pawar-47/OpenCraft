@@ -13,15 +13,18 @@ public final class ShaderProgram {
                     + "uniform vec3 uCamPos;\n"
                     + "attribute vec3 aPos;\n"
                     + "attribute vec2 aUv;\n"
-                    + "attribute float aLight;\n"
+                    + "attribute float aSky;\n"
+                    + "attribute float aBlock;\n"
                     + "attribute vec3 aTint;\n"
                     + "varying vec2 vUv;\n"
-                    + "varying float vLight;\n"
+                    + "varying float vSky;\n"
+                    + "varying float vBlock;\n"
                     + "varying vec3 vTint;\n"
                     + "varying float vDistance;\n"
                     + "void main() {\n"
                     + "  vUv = aUv;\n"
-                    + "  vLight = aLight;\n"
+                    + "  vSky = aSky;\n"
+                    + "  vBlock = aBlock;\n"
                     + "  vTint = aTint;\n"
                     + "  vDistance = distance(aPos, uCamPos);\n"
                     + "  gl_Position = uMvp * vec4(aPos, 1.0);\n"
@@ -37,13 +40,15 @@ public final class ShaderProgram {
                     + "uniform float uAlpha;\n"
                     + "uniform float uAlphaTest;\n"
                     + "varying vec2 vUv;\n"
-                    + "varying float vLight;\n"
+                    + "varying float vSky;\n"
+                    + "varying float vBlock;\n"
                     + "varying vec3 vTint;\n"
                     + "varying float vDistance;\n"
                     + "void main() {\n"
                     + "  vec4 texel = texture2D(uTex, vUv);\n"
                     + "  if (texel.a < uAlphaTest) discard;\n"
-                    + "  vec3 color = texel.rgb * vTint * vLight * uDayLight;\n"
+                    + "  float light = max(max(vSky * uDayLight, vBlock), 0.05);\n"
+                    + "  vec3 color = texel.rgb * vTint * light;\n"
                     + "  float fog = clamp((vDistance - uFogStart) / max(1.0, uFogEnd - uFogStart), 0.0, 1.0);\n"
                     + "  color = mix(color, uFogColor, fog);\n"
                     + "  gl_FragColor = vec4(color, texel.a * uAlpha);\n"
@@ -52,7 +57,8 @@ public final class ShaderProgram {
     private final int program;
     public final int aPos;
     public final int aUv;
-    public final int aLight;
+    public final int aSky;
+    public final int aBlock;
     public final int aTint;
     public final int uMvp;
     public final int uTex;
@@ -85,7 +91,8 @@ public final class ShaderProgram {
 
         aPos = GLES20.glGetAttribLocation(program, "aPos");
         aUv = GLES20.glGetAttribLocation(program, "aUv");
-        aLight = GLES20.glGetAttribLocation(program, "aLight");
+        aSky = GLES20.glGetAttribLocation(program, "aSky");
+        aBlock = GLES20.glGetAttribLocation(program, "aBlock");
         aTint = GLES20.glGetAttribLocation(program, "aTint");
         uMvp = GLES20.glGetUniformLocation(program, "uMvp");
         uTex = GLES20.glGetUniformLocation(program, "uTex");
