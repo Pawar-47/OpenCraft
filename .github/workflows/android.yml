@@ -26,6 +26,12 @@ jobs:
       - name: Check registry keys
         run: python3 tools/parity/check_registry.py
 
+      - name: Validate GLSL shaders
+        run: |
+          (command -v glslangValidator >/dev/null 2>&1 \
+            || (sudo apt-get update -qq && sudo apt-get install -y -qq glslang-tools)) || true
+          python3 tools/parity/extract_shaders.py
+
       - name: Compile debug APK
         run: |
           set +e
