@@ -63,6 +63,7 @@ State: `PARTIAL` · code: `world/Blocks.java`, `world/Block.java`, `world/BlockB
 | --- | --- | --- |
 | Block registry with hardness, resistance, light, solid, opaque, cutout, liquid, plant, gravity, replaceable, state count, colour, texture style | `DONE` | Data table, audited at start up |
 | Terrain, stone family, ore, mineral, wood, plant, nether, end, redstone, technical and 16-colour sets | `PARTIAL` | Broad first pass; the remaining 1.20 blocks (coral, copper oxidation levels, candle/amethyst clusters, banners, signs, doors, trapdoors, stairs, slabs, walls, fences, buttons of every material, etc.) are phase 2 |
+| Stairs, slabs, fences, panes and carpets as real geometry | `PARTIAL` | `BlockShape` plus shape meshing and a collision height: stairs (four facings from placement yaw), slabs (top and bottom), fences, panes and carpets. Stairs collision is a full cell; fences, panes, walls, doors, trapdoors, buttons and signs are still missing |
 | Per-position block state storage | `PARTIAL` | `Chunk` stores block id + 4 bit meta; typed state properties (facing, half, waterlogged, powered, age) are phase 2 |
 | Block items for placeable blocks | `DONE` | Generated from the block table |
 | Block entities (chests, furnaces, signs, banners, beds, beacons, conduits, lecterns, jukeboxes) | `PLANNED` | Phase 3 |

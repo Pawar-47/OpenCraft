@@ -28,6 +28,8 @@ final class BlockBuilder {
     private boolean plant = false;
     private boolean gravity = false;
     private boolean replaceable = false;
+    private BlockShape shape = BlockShape.CUBE;
+    private float collisionHeight = 1f;
 
     BlockBuilder(String key) {
         this.key = key;
@@ -108,9 +110,38 @@ final class BlockBuilder {
         return this;
     }
 
+    /** Sets the geometry family and the collision height that belongs to it. */
+    BlockBuilder shape(BlockShape value) {
+        shape = value;
+        switch (value) {
+            case SLAB:
+                collisionHeight = 0.5f;
+                break;
+            case CARPET:
+                collisionHeight = 0.0625f;
+                break;
+            case STAIRS:
+            case FENCE:
+            case PANE:
+            case CROSS:
+            case CUBE:
+            default:
+                collisionHeight = 1f;
+                break;
+        }
+        return this;
+    }
+
+    /** Overrides the collision height, for shapes that are thin but walkable. */
+    BlockBuilder collisionHeight(float value) {
+        collisionHeight = value;
+        return this;
+    }
+
     Block build() {
         Block block = new Block(Blocks.count(), key, name, hardness, resistance, light, solid, opaque,
-                cutout, liquid, plant, gravity, replaceable, color, style, states);
+                cutout, liquid, plant, gravity, replaceable, color, style, states, shape,
+                collisionHeight);
         Blocks.register(block);
         return block;
     }

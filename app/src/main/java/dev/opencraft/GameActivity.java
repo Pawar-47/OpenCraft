@@ -25,6 +25,7 @@ import dev.opencraft.item.Items;
 import dev.opencraft.render.WorldRenderer;
 import dev.opencraft.save.LevelStorage;
 import dev.opencraft.world.Block;
+import dev.opencraft.world.BlockShape;
 import dev.opencraft.world.Blocks;
 import dev.opencraft.world.World;
 import dev.opencraft.world.gen.TerrainGenerator;
@@ -407,6 +408,16 @@ public final class GameActivity extends Activity {
         Block target = Blocks.get(item.blockId);
         if (target.isAir()) return;
         world.setBlockId(hit.placeX, hit.placeY, hit.placeZ, target.id);
+        // Stairs face away from the player; a slab goes in the half being looked at.
+        int meta = 0;
+        if (target.shape == BlockShape.STAIRS) {
+            meta = (Math.round(player.yaw / 90f) & 3);
+        } else if (target.shape == BlockShape.SLAB) {
+            meta = player.pitch < -20f ? 1 : 0;
+        }
+        if (meta != 0) {
+            world.setBlockMeta(hit.placeX, hit.placeY, hit.placeZ, meta);
+        }
         player.inventory.consumeSelected(1);
         updateSlotLabel();
     }

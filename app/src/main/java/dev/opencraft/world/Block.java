@@ -44,10 +44,15 @@ public final class Block {
     public final TextureStyle style;
     /** Number of block states defined in the reference version, 1..16. */
     public final int states;
+    /** Geometry family used by the mesher. */
+    public final BlockShape shape;
+    /** Height of the collision box measured from the block's base, 0..1. */
+    public final float collisionHeight;
 
     Block(int id, String key, String name, float hardness, float resistance, int light,
           boolean solid, boolean opaque, boolean cutout, boolean liquid, boolean plant,
-          boolean gravity, boolean replaceable, int color, TextureStyle style, int states) {
+          boolean gravity, boolean replaceable, int color, TextureStyle style, int states,
+          BlockShape shape, float collisionHeight) {
         this.id = id;
         this.key = key;
         this.name = name;
@@ -64,6 +69,8 @@ public final class Block {
         this.color = color;
         this.style = style;
         this.states = states;
+        this.shape = shape;
+        this.collisionHeight = collisionHeight;
     }
 
     public boolean isAir() {

@@ -399,6 +399,47 @@ public final class Blocks {
         }
     }
 
+    static {
+        // Stairs and slabs for every masonry material that has them, then for every wood type
+        // and every coloured set. Geometry lives in the mesher, so these are real shapes.
+        String[] masonry = {
+                "stone", "cobblestone", "stone_bricks", "mossy_cobblestone",
+                "mossy_stone_bricks", "cracked_stone_bricks", "smooth_stone", "deepslate",
+                "polished_deepslate", "deepslate_bricks", "tuff", "calcite",
+                "polished_calcite", "polished_calcite_bricks", "sandstone", "red_sandstone",
+                "quartz_block", "bricks", "prismarine", "dark_prismarine", "end_stone_bricks",
+                "blackstone", "sulfur", "polished_sulfur", "cinnabar", "polished_cinnabar",
+                "packed_ice", "packed_ice_bricks", "snow_block", "snow_bricks"
+        };
+        for (String material : masonry) {
+            Block base = byKey(material);
+            if (base == AIR) continue;
+            stairs(base.key + "_stairs", base.color, base.style);
+            slab(base.key + "_slab", base.color, base.style);
+        }
+
+        String[] woods = {
+                "oak_planks", "spruce_planks", "birch_planks", "jungle_planks",
+                "acacia_planks", "dark_oak_planks", "mangrove_planks", "cherry_planks",
+                "pale_oak_planks", "poplar_planks", "crimson_planks", "warped_planks"
+        };
+        for (String wood : woods) {
+            Block base = byKey(wood);
+            if (base == AIR) continue;
+            stairs(base.key + "_stairs", base.color, TextureStyle.PLANK);
+            slab(base.key + "_slab", base.color, TextureStyle.PLANK);
+        }
+
+        for (int i = 0; i < 16; i++) {
+            String color = COLORS[i];
+            int rgb = COLOR_RGB[i];
+            stairs(color + "_wool_stairs", rgb, TextureStyle.WOOL);
+            slab(color + "_wool_slab", rgb, TextureStyle.WOOL);
+            stairs(color + "_concrete_stairs", rgb, TextureStyle.SOLID);
+            slab(color + "_concrete_slab", rgb, TextureStyle.SOLID);
+        }
+    }
+
     private Blocks() {
     }
 
@@ -458,6 +499,16 @@ public final class Blocks {
         return block(key).color(color).style(TextureStyle.CROP).hardness(0f).resistance(0f).plant().states(8).build();
     }
 
+    private static Block stairs(String key, int color, TextureStyle style) {
+        return block(key).color(color).style(style).hardness(2f).resistance(3f).states(8)
+                .opaque(false).cutout().shape(BlockShape.STAIRS).build();
+    }
+
+    private static Block slab(String key, int color, TextureStyle style) {
+        return block(key).color(color).style(style).hardness(2f).resistance(3f).states(2)
+                .opaque(false).cutout().shape(BlockShape.SLAB).build();
+    }
+
     // ------------------------------------------------------------------ registry access
 
     static void register(Block block) {
@@ -494,6 +545,9 @@ public final class Blocks {
             if (b.id != i) throw new IllegalStateException("block id mismatch for " + b.key);
             if (b.key == null || b.key.isEmpty()) throw new IllegalStateException("block without key at " + i);
             if (b.states < 1 || b.states > Block.MAX_STATES) throw new IllegalStateException("bad states for " + b.key);
+            if (b.collisionHeight < 0f || b.collisionHeight > 1f) {
+                throw new IllegalStateException("bad collision height for " + b.key);
+            }
             if (b.solid && !b.opaque && !b.cutout && !b.liquid) {
                 throw new IllegalStateException("transparent solid block needs cutout: " + b.key);
             }

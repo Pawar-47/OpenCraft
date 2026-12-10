@@ -8,6 +8,7 @@ import java.nio.FloatBuffer;
 import java.util.Arrays;
 
 import dev.opencraft.world.Block;
+import dev.opencraft.world.BlockShape;
 import dev.opencraft.world.Blocks;
 import dev.opencraft.world.Chunk;
 import dev.opencraft.world.World;
@@ -163,6 +164,9 @@ public final class ChunkMeshBuilder {
                         } else if (block.liquid) {
                             emitLiquid(liquid, chunk, north, south, west, east, block,
                                     lx, y, lz, worldX, baseZ + lz, u0, v0, u1, v1, tint);
+                        } else if (block.shape != BlockShape.CUBE) {
+                            emitShape(opaque, chunk, block, lx, y, lz, worldX, baseZ + lz,
+                                    u0, v0, u1, v1, tint);
                         } else if (block.solid) {
                             emitCube(opaque, chunk, north, south, west, east,
                                     lx, y, lz, worldX, baseZ + lz, u0, v0, u1, v1, tint);
@@ -293,8 +297,95 @@ public final class ChunkMeshBuilder {
         }
     }
 
-    private static void emitCross(Sink out, Chunk self, Chunk north, Chunk south, Chunk west,
-                                  Chunk east, int lx, int y, int lz, int x, int z,
+    /** Geometry for the non-cube shapes: slabs, stairs, fences, panes and carpets. */
+    private static void emitShape(Sink out, Chunk chunk, Block block, int lx, int y, int lz,
+                                  int x, int z, float u0, float v0, float u1, float v1, int tint) {
+        int sky = chunk.getSkyLight(lx, y, lz);
+        int light = chunk.getBlockLight(lx, y, lz);
+        int meta = chunk.getMeta(lx, y, lz);
+
+        switch (block.shape) {
+            case SLAB: {
+                boolean top = (meta & 1) == 1;
+                float bottom = top ? y + 0.5f : y;
+                float topY = top ? y + 1f : y + 0.5f;
+                box(out, x, bottom, z, x + 1, topY, z + 1, u0, v0, u1, v1, tint, sky, light);
+                break;
+            }
+            case STAIRS: {
+                box(out, x, y, z, x + 1, y + 0.5f, z + 1, u0, v0, u1, v1, tint, sky, light);
+                int facing = meta & 3;
+                if (facing == 0) {
+                    box(out, x, y + 0.5f, z + 0.5f, x + 1, y + 1, z + 1, u0, v0, u1, v1, tint, sky, light);
+                } else if (facing == 1) {
+                    box(out, x + 0.5f, y + 0.5f, z, x + 1, y + 1, z + 1, u0, v0, u1, v1, tint, sky, light);
+                } else if (facing == 2) {
+                    box(out, x, y + 0.5f, z, x + 1, y + 1, z + 0.5f, u0, v0, u1, v1, tint, sky, light);
+                } else {
+                    box(out, x, y + 0.5f, z, x + 0.5f, y + 1, z + 1, u0, v0, u1, v1, tint, sky, light);
+                }
+                break;
+            }
+            case FENCE: {
+                box(out, x + 0.375f, y, z + 0.375f, x + 0.625f, y + 1f, z + 0.625f,
+                        u0, v0, u1, v1, tint, sky, light);
+                float railBottom = y + 0.35f;
+                float railTop = y + 0.95f;
+                if (Blocks.get(chunk.getBlockId(lx + 1, y, lz)).solid) {
+                    box(out, x + 0.625f, railBottom, z + 0.45f, x + 1f, railTop, z + 0.55f,
+                            u0, v0, u1, v1, tint, sky, light);
+                }
+                if (Blocks.get(chunk.getBlockId(lx - 1, y, lz)).solid) {
+                    box(out, x, railBottom, z + 0.45f, x + 0.375f, railTop, z + 0.55f,
+                            u0, v0, u1, v1, tint, sky, light);
+                }
+                if (Blocks.get(chunk.getBlockId(lx, y, lz + 1)).solid) {
+                    box(out, x + 0.45f, railBottom, z + 0.625f, x + 0.55f, railTop, z + 1f,
+                            u0, v0, u1, v1, tint, sky, light);
+                }
+                if (Blocks.get(chunk.getBlockId(lx, y, lz - 1)).solid) {
+                    box(out, x + 0.45f, railBottom, z, x + 0.55f, railTop, z + 0.375f,
+                            u0, v0, u1, v1, tint, sky, light);
+                }
+                break;
+            }
+            case PANE: {
+                box(out, x + 0.4375f, y, z, x + 0.5625f, y + 1f, z + 1f,
+                        u0, v0, u1, v1, tint, sky, light);
+                box(out, x, y, z + 0.4375f, x + 1f, y + 1f, z + 0.5625f,
+                        u0, v0, u1, v1, tint, sky, light);
+                break;
+            }
+            case CARPET: {
+                box(out, x, y, z, x + 1, y + 0.0625f, z + 1, u0, v0, u1, v1, tint, sky, light);
+                break;
+            }
+            case CROSS:
+            case CUBE:
+            default:
+                break;
+        }
+    }
+
+    /** Emits all six faces of a box, used by the shaped blocks. */
+    private static void box(Sink out, float x0, float y0, float z0, float x1, float y1, float z1,
+                            float u0, float v0, float u1, float v1,
+                            int tint, int sky, int light) {
+        face(out, x0, y1, z1, x1, y1, z1, x1, y1, z0, x0, y1, z0,
+                u0, v0, u1, v1, tint, SHADE_TOP, sky, light);
+        face(out, x0, y0, z0, x1, y0, z0, x1, y0, z1, x0, y0, z1,
+                u0, v0, u1, v1, tint, SHADE_BOTTOM, sky, light);
+        face(out, x0, y0, z0, x0, y1, z0, x1, y1, z0, x1, y0, z0,
+                u0, v0, u1, v1, tint, SHADE_SIDE_Z, sky, light);
+        face(out, x1, y0, z1, x1, y1, z1, x0, y1, z1, x0, y0, z1,
+                u0, v0, u1, v1, tint, SHADE_SIDE_Z, sky, light);
+        face(out, x0, y0, z1, x0, y1, z1, x0, y1, z0, x0, y0, z0,
+                u0, v0, u1, v1, tint, SHADE_SIDE_X, sky, light);
+        face(out, x1, y0, z0, x1, y1, z0, x1, y1, z1, x1, y0, z1,
+                u0, v0, u1, v1, tint, SHADE_SIDE_X, sky, light);
+    }
+
+    private static void emitCross(Sink out, Chunk self, Chunk north, Chunk south, Chunk west,                                  Chunk east, int lx, int y, int lz, int x, int z,
                                   float u0, float v0, float u1, float v1, int tint) {
         float inset = 0.15f;
         int sky = skyAt(self, north, south, west, east, lx, y, lz);

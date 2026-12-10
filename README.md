@@ -28,7 +28,8 @@ What runs today:
   tints; pale garden and dappled forest are selected by the climate table, while the two new cave
   biomes are data only until cave biome selection exists.
 - **Blocks**: a block registry with hardness, resistance, light, occlusion, liquid, plant,
-  gravity and state counts, plus per-position metadata in chunks.
+  gravity and shape, plus per-position metadata in chunks. Stairs and slabs are real geometry with
+  their own collision height: 669 block entries cover the stone, wood and coloured sets.
 - **Items**: materials, food, tools and armour families generated from material tables, and one
   block item per placeable block.
 - **Crafting**: shaped (mirrored accepted) and shapeless recipes over a 3x3 grid.

@@ -226,7 +226,12 @@ public final class Player {
             for (int by = y0; by <= y1; by++) {
                 for (int bz = z0; bz <= z1; bz++) {
                     Block block = Blocks.get(world.getBlockId(bx, by, bz));
-                    if (block.solid) return true;                }
+                    if (!block.solid) continue;
+                    // A slab, carpet or other shaped block only fills part of its cell.
+                    double top = by + block.collisionHeight;
+                    if (top <= box.minY + 1e-6) continue;
+                    if (by >= box.maxY - 1e-6) continue;
+                    return true;                }
             }
         }
         return false;
