@@ -241,7 +241,7 @@ State: `PARTIAL` · code: `command/Commands.java`
 
 | Entry | State | Notes |
 | --- | --- | --- |
-| `/help /seed /stats /time /weather /gamerule /tp /setblock /fill /give /clear /gamemode /fly /biome /locate /difficulty /kill /version` | `DONE` | Working dispatcher with relative `~` coordinates, fill volume limit, feedback text |
+| `/help /seed /stats /selftest /time /weather /gamerule /tp /setblock /fill /give /clear /gamemode /fly /biome /locate /difficulty /kill /version` | `DONE` | Working dispatcher with relative `~` coordinates, fill volume limit, feedback text; `/selftest` runs the registry, empty-grid and generator determinism checks in game |
 | Remaining command surface: `/execute`, `/clone`, `/data`, `/summon`, `/effect`, `/enchant`, `/particle`, `/scoreboard`, `/tag`, `/team`, `/worldborder`, `/spawnpoint`, `/setworldspawn`, `/playsound`, `/stopsound`, `/recipe`, `/advancement`, `/loot`, `/item`, `/ride`, `/spectate`, `/title`, `/bossbar`, `/forceload`, `/place`, `/random`, `/function`, `/schedule`, `/return`, `/attribute`, `/damage`, `/tick`, `/dialogue` | `PLANNED` | Phase 11 |
 | Command blocks, functions, tags, selectors (`@a @p @s @e @r` with arguments) | `PLANNED` | Phase 11 |
 

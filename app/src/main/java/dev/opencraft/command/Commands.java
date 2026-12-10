@@ -18,8 +18,9 @@ import dev.opencraft.world.gen.Biome;
 public final class Commands {
 
     private static final String[] NAMES = {
-            "help", "seed", "stats", "time", "weather", "gamerule", "tp", "setblock", "fill",
-            "give", "clear", "gamemode", "fly", "biome", "locate", "difficulty", "kill", "version"
+            "help", "seed", "stats", "selftest", "time", "weather", "gamerule", "tp", "setblock",
+            "fill", "give", "clear", "gamemode", "fly", "biome", "locate", "difficulty", "kill",
+            "version"
     };
 
     private Commands() {
@@ -45,6 +46,8 @@ public final class Commands {
                             + " biomes=" + dev.opencraft.world.gen.Biomes.count()
                             + " recipes=" + dev.opencraft.crafting.Recipes.all().size()
                             + " chunks=" + world.loadedChunks().size();
+                case "selftest":
+                    return selfTest(world);
                 case "version":
                     return "OpenCraft phase 1, content parity work in progress";
                 case "time":
@@ -302,5 +305,66 @@ public final class Commands {
 
     private static double round(float value) {
         return Math.round(value * 100.0) / 100.0;
+    }
+
+    /**
+     * Runs the checks that can be performed in a live process: registry invariants, an empty
+     * crafting grid that must not craft anything, and terrain determinism (the same seed and
+     * chunk position produced by two fresh generators must give identical blocks).
+     */
+    private static String selfTest(World world) {
+        StringBuilder report = new StringBuilder("selftest:");
+        int failures = 0;
+
+        try {
+            Blocks.audit();
+            report.append(" blocks=ok");
+        } catch (RuntimeException e) {
+            failures++;
+            report.append(" blocks=FAIL(").append(e.getMessage()).append(')');
+        }
+
+        int items = Items.count();
+        int biomes = dev.opencraft.world.gen.Biomes.count();
+        int recipes = dev.opencraft.crafting.Recipes.all().size();
+        report.append(" items=").append(items);
+        report.append(" biomes=").append(biomes);
+        report.append(" recipes=").append(recipes);
+        if (items == 0 || biomes == 0 || recipes == 0) failures++;
+
+        if (dev.opencraft.crafting.Recipes.craft(new ItemStack[9]) != null) {
+            failures++;
+            report.append(" empty-grid=FAIL");
+        } else {
+            report.append(" empty-grid=ok");
+        }
+
+        dev.opencraft.world.gen.TerrainGenerator first = new dev.opencraft.world.gen.TerrainGenerator(world.seed);
+        dev.opencraft.world.Chunk a = new dev.opencraft.world.Chunk(5, -3);
+        first.generate(a);
+        dev.opencraft.world.gen.TerrainGenerator second = new dev.opencraft.world.gen.TerrainGenerator(world.seed);
+        dev.opencraft.world.Chunk b = new dev.opencraft.world.Chunk(5, -3);
+        second.generate(b);
+
+        boolean identical = true;
+        for (int y = dev.opencraft.world.Chunk.MIN_Y; y < dev.opencraft.world.Chunk.MAX_Y && identical; y++) {
+            for (int lx = 0; lx < dev.opencraft.world.Chunk.SIZE && identical; lx++) {
+                for (int lz = 0; lz < dev.opencraft.world.Chunk.SIZE; lz++) {
+                    if (a.getBlockId(lx, y, lz) != b.getBlockId(lx, y, lz)) {
+                        identical = false;
+                        break;
+                    }
+                }
+            }
+        }
+        if (identical) {
+            report.append(" determinism=ok");
+        } else {
+            failures++;
+            report.append(" determinism=FAIL");
+        }
+
+        report.append(" failures=").append(failures);
+        return report.toString();
     }
 }

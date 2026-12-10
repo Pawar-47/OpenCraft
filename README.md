@@ -32,8 +32,8 @@ What runs today:
 - **Rendering**: GLES2 with a procedurally painted 512x512 atlas, exposed-face chunk meshing,
   cross models for plants, liquid surfaces, face shading, distance fog placeholder.
 - **Persistence**: gzip level header plus one gzip file per chunk, versioned format.
-- **Commands**: `/help /seed /stats /time /weather /gamerule /tp /setblock /fill /give /clear
-  /gamemode /fly /biome /locate /difficulty /kill /version`.
+- **Commands**: `/help /seed /stats /selftest /time /weather /gamerule /tp /setblock /fill
+  /give /clear /gamemode /fly /biome /locate /difficulty /kill /version`.
 - **Android UI**: touch movement stick, look drag, tap to break, hold or second finger to place,
   jump/sneak/flight buttons, hotbar slot switcher, command prompt.
 
