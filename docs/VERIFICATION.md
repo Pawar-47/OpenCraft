@@ -90,6 +90,7 @@ explicitly rather than implying coverage that does not exist.
 | `gradle :app:assembleDebug` on commit `711e846` | **Passed** in 42s; debug APK produced. |
 | First CI run `79ee06e` | Failed before compiling: Maven Central answered HTTP 429. A mirror and retry were added, not a code change. |
 | `Catalogue parity` on `6c4cf3d` | **Passed**: fetched the wiki lists, wrote the per-category report and uploaded it as `catalogue-parity-report`. Extraction is advisory for biomes (195 extracted against the verified 67), and the report says so. |
+| Playability pass `723d3c9` | **Compiled** (52s). Not yet run on a device: sky, day/night, sun, moon, stars, water transparency, underwater tint, biome tints, fog and HUD are unverified on hardware. The on-device report before this pass was one to two chunks drawn and heavy stutter; the cause was a hash map lookup per neighbour face during meshing plus chunk generation inside player collision. |
 | Device checklist (`/selftest`, world generation, persistence, commands) | **Not yet run.** No device was available while building this phase, so these rows stay unverified. |
 
 ## Definition of done for an inventory row

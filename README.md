@@ -34,7 +34,11 @@ What runs today:
 - **Player**: 20 tick simulation, AABB collision, gravity, jumping, swimming, sneaking,
   sprinting, creative flight, eye height.
 - **Rendering**: GLES2 with a procedurally painted 512x512 atlas, exposed-face chunk meshing,
-  cross models for plants, liquid surfaces, face shading, distance fog placeholder.
+  cross models for plants, a procedural sky that follows the day/night cycle (gradient, sun, moon,
+  stars), a transparent liquid pass with underwater tint, per-biome foliage and water tints,
+  distance fog, day/night light level, and a HUD with crosshair, hotbar, health and hunger.
+- **Note on lighting**: block light and ambient occlusion are not implemented yet, so caves and
+  night interiors are lit by the day/night factor alone. This is a recorded gap, not parity.
 - **Persistence**: gzip level header plus one gzip file per chunk, versioned format.
 - **Commands**: `/help /seed /stats /selftest /time /weather /gamerule /tp /setblock /fill
   /give /clear /gamemode /fly /biome /locate /difficulty /kill /version`.
