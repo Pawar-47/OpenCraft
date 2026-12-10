@@ -84,23 +84,38 @@ def fetch_wikitext(page, retries=3):
 
 
 def entries(wikitext):
+    """Collect entries from list items and table rows only.
+
+    The wiki keeps its content catalogues in bullet lists and tables. Scanning the whole page
+    would pull in every article the prose happens to mention ("Java Edition", "Bedrock Edition",
+    "History"), which inflates the reference count and makes the diff meaningless.
+    """
     found = set()
-    for pattern in LINK_PATTERNS:
-        for match in pattern.finditer(wikitext):
-            title = match.group(1).strip().replace("%27", "'").replace("_", " ")
-            if not title or NAMESPACE.match(title):
-                continue
-            if "%" in title or "§" in title or title.startswith("#"):
-                continue
-            title = PARENTHETICAL.sub("", title).strip()
-            if not title or not title[0].isalnum():
-                continue
-            if title.lower() in NOISE:
-                continue
-            if "edition" in title.lower():
-                continue
-            found.add(title)
+    for line in wikitext.splitlines():
+        stripped = line.lstrip()
+        if not stripped or stripped[0] not in "*#|!":
+            continue
+        for pattern in LINK_PATTERNS:
+            for match in pattern.finditer(_strip_references(stripped)):
+                title = match.group(1).strip().replace("%27", "'").replace("_", " ")
+                if not title or NAMESPACE.match(title):
+                    continue
+                if "%" in title or "§" in title or title.startswith("#"):
+                    continue
+                title = PARENTHETICAL.sub("", title).strip()
+                if not title or not title[0].isalnum():
+                    continue
+                if title.lower() in NOISE:
+                    continue
+                if "edition" in title.lower():
+                    continue
+                found.add(title)
     return sorted(found)
+
+
+def _strip_references(line):
+    """Drop <ref>...</ref> blocks so citations do not contribute names."""
+    return re.sub(r"<ref[^>]*>.*?</ref>", "", line)
 
 
 def main():
