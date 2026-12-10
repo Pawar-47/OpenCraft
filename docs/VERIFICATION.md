@@ -89,6 +89,7 @@ explicitly rather than implying coverage that does not exist.
 | `gradle :app:assembleDebug` on commit `1589313` | **Passed** in 1m 01s; debug APK produced. |
 | `gradle :app:assembleDebug` on commit `711e846` | **Passed** in 42s; debug APK produced. |
 | First CI run `79ee06e` | Failed before compiling: Maven Central answered HTTP 429. A mirror and retry were added, not a code change. |
+| `Catalogue parity` on `6c4cf3d` | **Passed**: fetched the wiki lists, wrote the per-category report and uploaded it as `catalogue-parity-report`. Extraction is advisory for biomes (195 extracted against the verified 67), and the report says so. |
 | Device checklist (`/selftest`, world generation, persistence, commands) | **Not yet run.** No device was available while building this phase, so these rows stay unverified. |
 
 ## Definition of done for an inventory row

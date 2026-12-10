@@ -125,7 +125,29 @@ been run for it.
 - **Desktop-free.** Controls, UI scale and options are adapted to touch, as required; that is a
   platform translation, not a scope reduction.
 
-## 8. Sources
+## 9. Harness status
+
+`tools/parity/` runs in the `Catalogue parity` workflow and publishes a per-category report as
+the `catalogue-parity-report` artifact. First measured run:
+
+| Category | Extracted reference entries | Status |
+| --- | --- | --- |
+| biomes | 195 | advisory: the verified reference count is 67, so extraction is over-inclusive |
+| blocks | 247 | under-extracted: the block list is transcluded on the article page |
+| items | 1911 | over-extracted: item links appear in several prose and table shapes |
+| mobs | 29 | under-extracted |
+| structures | 169 | needs the structure list page |
+| effects | 107 | needs the effect table |
+| enchantments | 104 | needs the enchantment table |
+| commands | 44 | plausible, needs the command index page |
+| gamerules | 75 | needs the game rule table |
+
+The report flags any category whose extracted count disagrees with a verified one, so a number
+from this table is never mistaken for a measurement. Replacing link extraction with the wiki's
+dedicated list and ID tables is the first task of phase 2, and it is what turns this report from
+advisory into a parity gate.
+
+## 10. Sources
 
 - Version, protocol, data version, pack formats, release date: <https://minecraft.wiki/w/Java_Edition_26.4>
 - Version list and 26.x/1.21.x additions: <https://minecraft.wiki/w/Java_Edition_version_history>
