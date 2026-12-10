@@ -85,7 +85,10 @@ public final class TerrainGenerator {
     }
 
     public Biome biomeAt(int x, int z) {
-        int surface = heightAt(x, z);
+        return biomeFor(x, z, heightAt(x, z));
+    }
+
+    private Biome biomeFor(int x, int z, int surface) {
         double t = temperatureAt(x, z) - Math.max(0, surface - 96) * 0.012;
         double h = humidityAt(x, z);
         return Biomes.pick(t, h, surface, SEA_LEVEL, isRiver(x, z) && surface > SEA_LEVEL - 6);
@@ -94,22 +97,29 @@ public final class TerrainGenerator {
     // ------------------------------------------------------------------ generation
 
     public void generate(Chunk chunk) {
-        Random random = new Random(seed) ;
-        random.setSeed((chunk.x * 341873128712L + chunk.z * 132897987541L) ^ seed);
+        Random random = new Random((chunk.x * 341873128712L + chunk.z * 132897987541L) ^ seed);
+
+        // The height field and the biome are sampled once per column and reused by every
+        // later stage, so a chunk does not pay for the same noise several times over.
+        int[] heights = new int[16 * 16];
+        Biome[] biomes = new Biome[16 * 16];
 
         for (int lx = 0; lx < 16; lx++) {
             for (int lz = 0; lz < 16; lz++) {
+                int index = lx * 16 + lz;
                 int worldX = (chunk.x << 4) + lx;
                 int worldZ = (chunk.z << 4) + lz;
                 int height = heightAt(worldX, worldZ);
-                Biome biome = biomeAt(worldX, worldZ);
+                Biome biome = biomeFor(worldX, worldZ, height);
+                heights[index] = height;
+                biomes[index] = biome;
                 column(chunk, lx, lz, worldX, worldZ, height, biome);
             }
         }
 
-        carveCaves(chunk);
+        carveCaves(chunk, heights);
         placeOres(chunk, random);
-        decorate(chunk, random);
+        decorate(chunk, heights, biomes, random);
     }
 
     private void column(Chunk chunk, int lx, int lz, int worldX, int worldZ, int height, Biome biome) {
@@ -141,12 +151,12 @@ public final class TerrainGenerator {
         }
     }
 
-    private void carveCaves(Chunk chunk) {
+    private void carveCaves(Chunk chunk, int[] heights) {
         for (int lx = 0; lx < 16; lx++) {
             for (int lz = 0; lz < 16; lz++) {
                 int worldX = (chunk.x << 4) + lx;
                 int worldZ = (chunk.z << 4) + lz;
-                int height = heightAt(worldX, worldZ);
+                int height = heights[lx * 16 + lz];
                 boolean ocean = height < SEA_LEVEL;
                 int top = Math.min(height - 2, SEA_LEVEL - 6);
                 for (int y = MIN_Y + 3; y <= top; y++) {
@@ -214,13 +224,13 @@ public final class TerrainGenerator {
 
     // ------------------------------------------------------------------ vegetation
 
-    private void decorate(Chunk chunk, Random random) {
+    private void decorate(Chunk chunk, int[] heights, Biome[] biomes, Random random) {
         for (int lx = 0; lx < 16; lx++) {
             for (int lz = 0; lz < 16; lz++) {
                 int worldX = (chunk.x << 4) + lx;
                 int worldZ = (chunk.z << 4) + lz;
-                int height = heightAt(worldX, worldZ);
-                Biome biome = biomeAt(worldX, worldZ);
+                int height = heights[lx * 16 + lz];
+                Biome biome = biomes[lx * 16 + lz];
 
                 if (height <= SEA_LEVEL) continue;
                 int groundId = chunk.getBlockId(lx, height, lz);
