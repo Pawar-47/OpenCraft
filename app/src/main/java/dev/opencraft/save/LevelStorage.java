@@ -27,6 +27,7 @@ public final class LevelStorage {
     // Format 2 pairs with the chunk format change: a level written against the old block ids
     // cannot be interpreted, so it is discarded and a fresh world is generated.
     private static final int FORMAT = 2;
+    private static final int INVENTORY_MARKER = 0x494E564B;
     private static final String LEVEL_FILE = "level.dat";
     private static final String CHUNK_DIR = "chunks";
 
@@ -118,27 +119,58 @@ public final class LevelStorage {
         }
     }
 
+    /**
+     * The inventory section is written by item key rather than by registration index: item ids are
+     * positional, so inserting an item anywhere but the end would silently turn a saved sword into
+     * whatever now holds its number. The marker separates this encoding from the older id-based one.
+     */
     private static void writeInventory(DataOutputStream out, Player player) throws IOException {
+        out.writeInt(INVENTORY_MARKER);
         out.writeInt(player.inventory.selected);
         for (int i = 0; i < dev.opencraft.item.Inventory.MAIN_SIZE; i++) {
             ItemStack stack = player.inventory.get(i);
-            if (stack == null) {
-                out.writeInt(-1);
+            Items.Item item = stack == null ? null : Items.get(stack.itemId);
+            if (item == null) {
+                out.writeByte(0);
                 continue;
             }
-            out.writeInt(stack.itemId);
+            out.writeByte(1);
+            out.writeUTF(item.key);
             out.writeInt(stack.count);
             out.writeInt(stack.damage);
         }
     }
 
     private static void readInventory(DataInputStream in, Player player) throws IOException {
+        int header = in.readInt();
+        if (header != INVENTORY_MARKER) {
+            readLegacyInventory(header, in, player);
+            return;
+        }
         player.inventory.selectSlot(in.readInt());
         for (int i = 0; i < dev.opencraft.item.Inventory.MAIN_SIZE; i++) {
-            int itemId = in.readInt();
-            if (itemId < 0 || Items.get(itemId) == null) continue;
+            if (in.readByte() == 0) continue;
+            String key = in.readUTF();
             int count = in.readInt();
             int damage = in.readInt();
+            Items.Item item = Items.byKey(key);
+            if (item == null) continue;
+            ItemStack stack = new ItemStack(item.id, count);
+            stack.damage = damage;
+            player.inventory.set(i, stack);
+        }
+    }
+
+    /** Reads the earlier id-based section, whose first int is the selected hotbar slot. */
+    private static void readLegacyInventory(int selected, DataInputStream in, Player player)
+            throws IOException {
+        player.inventory.selectSlot(selected);
+        for (int i = 0; i < dev.opencraft.item.Inventory.MAIN_SIZE; i++) {
+            int itemId = in.readInt();
+            if (itemId < 0) continue;
+            int count = in.readInt();
+            int damage = in.readInt();
+            if (Items.get(itemId) == null) continue;
             ItemStack stack = new ItemStack(itemId, count);
             stack.damage = damage;
             player.inventory.set(i, stack);

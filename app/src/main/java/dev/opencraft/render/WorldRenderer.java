@@ -273,9 +273,18 @@ public final class WorldRenderer implements GLSurfaceView.Renderer {
         }
 
         Matrix.setIdentityM(view, 0);
-        Matrix.rotateM(view, 0, yaw, 0f, 1f, 0f);
-        Matrix.rotateM(view, 0, pitch, 1f, 0f, 0f);
-        Matrix.translateM(view, 0, (float) -eyeX, (float) -eyeY, (float) -eyeZ);
+        // setLookAtM from the same forward vector the movement and the sky use. The previous
+        // version rotated the view by +yaw and +pitch, which is the opposite sign to the
+        // movement and sky basis: the world rendered rotated 180 degrees and upside down, so the
+        // controls appeared inverted.
+        double cosPitch = Math.cos(Math.toRadians(pitch));
+        double forwardX = -Math.sin(Math.toRadians(yaw)) * cosPitch;
+        double forwardY = Math.sin(Math.toRadians(pitch));
+        double forwardZ = -Math.cos(Math.toRadians(yaw)) * cosPitch;
+        Matrix.setLookAtM(view, 0,
+                (float) eyeX, (float) eyeY, (float) eyeZ,
+                (float) (eyeX + forwardX), (float) (eyeY + forwardY), (float) (eyeZ + forwardZ),
+                0f, 1f, 0f);
         Matrix.multiplyMM(mvp, 0, projection, 0, view, 0);
 
         float fogRed;

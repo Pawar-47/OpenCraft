@@ -96,6 +96,11 @@ public final class MobManager {
 
     private void attemptSpawn(World world, Player player) {
         if (mobs.size() >= MAX_MOBS) return;
+
+        // A share of the attempts goes to water life, which needs a water body rather than a
+        // dry surface. It is tried first so a spawn near a river or ocean is not wasted on land.
+        if (Math.random() < 0.4 && spawnAquatic(world, player)) return;
+
         boolean night = !world.isDay();
         MobType type = night ? randomOf(MobType.hostiles()) : randomOf(MobType.passives());
         if (type == null) return;
@@ -121,6 +126,34 @@ public final class MobManager {
             spawn(type, world, x, z);
             return;
         }
+    }
+
+    /** Places a water mob just under the surface of a water column. */
+    private boolean spawnAquatic(World world, Player player) {
+        MobType type = randomOf(MobType.aquatics());
+        if (type == null) return false;
+        for (int attempt = 0; attempt < 8; attempt++) {
+            int x = (int) player.x + (int) (Math.random() * 32) - 16;
+            int z = (int) player.z + (int) (Math.random() * 32) - 16;
+            if (!world.isLoaded(x, z)) continue;
+            int surface = waterTop(world, x, z);
+            if (surface == Integer.MIN_VALUE) continue;
+            if (world.getBlockId(x, surface - 1, z) != Blocks.WATER.id) continue;
+            mobs.add(new Mob(type, x + 0.5, surface - 0.7, z + 0.5));
+            return true;
+        }
+        return false;
+    }
+
+    /** The topmost water cell of a column that has air above it, or {@code MIN_VALUE}. */
+    private static int waterTop(World world, int x, int z) {
+        for (int y = dev.opencraft.world.gen.TerrainGenerator.SEA_LEVEL + 2; y > -60; y--) {
+            if (world.getBlockId(x, y, z) == Blocks.WATER.id
+                    && world.getBlockId(x, y + 1, z) == Blocks.AIR.id) {
+                return y;
+            }
+        }
+        return Integer.MIN_VALUE;
     }
 
     private static MobType randomOf(List<MobType> types) {

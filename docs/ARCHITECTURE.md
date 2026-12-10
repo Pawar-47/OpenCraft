@@ -129,6 +129,11 @@ byte   meta, 16 * 16 * 384 entries
 Format 2 rejects a level or chunk written against the older block ids, which no longer mean
 the same blocks. Light is recomputed on load rather than stored.
 
+The inventory section stores each slot's item key, not its registration index, because ids are
+positional: adding an item anywhere but the end of the table would otherwise renumber every item
+after it and a saved sword would load as something else. Levels written with the earlier id-based
+section are still read, using the marker that opens the new one to tell them apart.
+
 Chunk files carry their own coordinates and format id, so loading tolerates a partially written
 directory: an unreadable chunk is skipped instead of failing the whole level. Saving runs on a
 daemon thread after the surface pauses, so it cannot block the frame loop.

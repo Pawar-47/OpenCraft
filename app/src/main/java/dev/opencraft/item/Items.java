@@ -138,6 +138,7 @@ public final class Items {
     public static final Item NAUTILUS_SHELL = mat("nautilus_shell", 64);
     public static final Item PRISMARINE_SHARD = mat("prismarine_shard", 64);
     public static final Item PRISMARINE_CRYSTALS = mat("prismarine_crystals", 64);
+    public static final Item INK_SAC = mat("ink_sac", 64);
 
     // ------------------------------------------------------------------ food
 

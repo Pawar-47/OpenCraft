@@ -27,8 +27,16 @@ public final class MobType {
     public final int bodyColor;
     public final int headColor;
     public final boolean hostile;
+    /** True for water life: it swims, never falls, and spawns inside water. */
+    public boolean aquatic;
     public final String dropItem;
     public final int dropCount;
+
+    /** Marks this prototype as water life and returns it, so the table stays one line each. */
+    public MobType aquatic() {
+        this.aquatic = true;
+        return this;
+    }
 
     private MobType(String key, String name, float health, float width, float height, float speed,
                     int bodyColor, int headColor, boolean hostile, String dropItem, int dropCount) {
@@ -69,6 +77,26 @@ public final class MobType {
             0x3A2A2A, 0x5A3A3A, true, "string", 1);
     public static final MobType CREEPER = new MobType("creeper", "Creeper", 20f, 0.6f, 1.7f, 1.1f,
             0x5AA85A, 0x6AB86A, true, "gunpowder", 1);
+
+    // Water life: it swims in three dimensions and spawns inside a water column.
+    public static final MobType COD = new MobType("cod", "Cod", 3f, 0.5f, 0.4f, 1.3f,
+            0x9C8A6A, 0xB8A888, false, "cod", 1).aquatic();
+    public static final MobType SALMON = new MobType("salmon", "Salmon", 3f, 0.6f, 0.5f, 1.4f,
+            0xA85A4A, 0xC88A6A, false, "salmon", 1).aquatic();
+    public static final MobType TROPICAL_FISH = new MobType("tropical_fish", "Tropical Fish", 3f, 0.4f, 0.4f, 1.3f,
+            0xE08A3A, 0xF0C85A, false, "tropical_fish", 1).aquatic();
+    public static final MobType SQUID = new MobType("squid", "Squid", 10f, 0.8f, 0.8f, 1.1f,
+            0x6A5A7A, 0x8A7A9A, false, "ink_sac", 1).aquatic();
+    public static final MobType DOLPHIN = new MobType("dolphin", "Dolphin", 10f, 0.9f, 0.9f, 2.2f,
+            0x8A9AA8, 0xA8B8C8, false, "cod", 1).aquatic();
+
+    public static List<MobType> aquatics() {
+        List<MobType> list = new ArrayList<>();
+        for (MobType type : ALL) {
+            if (type.aquatic) list.add(type);
+        }
+        return list;
+    }
 
     public static List<MobType> all() {
         return Collections.unmodifiableList(ALL);

@@ -30,6 +30,7 @@ public final class Mob {
     private int wanderTicks;
     private int attackCooldown;
     private double targetX;
+    private double targetY;
     private double targetZ;
     private boolean chasing;
 
@@ -86,6 +87,12 @@ public final class Mob {
 
         vx += (wishX - vx) * 0.35;
         vz += (wishZ - vz) * 0.35;
+
+        if (type.aquatic) {
+            swim(world);
+            return;
+        }
+
         vy -= GRAVITY * 0.05;
         if (vy < -40) vy = -40;
 
@@ -117,6 +124,28 @@ public final class Mob {
             player.vy = Math.max(player.vy, 3.0);
             player.onGround = false;
         }
+    }
+
+    /** Water life swims in three dimensions instead of falling, and only sinks out of water. */
+    private void swim(World world) {
+        int ix = (int) Math.floor(x);
+        int iy = (int) Math.floor(y + type.height / 2.0);
+        int iz = (int) Math.floor(z);
+        boolean inWater = world.isLiquid(ix, iy, iz);
+
+        if (inWater) {
+            if (wanderTicks <= 0) {
+                wanderTicks = 30 + (int) (Math.random() * 80);
+                targetY = y + (Math.random() * 2 - 1) * 3;
+            }
+            vy += (targetY - y) * 0.3 - vy * 0.25;
+        } else {
+            vy -= GRAVITY * 0.05;
+            if (vy < -6.0) vy = -6.0;
+        }
+
+        onGround = false;
+        move(world, vx * 0.05, vy * 0.05, vz * 0.05);
     }
 
     private void move(World world, double dx, double dy, double dz) {

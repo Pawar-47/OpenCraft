@@ -48,11 +48,12 @@ What runs today:
   filled from emitters, so caves are dark and torches, glowstone and lava light their
   surroundings. Known gap: sky light does not yet bleed sideways into cave mouths, and there is no
   ambient occlusion.
-- **Mobs**: nine mob kinds (pig, cow, sheep, chicken, rabbit, zombie, skeleton, spider,
-  creeper) with a spawn cycle (passive animals on lit grass by day, hostiles on dark ground at
-  night), a wander behaviour, hostile chase within 16 blocks, gravity and block collision, a mob
-  cap and despawning by distance. Mobs draw as tinted boxes: part models, animations and sounds
-  are not implemented.
+- **Mobs**: fourteen mob kinds — pig, cow, sheep, chicken and rabbit on land, zombie, skeleton,
+  spider and creeper hostile, and cod, salmon, tropical fish, squid and dolphin as water life that
+  swims in three dimensions and spawns inside a water column. Land mobs have a spawn cycle (passive
+  animals on lit grass by day, hostiles on dark ground at night), a wander behaviour, hostile chase
+  within 16 blocks, gravity and block collision, a mob cap and despawning by distance. Mobs draw as
+  tinted boxes: part models, animations and sounds are not implemented.
 - **Survival loop**: breaking a block pops an item entity that is picked up by walking over it,
   a dead mob drops its loot, a tap hits the mob in front of you (using the held item's attack
   damage and durability), hostile mobs hit back with knockback, and death respawns you at the

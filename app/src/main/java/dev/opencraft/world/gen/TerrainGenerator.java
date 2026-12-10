@@ -46,12 +46,12 @@ public final class TerrainGenerator implements ChunkGenerator {
     // ------------------------------------------------------------------ climate
 
     public double temperatureAt(int x, int z) {
-        double t = temperature.fbm2(x * 0.0048, z * 0.0048, 3, 2.0, 0.5) * 1.6;
+        double t = temperature.fbm2(x * 0.011, z * 0.011, 3, 2.0, 0.5) * 1.8;
         return Math.max(-1.0, Math.min(1.0, t));
     }
 
     public double humidityAt(int x, int z) {
-        double h = humidity.fbm2(x * 0.0061, z * 0.0061, 3, 2.0, 0.5) * 1.7;
+        double h = humidity.fbm2(x * 0.014, z * 0.014, 3, 2.0, 0.5) * 1.9;
         return Math.max(-1.0, Math.min(1.0, h));
     }
 
