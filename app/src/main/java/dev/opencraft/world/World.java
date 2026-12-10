@@ -37,11 +37,11 @@ public final class World {
     public int weather;
     public int weatherTicks;
 
-    /** Distance fog. Off by default; {@code /fog} toggles it. */
-    public boolean fog;
+    /** Distance fog. {@code /fog} toggles it; on by default like the reference version. */
+    public boolean fog = true;
 
-    /** Draws a magenta probe cube in front of the camera, for {@code /probe}. */
-    public boolean probe = true;
+    /** Draws a magenta probe cube in front of the camera; {@code /probe} toggles it. */
+    public boolean probe;
 
     /** Game rule table. Values are stored as strings like the reference version's commands. */
     public final Map<String, String> gamerules = new HashMap<>();

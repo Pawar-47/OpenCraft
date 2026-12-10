@@ -115,7 +115,18 @@ public final class EntityRenderer {
         GLES20.glVertexAttribPointer(program.aBlock, 1, GLES20.GL_FLOAT, false, STRIDE_BYTES, buffer);
         buffer.position(7);
         GLES20.glVertexAttribPointer(program.aTint, 3, GLES20.GL_FLOAT, false, STRIDE_BYTES, buffer);
+
+        GLES20.glEnableVertexAttribArray(program.aPos);
+        GLES20.glEnableVertexAttribArray(program.aUv);
+        GLES20.glEnableVertexAttribArray(program.aSky);
+        GLES20.glEnableVertexAttribArray(program.aBlock);
+        GLES20.glEnableVertexAttribArray(program.aTint);
         GLES20.glDrawArrays(GLES20.GL_TRIANGLES, 0, size / FLOATS_PER_VERTEX);
+        GLES20.glDisableVertexAttribArray(program.aPos);
+        GLES20.glDisableVertexAttribArray(program.aUv);
+        GLES20.glDisableVertexAttribArray(program.aSky);
+        GLES20.glDisableVertexAttribArray(program.aBlock);
+        GLES20.glDisableVertexAttribArray(program.aTint);
     }
 
     private void box(double x0, double y0, double z0, double x1, double y1, double z1,

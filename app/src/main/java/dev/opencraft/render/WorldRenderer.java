@@ -35,8 +35,8 @@ public final class WorldRenderer implements GLSurfaceView.Renderer {
     private static final int LIGHT_BUDGET = 2;
     private static final double TICK_SECONDS = 0.05;
 
-    private static final float FOG_START = 34f;
-    private static final float FOG_END = 47f;
+    private static final float FOG_START = 30f;
+    private static final float FOG_END = 46f;
 
     private World world;
     private volatile World pendingWorld;
@@ -55,8 +55,6 @@ public final class WorldRenderer implements GLSurfaceView.Renderer {
     private EntityRenderer entities;
 
     private float aspect = 1.75f;
-    private int surfaceWidth = 1;
-    private int surfaceHeight = 1;
     private long lastFrameNanos;
     private double accumulator;
     private int frames;
@@ -122,10 +120,8 @@ public final class WorldRenderer implements GLSurfaceView.Renderer {
 
     @Override
     public void onSurfaceChanged(GL10 gl, int width, int height) {
-        surfaceWidth = Math.max(1, width);
-        surfaceHeight = Math.max(1, height);
-        GLES20.glViewport(0, 0, surfaceWidth, surfaceHeight);
-        aspect = (float) surfaceWidth / (float) surfaceHeight;
+        GLES20.glViewport(0, 0, width, Math.max(1, height));
+        aspect = (float) width / (float) Math.max(1, height);
         Matrix.perspectiveM(projection, 0, 70f, aspect, 0.1f, 400f);
         sky.setAspect(aspect);
     }
@@ -253,44 +249,25 @@ public final class WorldRenderer implements GLSurfaceView.Renderer {
         Block eyeBlock = Blocks.get(world.getBlockId(eyeBlockX, eyeBlockY, eyeBlockZ));
         boolean underwater = eyeBlock == Blocks.WATER;
         eyeInsideBlock = eyeBlock.solid;
-        if (eyeInsideBlock) {
-            // Rendering from inside solid rock shows nothing: every surrounding face is
-            // culled. Lift the body to the surface of its column before drawing.
-            player.moveToSurface(world);
-        }
-
-        // Rebuild the projection every frame from a clamped aspect. A surface reported with a
-        // zero width or height would otherwise give a projection of infinities, which draws
-        // nothing at all while the sky and HUD (which use no matrix) still work.
-        float width = (float) Math.max(1, surfaceWidth);
-        float height = (float) Math.max(1, surfaceHeight);
-        aspect = width / height;
-        if (!(aspect > 0.05f) || aspect > 20f || Float.isNaN(aspect) || Float.isInfinite(aspect)) {
-            aspect = 1.0f;
-        }
-        Matrix.perspectiveM(projection, 0, 70f, aspect, 0.1f, 400f);
-
-        float yaw = Float.isNaN(player.yaw) ? 0f : player.yaw;
-        float pitch = Float.isNaN(player.pitch) ? 0f : player.pitch;
 
         Biome biome = world.generator().biomeAt((int) Math.floor(player.x), (int) Math.floor(player.z));
         double timeOfDay = world.timeOfDay();
         float sunHeight = (float) Math.sin(timeOfDay * Math.PI * 2.0);
-        float daylight = 0.35f + 0.65f * clamp01((sunHeight + 0.18f) / 0.34f);
+        float daylight = 0.2f + 0.8f * clamp01((sunHeight + 0.18f) / 0.34f);
         if (underwater) daylight *= 0.72f;
 
         // The Nether has no sky: reuse the submerged sky path with a lava haze so no sun,
         // moon or stars are drawn there.
         boolean nether = world.dimension == World.Dimension.NETHER;
         if (nether) {
-            sky.draw(timeOfDay, yaw, pitch, true, 0x7A1E0C);
+            sky.draw(timeOfDay, player.yaw, player.pitch, true, 0x7A1E0C);
         } else {
-            sky.draw(timeOfDay, yaw, pitch, underwater, biome.waterTint);
+            sky.draw(timeOfDay, player.yaw, player.pitch, underwater, biome.waterTint);
         }
 
         Matrix.setIdentityM(view, 0);
-        Matrix.rotateM(view, 0, yaw, 0f, 1f, 0f);
-        Matrix.rotateM(view, 0, pitch, 1f, 0f, 0f);
+        Matrix.rotateM(view, 0, player.yaw, 0f, 1f, 0f);
+        Matrix.rotateM(view, 0, player.pitch, 1f, 0f, 0f);
         Matrix.translateM(view, 0, (float) -eyeX, (float) -eyeY, (float) -eyeZ);
         Matrix.multiplyMM(mvp, 0, projection, 0, view, 0);
 

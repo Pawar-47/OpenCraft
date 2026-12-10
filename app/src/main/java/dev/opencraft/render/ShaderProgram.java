@@ -2,6 +2,9 @@ package dev.opencraft.render;
 
 import android.opengl.GLES20;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * The world shader: textured, biome-tinted, fogged, with a day/night light factor and an
  * alpha test so the same program serves the opaque pass and the transparent liquid pass.
@@ -47,7 +50,7 @@ public final class ShaderProgram {
                     + "void main() {\n"
                     + "  vec4 texel = texture2D(uTex, vUv);\n"
                     + "  if (texel.a < uAlphaTest) discard;\n"
-                    + "  float light = max(max(vSky * uDayLight, vBlock), 0.15);\n"
+                    + "  float light = max(max(vSky * uDayLight, vBlock), 0.05);\n"
                     + "  vec3 color = texel.rgb * vTint * light;\n"
                     + "  float fog = clamp((vDistance - uFogStart) / max(1.0, uFogEnd - uFogStart), 0.0, 1.0);\n"
                     + "  color = mix(color, uFogColor, fog);\n"
@@ -103,6 +106,22 @@ public final class ShaderProgram {
         uFogEnd = GLES20.glGetUniformLocation(program, "uFogEnd");
         uAlpha = GLES20.glGetUniformLocation(program, "uAlpha");
         uAlphaTest = GLES20.glGetUniformLocation(program, "uAlphaTest");
+
+        // A negative location means the attribute is not active in the linked program, and passing
+        // it to glEnableVertexAttribArray or glVertexAttribPointer is invalid. Report the name
+        // instead of submitting a draw that can never produce geometry.
+        List<String> missing = new ArrayList<>();
+        if (aPos < 0) missing.add("aPos");
+        if (aUv < 0) missing.add("aUv");
+        if (aSky < 0) missing.add("aSky");
+        if (aBlock < 0) missing.add("aBlock");
+        if (aTint < 0) missing.add("aTint");
+        if (uMvp < 0) missing.add("uMvp");
+        if (uTex < 0) missing.add("uTex");
+        if (!missing.isEmpty()) {
+            GLES20.glDeleteProgram(program);
+            throw new IllegalStateException("world shader is missing " + missing);
+        }
     }
 
     public void use() {

@@ -53,6 +53,9 @@ public final class ChunkMeshBuilder {
 
         public void draw(ShaderProgram program) {
             if (vertexCount == 0) return;
+            // glVertexAttribPointer only describes an attribute; the array must also be
+            // enabled or the draw reads nothing. The sky and HUD enable their own arrays,
+            // which is why they rendered while the world did not.
             buffer.position(0);
             GLES20.glVertexAttribPointer(program.aPos, 3, GLES20.GL_FLOAT, false, STRIDE_BYTES, buffer);
             buffer.position(3);
@@ -63,7 +66,18 @@ public final class ChunkMeshBuilder {
             GLES20.glVertexAttribPointer(program.aBlock, 1, GLES20.GL_FLOAT, false, STRIDE_BYTES, buffer);
             buffer.position(7);
             GLES20.glVertexAttribPointer(program.aTint, 3, GLES20.GL_FLOAT, false, STRIDE_BYTES, buffer);
+
+            GLES20.glEnableVertexAttribArray(program.aPos);
+            GLES20.glEnableVertexAttribArray(program.aUv);
+            GLES20.glEnableVertexAttribArray(program.aSky);
+            GLES20.glEnableVertexAttribArray(program.aBlock);
+            GLES20.glEnableVertexAttribArray(program.aTint);
             GLES20.glDrawArrays(GLES20.GL_TRIANGLES, 0, vertexCount);
+            GLES20.glDisableVertexAttribArray(program.aPos);
+            GLES20.glDisableVertexAttribArray(program.aUv);
+            GLES20.glDisableVertexAttribArray(program.aSky);
+            GLES20.glDisableVertexAttribArray(program.aBlock);
+            GLES20.glDisableVertexAttribArray(program.aTint);
         }
     }
 
