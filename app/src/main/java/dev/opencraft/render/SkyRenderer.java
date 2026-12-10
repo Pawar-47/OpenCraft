@@ -29,7 +29,9 @@ public final class SkyRenderer {
                     + "}\n";
 
     private static final String FRAGMENT_SOURCE =
-            "precision highp float;\n"
+            // mediump, not highp: highp in a fragment shader is optional in GLES2 and some
+            // phone GPUs refuse to compile it, which would kill the app at start up.
+            "precision mediump float;\n"
                     + "varying vec3 vDir;\n"
                     + "uniform vec3 uSkyTop;\n"
                     + "uniform vec3 uSkyHorizon;\n"
