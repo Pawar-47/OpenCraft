@@ -28,6 +28,7 @@ import dev.opencraft.save.LevelStorage;
 import dev.opencraft.world.Block;
 import dev.opencraft.world.BlockShape;
 import dev.opencraft.world.Blocks;
+import dev.opencraft.world.NetherPortal;
 import dev.opencraft.world.World;
 import dev.opencraft.world.gen.TerrainGenerator;
 
@@ -45,6 +46,8 @@ public final class GameActivity extends Activity {
 
     private GLSurfaceView surface;
     private World world;
+    private World overworld;
+    private World nether;
     private Player player;
     private WorldRenderer renderer;
     private LevelStorage storage;
@@ -92,6 +95,8 @@ public final class GameActivity extends Activity {
         }
 
         renderer = new WorldRenderer(world, player);
+        overworld = world;
+        nether = new World(World.Dimension.NETHER, world.seed);
         surface = new GLSurfaceView(this);
         surface.setEGLContextClientVersion(2);
         surface.setRenderer(renderer);
@@ -114,6 +119,9 @@ public final class GameActivity extends Activity {
             @Override
             public void run() {
                 try {
+                    if (player.portalTicks >= 40) {
+                        travel();
+                    }
                     if (player.health <= 0f) {
                         player.respawn(world);
                         updateSlotLabel();
@@ -335,6 +343,55 @@ public final class GameActivity extends Activity {
         return value < -89f ? -89f : value > 89f ? 89f : value;
     }
 
+    // ------------------------------------------------------------------ dimensions
+
+    /** Moves the player between the Overworld and the Nether, one eighth of the distance. */
+    private void travel() {
+        player.portalTicks = 0;
+        if (world.dimension == World.Dimension.OVERWORLD) {
+            world = nether;
+            arrive((int) Math.floor(player.x) / 8, (int) Math.floor(player.z) / 8);
+            toast("Entered the Nether");
+        } else {
+            world = overworld;
+            arrive((int) Math.floor(player.x) * 8, (int) Math.floor(player.z) * 8);
+            toast("Back in the Overworld");
+        }
+        renderer.setWorld(world);
+        updateSlotLabel();
+    }
+
+    /** Puts the player on solid ground at a target column, building a platform if there is none. */
+    private void arrive(int x, int z) {
+        world.chunk(x >> 4, z >> 4);
+        int startY = world.dimension == World.Dimension.NETHER ? 112 : 250;
+        int y = startY;
+        for (; y > 6; y--) {
+            if (!Blocks.get(world.getBlockId(x, y, z)).solid
+                    && !Blocks.get(world.getBlockId(x, y + 1, z)).solid
+                    && Blocks.get(world.getBlockId(x, y - 1, z)).solid) {
+                break;
+            }
+        }
+        if (y <= 6) {
+            y = world.dimension == World.Dimension.NETHER ? 64 : 70;
+            for (int dx = -1; dx <= 1; dx++) {
+                for (int dz = -1; dz <= 1; dz++) {
+                    world.setBlockId(x + dx, y - 1, z + dz, Blocks.OBSIDIAN.id);
+                    world.setBlockId(x + dx, y, z + dz, Blocks.AIR.id);
+                    world.setBlockId(x + dx, y + 1, z + dz, Blocks.AIR.id);
+                }
+            }
+        }
+        player.x = x + 0.5;
+        player.y = y;
+        player.z = z + 0.5;
+        player.vx = 0;
+        player.vy = 0;
+        player.vz = 0;
+        player.onGround = false;
+    }
+
     // ------------------------------------------------------------------ crafting
 
     /** Maps a tap on the crafting panel to a slot and acts on it. */
@@ -388,6 +445,14 @@ public final class GameActivity extends Activity {
         World.Hit hit = pick();
         if (hit != null) {
             Block block = world.getBlock(hit.x, hit.y, hit.z);
+            ItemStack held = player.inventory.selectedStack();
+            if (held != null && held.item() != null
+                    && "flint_and_steel".equals(held.item().key)
+                    && block == Blocks.OBSIDIAN) {
+                toast(NetherPortal.light(world, hit.x, hit.y, hit.z)
+                        ? "Portal lit" : "That frame is not valid");
+                return;
+            }
             if (block == Blocks.LEVER) {
                 int meta = world.getBlockMeta(hit.x, hit.y, hit.z);
                 world.setBlockMeta(hit.x, hit.y, hit.z, (meta & 1) == 1 ? 0 : 1);
@@ -556,7 +621,6 @@ public final class GameActivity extends Activity {
     // ------------------------------------------------------------------ lifecycle
 
     private static Player spawn(World world) {
-        TerrainGenerator generator = world.generator();
         int spawnX = 0;
         int spawnZ = 0;
         // Prefer dry land: walk outward until a column rises above sea level.
@@ -565,7 +629,7 @@ public final class GameActivity extends Activity {
             for (int dx = -radius; dx <= radius && !found; dx++) {
                 for (int dz = -radius; dz <= radius && !found; dz++) {
                     if (Math.max(Math.abs(dx), Math.abs(dz)) != radius) continue;
-                    if (generator.heightAt(dx, dz) >= TerrainGenerator.SEA_LEVEL + 1) {
+                    if (world.generator().surfaceHeight(dx, dz) >= TerrainGenerator.SEA_LEVEL + 1) {
                         spawnX = dx;
                         spawnZ = dz;
                         found = true;
@@ -583,8 +647,7 @@ public final class GameActivity extends Activity {
             }
         }
 
-        int y = generator.heightAt(spawnX, spawnZ) + 1;
-        for (int yy = Math.min(318, y + 3); yy > -60; yy--) {
+        int y = world.generator().surfaceHeight(spawnX, spawnZ) + 1;        for (int yy = Math.min(318, y + 3); yy > -60; yy--) {
             if (Blocks.get(world.getBlockId(spawnX, yy, spawnZ)).solid) {
                 y = yy + 1;
                 break;
@@ -603,8 +666,8 @@ public final class GameActivity extends Activity {
         set(player, 4, "oak_planks", 64);
         set(player, 5, "dirt", 32);
         set(player, 6, "torch", 64);
-        set(player, 7, "crafting_table", 1);
-        set(player, 8, "glass", 32);
+        set(player, 7, "flint_and_steel", 1);
+        set(player, 8, "obsidian", 16);
     }
 
     private static void set(Player player, int slot, String key, int count) {

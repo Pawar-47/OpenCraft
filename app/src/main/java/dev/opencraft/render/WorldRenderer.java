@@ -38,7 +38,8 @@ public final class WorldRenderer implements GLSurfaceView.Renderer {
     private static final float FOG_START = 30f;
     private static final float FOG_END = 46f;
 
-    private final World world;
+    private World world;
+    private volatile World pendingWorld;
     private final Player player;
 
     private final float[] projection = new float[16];
@@ -62,6 +63,22 @@ public final class WorldRenderer implements GLSurfaceView.Renderer {
     public WorldRenderer(World world, Player player) {
         this.world = world;
         this.player = player;
+    }
+
+    /** Swaps the dimension; applied on the render thread at the start of the next frame. */
+    public void setWorld(World next) {
+        pendingWorld = next;
+    }
+
+    private void applyPendingWorld() {
+        World next = pendingWorld;
+        if (next == null || next == world) return;
+        pendingWorld = null;
+        world = next;
+        meshes.clear();
+        if (program != null && atlas != null) {
+            primeNearbyChunks();
+        }
     }
 
     /** Set when surface creation failed, so the activity can show it instead of a crash. */
@@ -113,6 +130,7 @@ public final class WorldRenderer implements GLSurfaceView.Renderer {
             GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT | GLES20.GL_DEPTH_BUFFER_BIT);
             return;
         }
+        applyPendingWorld();
         long now = System.nanoTime();
         double elapsed = (now - lastFrameNanos) / 1_000_000_000.0;
         lastFrameNanos = now;

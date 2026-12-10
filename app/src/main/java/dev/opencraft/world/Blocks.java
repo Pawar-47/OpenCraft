@@ -69,6 +69,8 @@ public final class Blocks {
             .solid(false).opaque(false).cutout().liquid().replaceable().states(16).light(0).build();
     public static final Block LAVA = new Block0("lava", 0xD9501A, TextureStyle.LIQUID, 100f, 100f)
             .solid(false).opaque(false).liquid().replaceable().states(16).light(15).build();
+    public static final Block FIRE = new Block0("fire", 0xF8A030, TextureStyle.PLANT, 0f, 0f)
+            .solid(false).opaque(false).cutout().light(15).build();
 
     // ------------------------------------------------------------------ ores and minerals
 

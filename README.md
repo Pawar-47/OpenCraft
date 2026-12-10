@@ -66,6 +66,12 @@ What runs today:
   sources (a button releases after one second), blocks of redstone and redstone torches, and lamps
   that light up and emit light when powered. Repeaters, comparators, pistons, observers,
   containers and quasi-connectivity are not implemented.
+- **The Nether**: a roofed cave dimension with its own generator — bedrock floor and ceiling, a
+  lava sea below y=32, caverns carved from 3D noise, five nether biomes, quartz, gold and ancient
+  debris veins, glowstone clusters and fire. Travel works through a portal: build a frame of
+  obsidian, tap it with flint and steel, stand in the portal and the player moves between the
+  Overworld and the Nether at one eighth of the distance. The Nether is not saved to disk yet,
+  and its mobs, fortresses and bastions are not implemented.
 - **Persistence**: gzip level header plus one gzip file per chunk, versioned format.
 - **Commands**: `/help /seed /stats /selftest /time /weather /gamerule /tp /setblock /fill
   /give /clear /gamemode /fly /biome /locate /difficulty /kill /version`.

@@ -7,6 +7,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import dev.opencraft.world.gen.ChunkGenerator;
+import dev.opencraft.world.gen.NetherGenerator;
 import dev.opencraft.world.gen.TerrainGenerator;
 
 /**
@@ -19,6 +21,14 @@ public final class World {
     public static final int DAY_LENGTH = 24000;
     /** Fixed simulation rate of the reference version. */
     public static final int TICKS_PER_SECOND = 20;
+
+    /** The dimensions this game can visit. */
+    public enum Dimension {
+        OVERWORLD,
+        NETHER
+    }
+
+    public final Dimension dimension;
 
     public long seed;
     public long gameTime;
@@ -38,11 +48,16 @@ public final class World {
 
     private final Map<Long, Chunk> chunks = new HashMap<>();
     private final List<int[]> pendingButtons = new ArrayList<>();
-    private TerrainGenerator generator;
+    private ChunkGenerator generator;
 
     public World(long seed) {
+        this(Dimension.OVERWORLD, seed);
+    }
+
+    public World(Dimension dimension, long seed) {
+        this.dimension = dimension;
         this.seed = seed;
-        this.generator = new TerrainGenerator(seed);
+        this.generator = createGenerator(dimension, seed);
         gamerules.put("doDaylightCycle", "true");
         gamerules.put("doWeatherCycle", "true");
         gamerules.put("doMobSpawning", "true");
@@ -60,10 +75,14 @@ public final class World {
 
     public void reseed(long seed) {
         this.seed = seed;
-        this.generator = new TerrainGenerator(seed);
+        this.generator = createGenerator(dimension, seed);
     }
 
-    public TerrainGenerator generator() {
+    private static ChunkGenerator createGenerator(Dimension dimension, long seed) {
+        return dimension == Dimension.NETHER ? new NetherGenerator(seed) : new TerrainGenerator(seed);
+    }
+
+    public ChunkGenerator generator() {
         return generator;
     }
 

@@ -47,6 +47,8 @@ public final class Player {
 
     public float health = MAX_HEALTH;
     public float food = MAX_FOOD;
+    /** Ticks spent standing inside a Nether portal; travel happens at 40. */
+    public int portalTicks;
 
     public final Inventory inventory = new Inventory();
 
@@ -129,7 +131,14 @@ public final class Player {
         int feetX = (int) Math.floor(x);
         int feetY = (int) Math.floor(y + 0.1);
         int feetZ = (int) Math.floor(z);
-        inWater = world.isLiquid(feetX, feetY, feetZ);
+        Block feetBlock = Blocks.get(world.getBlockId(feetX, feetY, feetZ));
+        Block headBlock = Blocks.get(world.getBlockId(feetX, feetY + 1, feetZ));
+        inWater = feetBlock == Blocks.WATER;
+        if (feetBlock == Blocks.NETHER_PORTAL || headBlock == Blocks.NETHER_PORTAL) {
+            portalTicks++;
+        } else {
+            portalTicks = 0;
+        }
         sneaking = inputSneak && !flying;
         sprinting = inputSprint && inputForward > 0.1f;
 

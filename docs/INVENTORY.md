@@ -149,7 +149,9 @@ State: `PARTIAL` · code: `world/World.java`, `world/gen/*`
 | Entry | State | Notes |
 | --- | --- | --- |
 | Overworld dimension (build range, sea level, sky, day cycle) | `DONE` | |
-| Nether dimension generation (netherrack terrain, lava sea, soul sand valleys, biomes, fortresses) | `PLANNED` | Phase 7 |
+| Nether dimension: generator, bedrock floor and ceiling, lava sea, caverns, five biomes, ores, glowstone, fire | `PARTIAL` | `world/gen/NetherGenerator.java`; no fortresses, bastions, nether mobs, lava flow or nether plants |
+| Portal frames lit with flint and steel, and travel at one eighth of the distance with a safe arrival and a platform if there is no ground | `DONE` | `world/NetherPortal.java`; portal linking is a fixed division, not the reference's search for the nearest matching portal |
+| Persisting the Nether | `PLANNED` | Only the Overworld is written to disk today |
 | End dimension generation (main island, end cities, outer islands) | `PLANNED` | Phase 7 |
 | Portal linking and coordinate scaling | `PLANNED` | Phase 7 |
 | Custom dimensions via data packs | `PLANNED` | Phase 11 |

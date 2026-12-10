@@ -14,7 +14,7 @@ import dev.opencraft.world.Chunk;
  * columns with surface rules, water fill, cave carving, ore veins and finally vegetation
  * (trees, flowers, ground cover).</p>
  */
-public final class TerrainGenerator {
+public final class TerrainGenerator implements ChunkGenerator {
 
     public static final int SEA_LEVEL = 63;
     private static final int MIN_Y = Chunk.MIN_Y;
@@ -63,8 +63,7 @@ public final class TerrainGenerator {
 
     // ------------------------------------------------------------------ height
 
-    public int heightAt(int x, int z) {
-        double continent = continents.fbm2(x * 0.0011, z * 0.0011, 4, 2.0, 0.5);
+    public int heightAt(int x, int z) {        double continent = continents.fbm2(x * 0.0011, z * 0.0011, 4, 2.0, 0.5);
         double ero = erosion.fbm2(x * 0.0023, z * 0.0023, 3, 2.0, 0.5);
         double fine = detail.fbm2(x * 0.02, z * 0.02, 3, 2.0, 0.5);
 
@@ -86,6 +85,11 @@ public final class TerrainGenerator {
 
     public Biome biomeAt(int x, int z) {
         return biomeFor(x, z, heightAt(x, z));
+    }
+
+    @Override
+    public int surfaceHeight(int x, int z) {
+        return heightAt(x, z);
     }
 
     private Biome biomeFor(int x, int z, int surface) {
