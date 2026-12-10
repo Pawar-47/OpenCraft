@@ -25,16 +25,23 @@ jobs:
 
       - name: Compile debug APK
         run: |
-          set -o pipefail
-          for attempt in 1 2 3 4; do
-            if gradle :app:assembleDebug --stacktrace; then
+          set +e
+          for attempt in 1 2 3; do
+            gradle :app:assembleDebug --stacktrace --console=plain > build.log 2>&1
+            status=$?
+            if [ $status -eq 0 ]; then
               echo "build succeeded on attempt $attempt"
+              echo "=== build result ==="
+              tail -n 15 build.log
               exit 0
             fi
             echo "attempt $attempt failed; backing off before retry"
             sleep $((attempt * 25))
           done
-          echo "all build attempts failed" >&2
+          echo "=== failures found in the build output ==="
+          grep -n -E "error:|What went wrong|Could not resolve|Could not GET|FAILED" build.log | tail -n 40
+          echo "=== last build log lines ==="
+          tail -n 40 build.log
           exit 1
 
       - name: Upload APK
