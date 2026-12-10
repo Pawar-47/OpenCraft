@@ -23,6 +23,9 @@ jobs:
         with:
           gradle-version: '8.7'
 
+      - name: Check registry keys
+        run: python3 tools/parity/check_registry.py
+
       - name: Compile debug APK
         run: |
           set +e
