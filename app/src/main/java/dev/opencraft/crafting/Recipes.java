@@ -53,8 +53,8 @@ public final class Recipes {
         shaped(new String[]{"###"}, keys('#', Items.WHEAT.id), Items.BREAD.id, 1);
         shaped(new String[]{"##", "##"}, keys('#', Items.STRING.id), item("white_wool"), 1);
 
-        // tool and armour families for each material tier
-        String[][] materials = {
+        // tool families for each tool material tier
+        String[][] toolMaterials = {
                 {"wooden", "oak_planks"},
                 {"stone", "cobblestone"},
                 {"iron", "iron_ingot"},
@@ -62,10 +62,9 @@ public final class Recipes {
                 {"diamond", "diamond"},
                 {"netherite", "netherite_ingot"}
         };
-        for (String[] material : materials) {
+        for (String[] material : toolMaterials) {
             int mat = item(material[1]);
             String tier = material[0];
-            Map<Character, Integer> two = keys('#', mat);
             Map<Character, Integer> withStick = new HashMap<>();
             withStick.put('#', mat);
             withStick.put('|', item("stick"));
@@ -75,6 +74,19 @@ public final class Recipes {
             shaped(new String[]{"#", "|", "|"}, withStick, item(tier + "_shovel"), 1);
             shaped(new String[]{"##", " |", " |"}, withStick, item(tier + "_hoe"), 1);
             shaped(new String[]{"#", "#", "|"}, withStick, item(tier + "_sword"), 1);
+        }
+
+        // armour families, which have their own material list (chainmail is not craftable)
+        String[][] armorMaterials = {
+                {"leather", "leather"},
+                {"iron", "iron_ingot"},
+                {"golden", "gold_ingot"},
+                {"diamond", "diamond"},
+                {"netherite", "netherite_ingot"}
+        };
+        for (String[] material : armorMaterials) {
+            String tier = material[0];
+            Map<Character, Integer> two = keys('#', item(material[1]));
 
             shaped(new String[]{"###", "# #"}, two, item(tier + "_helmet"), 1);
             shaped(new String[]{"# #", "###", "###"}, two, item(tier + "_chestplate"), 1);
