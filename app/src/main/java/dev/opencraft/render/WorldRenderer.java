@@ -29,14 +29,14 @@ import dev.opencraft.world.gen.Biome;
  */
 public final class WorldRenderer implements GLSurfaceView.Renderer {
 
-    private static final int VIEW_CHUNKS = 3;
-    private static final int GENERATE_BUDGET = 3;
-    private static final int MESH_BUDGET = 2;
-    private static final int LIGHT_BUDGET = 2;
+    private static final int VIEW_CHUNKS = 2;
+    private static final int GENERATE_BUDGET = 2;
+    private static final int MESH_BUDGET = 1;
+    private static final int LIGHT_BUDGET = 1;
     private static final double TICK_SECONDS = 0.05;
 
-    private static final float FOG_START = 30f;
-    private static final float FOG_END = 54f;
+    private static final float FOG_START = 18f;
+    private static final float FOG_END = 36f;
 
     private final World world;
     private final Player player;
@@ -81,19 +81,15 @@ public final class WorldRenderer implements GLSurfaceView.Renderer {
         lastFrameNanos = System.nanoTime();
     }
 
-    /** Light and mesh the chunks around the spawn point once, so the first frame is not empty. */
+    /** Light and mesh the spawn chunk once, so the first frame has ground under the player. */
     private void primeNearbyChunks() {
         int centerX = ((int) Math.floor(player.x)) >> 4;
         int centerZ = ((int) Math.floor(player.z)) >> 4;
-        for (int dx = -1; dx <= 1; dx++) {
-            for (int dz = -1; dz <= 1; dz++) {
-                Chunk chunk = world.getChunk(centerX + dx, centerZ + dz);
-                if (chunk == null) continue;
-                LightEngine.lightChunk(chunk);
-                meshes.put(Chunk.key(chunk.x, chunk.z), ChunkMeshBuilder.build(world, chunk, atlas));
-                chunk.dirty = false;
-            }
-        }
+        Chunk chunk = world.getChunk(centerX, centerZ);
+        if (chunk == null) return;
+        LightEngine.lightChunk(chunk);
+        meshes.put(Chunk.key(chunk.x, chunk.z), ChunkMeshBuilder.build(world, chunk, atlas));
+        chunk.dirty = false;
     }
 
     @Override

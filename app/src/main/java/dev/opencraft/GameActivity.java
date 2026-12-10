@@ -50,11 +50,24 @@ public final class GameActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        installCrashHandler();
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
 
-        Blocks.audit();
-        if (Recipes.all().isEmpty()) {
-            throw new IllegalStateException("recipe registry is empty");
+        reportPreviousCrash();
+        try {
+            Blocks.audit();
+        } catch (RuntimeException problem) {
+            // A data mistake must not make the game unlaunchable: report it and continue.
+            writeCrash("block table: " + problem);
+            toast("Block table problem: " + problem.getMessage());
+        }
+        try {
+            if (Recipes.all().isEmpty()) {
+                throw new IllegalStateException("recipe registry is empty");
+            }
+        } catch (RuntimeException problem) {
+            writeCrash("recipe table: " + problem);
+            toast("Recipe table problem: " + problem.getMessage());
         }
         storage = new LevelStorage(new File(getFilesDir(), "world"));
         world = new World(0L);
@@ -343,6 +356,46 @@ public final class GameActivity extends Activity {
         Toast.makeText(this, message, Toast.LENGTH_SHORT).show();
     }
 
+    // ------------------------------------------------------------------ crash reporting
+
+    /** Records the exception that kills the process so the next launch can show it. */
+    private void installCrashHandler() {
+        final Thread.UncaughtExceptionHandler previous = Thread.getDefaultUncaughtExceptionHandler();
+        Thread.setDefaultUncaughtExceptionHandler((thread, throwable) -> {
+            java.io.StringWriter buffer = new java.io.StringWriter();
+            throwable.printStackTrace(new java.io.PrintWriter(buffer));
+            writeCrash("uncaught on " + thread.getName() + ": " + buffer.toString());
+            if (previous != null) previous.uncaughtException(thread, throwable);
+        });
+    }
+
+    private void writeCrash(String text) {
+        try (java.io.FileWriter writer = new java.io.FileWriter(new File(getFilesDir(), "crash.txt"), true)) {
+            writer.write(text);
+            writer.write("\n");
+        } catch (Exception ignored) {
+            // Reporting must never itself crash the app.
+        }
+    }
+
+    private void reportPreviousCrash() {
+        File file = new File(getFilesDir(), "crash.txt");
+        if (!file.isFile()) return;
+        StringBuilder text = new StringBuilder();
+        try (java.io.BufferedReader reader = new java.io.BufferedReader(new java.io.FileReader(file))) {
+            String line;
+            int lines = 0;
+            while ((line = reader.readLine()) != null && lines < 5) {
+                text.append(line).append('\n');
+                lines++;
+            }
+        } catch (Exception ignored) {
+            text.append("crash log unreadable");
+        }
+        file.delete();
+        toast("Previous crash: " + text);
+    }
+
     // ------------------------------------------------------------------ lifecycle
 
     private static Player spawn(World world) {
@@ -350,7 +403,7 @@ public final class GameActivity extends Activity {
         int spawnX = 0;
         int spawnZ = 0;
         // Prefer dry land: walk outward until a column rises above sea level.
-        for (int radius = 0; radius < 128; radius++) {
+        for (int radius = 0; radius < 48; radius++) {
             boolean found = false;
             for (int dx = -radius; dx <= radius && !found; dx++) {
                 for (int dz = -radius; dz <= radius && !found; dz++) {
@@ -367,8 +420,8 @@ public final class GameActivity extends Activity {
 
         int chunkX = spawnX >> 4;
         int chunkZ = spawnZ >> 4;
-        for (int cx = -2; cx <= 2; cx++) {
-            for (int cz = -2; cz <= 2; cz++) {
+        for (int cx = -1; cx <= 1; cx++) {
+            for (int cz = -1; cz <= 1; cz++) {
                 world.chunk(chunkX + cx, chunkZ + cz);
             }
         }
