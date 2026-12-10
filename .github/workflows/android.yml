@@ -27,21 +27,20 @@ jobs:
         run: |
           set +e
           for attempt in 1 2 3; do
-            gradle :app:assembleDebug --stacktrace --console=plain > build.log 2>&1
+            gradle :app:assembleDebug --console=plain > build.log 2>&1
             status=$?
             if [ $status -eq 0 ]; then
               echo "build succeeded on attempt $attempt"
-              echo "=== build result ==="
-              tail -n 15 build.log
+              tail -n 10 build.log
               exit 0
             fi
+            cp build.log last-attempt.log
             echo "attempt $attempt failed; backing off before retry"
-            sleep $((attempt * 25))
+            sleep $((attempt * 15))
           done
-          echo "=== failures found in the build output ==="
-          grep -n -E "error:|What went wrong|Could not resolve|Could not GET|FAILED" build.log | tail -n 40
-          echo "=== last build log lines ==="
-          tail -n 40 build.log
+          echo "=== compile diagnostics from the last attempt ==="
+          grep -n -E "\.java:[0-9]+:|error:|What went wrong|Could not resolve|Execution failed" last-attempt.log | tail -n 60
+          echo "=== end of compile diagnostics ==="
           exit 1
 
       - name: Upload APK
