@@ -50,11 +50,41 @@ public final class Player {
 
     public final Inventory inventory = new Inventory();
 
+    /** Where this player respawns after dying. */
+    public double spawnX;
+    public double spawnY;
+    public double spawnZ;
+
     public Player(double x, double y, double z, float yaw) {
         this.x = x;
         this.y = y;
         this.z = z;
         this.yaw = yaw;
+        this.spawnX = x;
+        this.spawnY = y;
+        this.spawnZ = z;
+    }
+
+    public void setSpawn(double x, double y, double z) {
+        spawnX = x;
+        spawnY = y;
+        spawnZ = z;
+    }
+
+    /** Returns to the spawn point with full health and hunger. Items are lost, as without keepInventory. */
+    public void respawn(World world) {
+        health = MAX_HEALTH;
+        food = MAX_FOOD;
+        x = spawnX;
+        y = spawnY;
+        z = spawnZ;
+        vx = 0;
+        vy = 0;
+        vz = 0;
+        flying = false;
+        onGround = false;
+        inventory.clear();
+        moveToSurface(world);
     }
 
     public double eyeX() {

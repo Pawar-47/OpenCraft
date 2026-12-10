@@ -4,6 +4,8 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+import dev.opencraft.item.ItemStack;
+import dev.opencraft.item.Items;
 import dev.opencraft.world.Block;
 import dev.opencraft.world.World;
 
@@ -21,14 +23,27 @@ public final class MobManager {
     private static final int DESPAWN_DISTANCE = 80;
 
     private final List<Mob> mobs = new ArrayList<>();
+    private final List<ItemEntity> items = new ArrayList<>();
     private int spawnCooldown = SPAWN_INTERVAL_TICKS;
 
     public List<Mob> mobs() {
         return Collections.unmodifiableList(mobs);
     }
 
+    public List<ItemEntity> items() {
+        return Collections.unmodifiableList(items);
+    }
+
     public int count() {
         return mobs.size();
+    }
+
+    /** Drops a stack into the world at a position, with a small random pop. */
+    public ItemEntity spawnItem(ItemStack stack, double x, double y, double z) {
+        ItemEntity item = new ItemEntity(stack, x, y, z,
+                (Math.random() - 0.5) * 2.0, 2.5 + Math.random(), (Math.random() - 0.5) * 2.0);
+        items.add(item);
+        return item;
     }
 
     public void tick(World world, Player player) {
@@ -37,14 +52,31 @@ public final class MobManager {
             mob.tick(world, player);
             double dx = mob.x - player.x;
             double dz = mob.z - player.z;
-            if (mob.dead || dx * dx + dz * dz > DESPAWN_DISTANCE * DESPAWN_DISTANCE) {
+            if (mob.dead) {
+                dropFor(mob);
+                mobs.remove(i);
+                continue;
+            }
+            if (dx * dx + dz * dz > DESPAWN_DISTANCE * DESPAWN_DISTANCE) {
                 mobs.remove(i);
             }
+        }
+
+        for (int i = items.size() - 1; i >= 0; i--) {
+            ItemEntity item = items.get(i);
+            item.tick(world, player);
+            if (item.dead) items.remove(i);
         }
 
         if (--spawnCooldown > 0) return;
         spawnCooldown = SPAWN_INTERVAL_TICKS;
         attemptSpawn(world, player);
+    }
+
+    private void dropFor(Mob mob) {
+        Items.Item drop = Items.byKey(mob.type.dropItem);
+        if (drop == null) return;
+        spawnItem(new ItemStack(drop.id, mob.type.dropCount), mob.x, mob.y + 0.5, mob.z);
     }
 
     /** Places a mob on the highest solid block of a column. */
@@ -58,6 +90,7 @@ public final class MobManager {
 
     public void clear() {
         mobs.clear();
+        items.clear();
     }
 
     private void attemptSpawn(World world, Player player) {

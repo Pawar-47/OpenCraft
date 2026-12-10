@@ -28,6 +28,7 @@ public final class Mob {
     public boolean dead;
 
     private int wanderTicks;
+    private int attackCooldown;
     private double targetX;
     private double targetZ;
     private boolean chasing;
@@ -104,6 +105,17 @@ public final class Mob {
                     && !world.getBlock(aheadX, feetY + 1, aheadZ).solid) {
                 vy = 7.0;
             }
+        }
+
+        attackCooldown--;
+        if (chasing && distanceToPlayer < 1.9 && attackCooldown <= 0) {
+            attackCooldown = 20;
+            player.damage(2f);
+            double distance = Math.max(0.2, distanceToPlayer);
+            player.vx += (player.x - x) / distance * 4.0;
+            player.vz += (player.z - z) / distance * 4.0;
+            player.vy = Math.max(player.vy, 3.0);
+            player.onGround = false;
         }
     }
 

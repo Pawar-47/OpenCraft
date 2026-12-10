@@ -18,6 +18,7 @@ import java.io.File;
 
 import dev.opencraft.command.Commands;
 import dev.opencraft.crafting.Recipes;
+import dev.opencraft.entity.Mob;
 import dev.opencraft.entity.Player;
 import dev.opencraft.item.ItemStack;
 import dev.opencraft.item.Items;
@@ -99,6 +100,24 @@ public final class GameActivity extends Activity {
                 writeCrash("renderer: " + problem);
             }
         }, 2000);
+
+        // Death and respawn are checked on the UI thread so the player can be told.
+        final android.os.Handler ticker = new android.os.Handler(getMainLooper());
+        ticker.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    if (player.health <= 0f) {
+                        player.respawn(world);
+                        updateSlotLabel();
+                        toast("You died");
+                    }
+                } catch (RuntimeException ignored) {
+                    // A dead player must never take the app down with them.
+                }
+                ticker.postDelayed(this, 500);
+            }
+        }, 500);
     }
 
     // ------------------------------------------------------------------ layout
@@ -252,7 +271,7 @@ public final class GameActivity extends Activity {
                 case MotionEvent.ACTION_UP: {
                     long held = System.currentTimeMillis() - lookDownTime;
                     if (!lookMoved && lookPointer == event.getPointerId(0) && lookPointer != -1) {
-                        if (held < 250) breakBlock();
+                        if (held < 250) interact();
                         else placeBlock();
                     }
                     releaseInputs();
@@ -309,6 +328,51 @@ public final class GameActivity extends Activity {
         return world.raycast(player.eyeX(), player.eyeY(), player.eyeZ(), dx, dy, dz, 5.5);
     }
 
+    /** A tap hits a mob in front of the player, or breaks the targeted block. */
+    private void interact() {
+        if (!attackMob()) breakBlock();
+    }
+
+    private boolean attackMob() {
+        double yawRad = Math.toRadians(player.yaw);
+        double pitchRad = Math.toRadians(player.pitch);
+        double cosPitch = Math.cos(pitchRad);
+        double lookX = -Math.sin(yawRad) * cosPitch;
+        double lookY = Math.sin(pitchRad);
+        double lookZ = -Math.cos(yawRad) * cosPitch;
+
+        Mob target = null;
+        double bestDistance = 3.6;
+        for (Mob mob : world.mobs.mobs()) {
+            double dx = mob.x - player.eyeX();
+            double dy = (mob.y + mob.type.height / 2.0) - player.eyeY();
+            double dz = mob.z - player.eyeZ();
+            double distance = Math.sqrt(dx * dx + dy * dy + dz * dz);
+            if (distance > bestDistance) continue;
+            double facing = (dx * lookX + dy * lookY + dz * lookZ) / Math.max(0.2, distance);
+            if (facing < 0.4) continue;
+            target = mob;
+            bestDistance = distance;
+        }
+        if (target == null) return false;
+
+        float damage = 1f;
+        ItemStack held = player.inventory.selectedStack();
+        if (held != null && held.item() != null) {
+            damage = Math.max(1f, held.item().attack);
+            if (held.item().durability > 0) {
+                held.damage++;
+                if (held.damage >= held.item().durability) player.inventory.set(player.inventory.selected, null);
+            }
+        }
+        target.damage(damage);
+        target.vx += lookX * 5.0;
+        target.vz += lookZ * 5.0;
+        target.vy += 3.5;
+        updateSlotLabel();
+        return true;
+    }
+
     private void breakBlock() {
         World.Hit hit = pick();
         if (hit == null) return;
@@ -320,8 +384,9 @@ public final class GameActivity extends Activity {
         world.setBlockId(hit.x, hit.y, hit.z, Blocks.AIR.id);
         Items.Item drop = Items.byKey(block.key);
         if (drop != null) {
-            ItemStack stack = new ItemStack(drop.id, 1);
-            if (!player.inventory.add(stack)) toast("Inventory full");
+            // The drop pops out of the block and is picked up by walking over it.
+            world.mobs.spawnItem(new ItemStack(drop.id, 1),
+                    hit.x + 0.5, hit.y + 0.3, hit.z + 0.5);
         }
         updateSlotLabel();
     }
@@ -440,9 +505,10 @@ public final class GameActivity extends Activity {
                 break;
             }
         }
-        return new Player(spawnX + 0.5, y + 0.05, spawnZ + 0.5, 0f);
+        Player created = new Player(spawnX + 0.5, y + 0.05, spawnZ + 0.5, 0f);
+        created.setSpawn(created.x, created.y, created.z);
+        return created;
     }
-
     private static void giveStartKit(Player player) {
         set(player, 0, "iron_pickaxe", 1);
         set(player, 1, "iron_axe", 1);

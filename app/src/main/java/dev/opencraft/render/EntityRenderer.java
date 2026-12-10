@@ -7,7 +7,10 @@ import java.nio.ByteOrder;
 import java.nio.FloatBuffer;
 import java.util.Arrays;
 
+import dev.opencraft.entity.ItemEntity;
 import dev.opencraft.entity.Mob;
+import dev.opencraft.item.Items;
+import dev.opencraft.world.Blocks;
 import dev.opencraft.world.World;
 
 /**
@@ -57,6 +60,22 @@ public final class EntityRenderer {
             box(mob.x - headHalf, bodyTop, mob.z - headHalf,
                     mob.x + headHalf, headTop, mob.z + headHalf,
                     u0, v0, u1, v1, sky, block, mob.type.headColor);
+        }
+
+        for (ItemEntity item : world.mobs.items()) {
+            int color = 0xE8E8E8;
+            Items.Item prototype = item.stack.item();
+            if (prototype != null && prototype.blockId != 0) {
+                color = Blocks.get(prototype.blockId).color;
+            }
+            int sky = world.skyLightAt((int) Math.floor(item.x),
+                    (int) Math.floor(item.y + 0.1), (int) Math.floor(item.z));
+            int block = world.blockLightAt((int) Math.floor(item.x),
+                    (int) Math.floor(item.y + 0.1), (int) Math.floor(item.z));
+            double bob = Math.sin((item.age + item.x * 3.0 + item.z * 5.0) * 0.15) * 0.06;
+            box(item.x - 0.14, item.y + 0.02 + bob, item.z - 0.14,
+                    item.x + 0.14, item.y + 0.28 + bob, item.z + 0.14,
+                    u0, v0, u1, v1, sky, block, color);
         }
 
         if (size == 0) return;

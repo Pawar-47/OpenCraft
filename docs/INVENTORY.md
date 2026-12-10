@@ -92,7 +92,8 @@ State: `PARTIAL` · code: `entity/MobType.java`, `entity/Mob.java`, `entity/MobM
 | Spawn cycle: passive on lit grass by day, hostile on dark ground at night, ring around the player, mob cap, despawn by distance | `PARTIAL` | Per-biome spawn weights and light-based rules are simplified |
 | Movement: gravity, block collision, wander, hostile chase within 16 blocks, step up | `DONE` | |
 | Mob models and animations | `PARTIAL` | Tinted boxes (body and head); part models, legs, head tracking and walk cycles are phase 5 |
-| Combat: attack, damage, knockback, death, drops, experience | `PLANNED` | Phase 5. Health and a damage method exist, but nothing deals damage yet |
+| Combat: player attack with the held item's damage and durability, mob attack with knockback, death, respawn with lost items | `PARTIAL` | Damage, knockback, death and respawn work; critical hits, invulnerability frames, shields, armour damage reduction and experience are missing |
+| Drops: block break pops an item entity, mobs drop loot, items are picked up by walking over them | `PARTIAL` | Item entities exist with gravity, a lifetime and pickup; item merging, pickup delay and inventory-full handling are missing |
 | Breeding, taming, villager professions, bosses, projectiles, boats, minecarts | `PLANNED` | Phase 5 |
 | The remaining mob catalogue (about 80 kinds) | `PLANNED` | Phase 5 |
 

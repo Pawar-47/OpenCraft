@@ -45,18 +45,23 @@ What runs today:
 - **Mobs**: nine mob kinds (pig, cow, sheep, chicken, rabbit, zombie, skeleton, spider,
   creeper) with a spawn cycle (passive animals on lit grass by day, hostiles on dark ground at
   night), a wander behaviour, hostile chase within 16 blocks, gravity and block collision, a mob
-  cap and despawning by distance. Mobs draw as tinted boxes: part models, animations, combat,
-  drops and sounds are not implemented.
+  cap and despawning by distance. Mobs draw as tinted boxes: part models, animations and sounds
+  are not implemented.
+- **Survival loop**: breaking a block pops an item entity that is picked up by walking over it,
+  a dead mob drops its loot, a tap hits the mob in front of you (using the held item's attack
+  damage and durability), hostile mobs hit back with knockback, and death respawns you at the
+  spawn point with your items lost.
 - **Persistence**: gzip level header plus one gzip file per chunk, versioned format.
 - **Commands**: `/help /seed /stats /selftest /time /weather /gamerule /tp /setblock /fill
   /give /clear /gamemode /fly /biome /locate /difficulty /kill /version`.
 - **Android UI**: touch movement stick, look drag, tap to break, hold or second finger to place,
   jump/sneak/flight buttons, hotbar slot switcher, command prompt.
 
-What is not implemented yet: mobs and their AI, structures and villages, the Nether and the End
-generation, the light engine, redstone signal simulation, enchanting, brewing, trading,
-advancements, multiplayer, the full HUD and any audio. `docs/INVENTORY.md` tracks all of it
-category by category and `docs/ROADMAP.md` says which phase each item lands in.
+What is not implemented yet: structures and villages, the Nether and the End generation,
+redstone signal simulation, enchanting, brewing, trading, advancements, multiplayer, audio, mob
+part models and animations, per-biome spawn weights, stairs/slabs/walls/door/fence block shapes,
+and the rest of the reference's block, item and mob catalogue. `docs/INVENTORY.md` tracks all of
+it category by category and `docs/ROADMAP.md` says which phase each item lands in.
 
 Nothing in this repository claims parity it does not have: incomplete systems are listed as
 incomplete. `docs/RESEARCH.md` records what the reference actually contains and how the gap is
