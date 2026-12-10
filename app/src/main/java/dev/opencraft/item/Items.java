@@ -158,6 +158,7 @@ public final class Items {
     public static final Item BEEF = food("beef", 3);
     public static final Item COOKED_CHICKEN = food("cooked_chicken", 6);
     public static final Item CHICKEN = food("chicken", 2);
+    public static final Item ROTTEN_FLESH = food("rotten_flesh", 4);
     public static final Item COOKED_MUTTON = food("cooked_mutton", 6);
     public static final Item MUTTON = food("mutton", 2);
     public static final Item COOKED_RABBIT = food("cooked_rabbit", 5);

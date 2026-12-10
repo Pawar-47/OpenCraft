@@ -120,26 +120,34 @@ public final class EngineChecks {
 
     private static void checkWaterExists() {
         TerrainGenerator generator = new TerrainGenerator(4242L);
-        int columns = 0;
-        int water = 0;
-        for (int cx = -4; cx <= 4 && water < 16; cx++) {
-            for (int cz = -4; cz <= 4 && water < 16; cz++) {
-                Chunk chunk = new Chunk(cx, cz);
-                generator.generate(chunk);
-                for (int lx = 0; lx < Chunk.SIZE; lx++) {
-                    for (int lz = 0; lz < Chunk.SIZE; lz++) {
-                        columns++;
-                        for (int y = TerrainGenerator.SEA_LEVEL; y > TerrainGenerator.SEA_LEVEL - 4; y--) {
-                            if (chunk.getBlockId(lx, y, lz) == Blocks.WATER.id) {
-                                water++;
-                                break;
-                            }
-                        }
+        int foundX = 0;
+        int foundZ = 0;
+        boolean found = false;
+        // Ask the height field where the sea floor is instead of generating square kilometres
+        // hoping one of them is coastal.
+        for (int start = 8; start <= 256 && !found; start += 8) {
+            for (int dx = -start; dx <= start && !found; dx += 8) {
+                for (int dz = -start; dz <= start && !found; dz += 8) {
+                    if (generator.surfaceHeight(dx, dz) < TerrainGenerator.SEA_LEVEL) {
+                        foundX = dx;
+                        foundZ = dz;
+                        found = true;
                     }
                 }
             }
         }
-        check("water fills the sea floor of a coastal area", water > 0);
+        check("the height field has sea floor somewhere near the origin", found);
+        if (!found) return;
+
+        Chunk chunk = new Chunk(foundX >> 4, foundZ >> 4);
+        generator.generate(chunk);
+        int lx = foundX & 15;
+        int lz = foundZ & 15;
+        boolean water = false;
+        for (int y = TerrainGenerator.SEA_LEVEL; y > TerrainGenerator.SEA_LEVEL - 8; y--) {
+            if (chunk.getBlockId(lx, y, lz) == Blocks.WATER.id) water = true;
+        }
+        check("a column below sea level is filled with water", water);
     }
 
     private static void checkLight() {
