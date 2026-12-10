@@ -272,7 +272,7 @@ public final class WorldRenderer implements GLSurfaceView.Renderer {
         GLES20.glDepthMask(true);
         GLES20.glDisable(GLES20.GL_BLEND);
 
-        hud.draw(player, aspect);
+        hud.draw(player, world, aspect);
     }
 
     private static float clamp01(float value) {

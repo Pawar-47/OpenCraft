@@ -11,6 +11,7 @@ import dev.opencraft.entity.Player;
 import dev.opencraft.item.ItemStack;
 import dev.opencraft.world.Block;
 import dev.opencraft.world.Blocks;
+import dev.opencraft.world.World;
 
 /**
  * The heads-up display: crosshair, hotbar with the selected slot and the item's block colour,
@@ -44,6 +45,22 @@ public final class HudRenderer {
     private float[] data = new float[512 * FLOATS_PER_VERTEX];
     private int size;
     private FloatBuffer buffer;
+    private float aspect = 1.75f;
+
+    /**
+     * A 3x5 bitmap font, one five character string per glyph. Each character is a row and
+     * '0'..'7' is a three bit pattern, so no font asset is needed.
+     */
+    private static final String ALPHABET = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ .,:-/?!_";
+
+    private static final String[] GLYPHS = {
+            "75557", "26227", "71747", "71717", "55711", "74717", "74757", "71111", "75757",
+            "75717",
+            "75755", "65656", "74447", "65556", "74747", "74744", "74557", "55755", "72227",
+            "11157", "55655", "44447", "57755", "65555", "75557", "75744", "75573", "75765",
+            "74717", "72222", "55557", "55552", "55775", "55255", "55222", "71247",
+            "00000", "00002", "00024", "02020", "00700", "11244", "71302", "22202", "00007"
+    };
 
     public void onSurfaceCreated() {
         int vertex = compile(GLES20.GL_VERTEX_SHADER, VERTEX_SOURCE);
@@ -66,7 +83,8 @@ public final class HudRenderer {
                 .order(ByteOrder.nativeOrder()).asFloatBuffer();
     }
 
-    public void draw(Player player, float aspect) {
+    public void draw(Player player, World world, float aspect) {
+        this.aspect = aspect;
         size = 0;
 
         // crosshair: two thin bars at the centre
@@ -119,6 +137,23 @@ public final class HudRenderer {
             rect(0f, -0.10f, 0.05f, 0.004f, 0.4f, 0.8f, 1f, 0.9f);
         }
 
+        // debug text: position, biome, time and the selected item
+        text("X " + Math.round(player.x) + " Y " + Math.round(player.y)
+                        + " Z " + Math.round(player.z),
+                -0.97f, 0.94f, 0.011f, 1f, 1f, 1f, 0.9f);
+        text(world.generator().biomeAt((int) Math.floor(player.x), (int) Math.floor(player.z))
+                        .key.replace('_', ' '),
+                -0.97f, 0.86f, 0.011f, 0.85f, 0.95f, 0.85f, 0.9f);
+        text("TIME " + (world.gameTime % World.DAY_LENGTH),
+                -0.97f, 0.78f, 0.011f, 0.85f, 0.9f, 1f, 0.9f);
+        text("MOBS " + world.mobs.count() + " ITEMS " + world.mobs.items().size(),
+                -0.97f, 0.70f, 0.011f, 0.9f, 0.9f, 0.9f, 0.8f);
+
+        ItemStack selected = player.inventory.selectedStack();
+        if (selected != null) {
+            text(selected.name(), -0.16f, -0.72f, 0.013f, 1f, 1f, 1f, 0.95f);
+        }
+
         int vertexCount = size / FLOATS_PER_VERTEX;
         if (vertexCount == 0) return;
         buffer.clear();
@@ -149,6 +184,32 @@ public final class HudRenderer {
     private static int blockIdOf(ItemStack stack) {
         if (stack.item() == null) return 0;
         return stack.item().blockId;
+    }
+
+    /** Draws text with the 3x5 font, one quad per lit glyph pixel. */
+    private void text(String value, float x, float topY, float pixelHeight,
+                      float r, float g, float b, float a) {
+        float pixelWidth = pixelHeight / aspect;
+        float cursor = x;
+        String upper = value.toUpperCase(java.util.Locale.US);
+        for (int i = 0; i < upper.length(); i++) {
+            String rows = glyph(upper.charAt(i));
+            for (int row = 0; row < 5; row++) {
+                int bits = rows.charAt(row) - '0';
+                for (int column = 0; column < 3; column++) {
+                    if ((bits & (4 >> column)) == 0) continue;
+                    rect(cursor + pixelWidth * (column + 0.5f),
+                            topY - pixelHeight * (row + 0.5f),
+                            pixelWidth * 0.5f, pixelHeight * 0.5f, r, g, b, a);
+                }
+            }
+            cursor += pixelWidth * 4f;
+        }
+    }
+
+    private static String glyph(char c) {
+        int index = ALPHABET.indexOf(c);
+        return index < 0 ? "00000" : GLYPHS[index];
     }
 
     /** Adds one axis-aligned rectangle centred on (cx, cy) in NDC. */
