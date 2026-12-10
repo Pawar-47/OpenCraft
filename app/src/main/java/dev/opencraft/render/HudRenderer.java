@@ -84,7 +84,8 @@ public final class HudRenderer {
                 .order(ByteOrder.nativeOrder()).asFloatBuffer();
     }
 
-    public void draw(Player player, World world, float aspect, int chunks) {
+    public void draw(Player player, World world, float aspect, int chunks, int vertices,
+                     boolean insideBlock) {
         this.aspect = aspect;
         size = 0;
 
@@ -150,6 +151,8 @@ public final class HudRenderer {
         text("MOBS " + world.mobs.count() + " ITEMS " + world.mobs.items().size()
                         + " CHUNKS " + chunks,
                 -0.97f, 0.70f, 0.011f, 0.9f, 0.9f, 0.9f, 0.8f);
+        text("VERTS " + vertices + " EYE " + (insideBlock ? "IN BLOCK" : "FREE"),
+                -0.97f, 0.62f, 0.011f, 0.9f, 0.95f, 0.9f, 0.8f);
 
         ItemStack selected = player.inventory.selectedStack();
         if (selected != null) {

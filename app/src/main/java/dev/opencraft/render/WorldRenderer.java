@@ -35,8 +35,8 @@ public final class WorldRenderer implements GLSurfaceView.Renderer {
     private static final int LIGHT_BUDGET = 2;
     private static final double TICK_SECONDS = 0.05;
 
-    private static final float FOG_START = 30f;
-    private static final float FOG_END = 46f;
+    private static final float FOG_START = 34f;
+    private static final float FOG_END = 47f;
 
     private World world;
     private volatile World pendingWorld;
@@ -55,10 +55,14 @@ public final class WorldRenderer implements GLSurfaceView.Renderer {
     private EntityRenderer entities;
 
     private float aspect = 1.75f;
+    private int surfaceWidth = 1;
+    private int surfaceHeight = 1;
     private long lastFrameNanos;
     private double accumulator;
     private int frames;
     private int meshCount;
+    private int drawnVertices;
+    private boolean eyeInsideBlock;
 
     public WorldRenderer(World world, Player player) {
         this.world = world;
@@ -118,8 +122,10 @@ public final class WorldRenderer implements GLSurfaceView.Renderer {
 
     @Override
     public void onSurfaceChanged(GL10 gl, int width, int height) {
-        GLES20.glViewport(0, 0, width, Math.max(1, height));
-        aspect = (float) width / (float) Math.max(1, height);
+        surfaceWidth = Math.max(1, width);
+        surfaceHeight = Math.max(1, height);
+        GLES20.glViewport(0, 0, surfaceWidth, surfaceHeight);
+        aspect = (float) surfaceWidth / (float) surfaceHeight;
         Matrix.perspectiveM(projection, 0, 70f, aspect, 0.1f, 400f);
         sky.setAspect(aspect);
     }
@@ -246,25 +252,45 @@ public final class WorldRenderer implements GLSurfaceView.Renderer {
         int eyeBlockZ = (int) Math.floor(eyeZ);
         Block eyeBlock = Blocks.get(world.getBlockId(eyeBlockX, eyeBlockY, eyeBlockZ));
         boolean underwater = eyeBlock == Blocks.WATER;
+        eyeInsideBlock = eyeBlock.solid;
+        if (eyeInsideBlock) {
+            // Rendering from inside solid rock shows nothing: every surrounding face is
+            // culled. Lift the body to the surface of its column before drawing.
+            player.moveToSurface(world);
+        }
+
+        // Rebuild the projection every frame from a clamped aspect. A surface reported with a
+        // zero width or height would otherwise give a projection of infinities, which draws
+        // nothing at all while the sky and HUD (which use no matrix) still work.
+        float width = (float) Math.max(1, surfaceWidth);
+        float height = (float) Math.max(1, surfaceHeight);
+        aspect = width / height;
+        if (!(aspect > 0.05f) || aspect > 20f || Float.isNaN(aspect) || Float.isInfinite(aspect)) {
+            aspect = 1.0f;
+        }
+        Matrix.perspectiveM(projection, 0, 70f, aspect, 0.1f, 400f);
+
+        float yaw = Float.isNaN(player.yaw) ? 0f : player.yaw;
+        float pitch = Float.isNaN(player.pitch) ? 0f : player.pitch;
 
         Biome biome = world.generator().biomeAt((int) Math.floor(player.x), (int) Math.floor(player.z));
         double timeOfDay = world.timeOfDay();
         float sunHeight = (float) Math.sin(timeOfDay * Math.PI * 2.0);
-        float daylight = 0.2f + 0.8f * clamp01((sunHeight + 0.18f) / 0.34f);
+        float daylight = 0.35f + 0.65f * clamp01((sunHeight + 0.18f) / 0.34f);
         if (underwater) daylight *= 0.72f;
 
         // The Nether has no sky: reuse the submerged sky path with a lava haze so no sun,
         // moon or stars are drawn there.
         boolean nether = world.dimension == World.Dimension.NETHER;
         if (nether) {
-            sky.draw(timeOfDay, player.yaw, player.pitch, true, 0x7A1E0C);
+            sky.draw(timeOfDay, yaw, pitch, true, 0x7A1E0C);
         } else {
-            sky.draw(timeOfDay, player.yaw, player.pitch, underwater, biome.waterTint);
+            sky.draw(timeOfDay, yaw, pitch, underwater, biome.waterTint);
         }
 
         Matrix.setIdentityM(view, 0);
-        Matrix.rotateM(view, 0, player.yaw, 0f, 1f, 0f);
-        Matrix.rotateM(view, 0, player.pitch, 1f, 0f, 0f);
+        Matrix.rotateM(view, 0, yaw, 0f, 1f, 0f);
+        Matrix.rotateM(view, 0, pitch, 1f, 0f, 0f);
         Matrix.translateM(view, 0, (float) -eyeX, (float) -eyeY, (float) -eyeZ);
         Matrix.multiplyMM(mvp, 0, projection, 0, view, 0);
 
@@ -295,7 +321,8 @@ public final class WorldRenderer implements GLSurfaceView.Renderer {
         program.setMvp(mvp);
         program.setCamera((float) eyeX, (float) eyeY, (float) eyeZ);
         program.setDayLight(daylight);
-        program.setFog(fogRed, fogGreen, fogBlue, fogStart, fogEnd);
+        program.setFog(fogRed, fogGreen, fogBlue,
+                world.fog ? fogStart : 900f, world.fog ? fogEnd : 1000f);
         GLES20.glActiveTexture(GLES20.GL_TEXTURE0);
         GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, atlas.textureId());
         GLES20.glUniform1i(program.uTex, 0);
@@ -303,9 +330,12 @@ public final class WorldRenderer implements GLSurfaceView.Renderer {
         GLES20.glDisable(GLES20.GL_BLEND);
         GLES20.glDepthMask(true);
         program.setAlpha(1f, 0.5f);
+        int vertices = 0;
         for (ChunkMeshBuilder.ChunkMeshes chunkMeshes : meshes.values()) {
             chunkMeshes.opaque.draw(program);
+            vertices += chunkMeshes.opaque.vertexCount;
         }
+        drawnVertices = vertices;
 
         entities.draw(world, program, atlas);
 
@@ -319,7 +349,7 @@ public final class WorldRenderer implements GLSurfaceView.Renderer {
         GLES20.glDepthMask(true);
         GLES20.glDisable(GLES20.GL_BLEND);
 
-        hud.draw(player, world, aspect, meshCount);
+        hud.draw(player, world, aspect, meshCount, drawnVertices, eyeInsideBlock);
     }
 
     private static float clamp01(float value) {
@@ -338,5 +368,15 @@ public final class WorldRenderer implements GLSurfaceView.Renderer {
     /** Number of chunk meshes currently drawn, for the HUD. */
     public int meshCount() {
         return meshCount;
+    }
+
+    /** Number of opaque vertices submitted this frame, for the HUD. */
+    public int drawnVertices() {
+        return drawnVertices;
+    }
+
+    /** True when the camera is inside a solid block, for the HUD. */
+    public boolean eyeInsideBlock() {
+        return eyeInsideBlock;
     }
 }

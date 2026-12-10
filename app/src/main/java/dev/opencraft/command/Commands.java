@@ -20,7 +20,7 @@ public final class Commands {
     private static final String[] NAMES = {
             "help", "seed", "stats", "selftest", "time", "weather", "gamerule", "tp", "setblock",
             "fill", "give", "clear", "gamemode", "fly", "biome", "locate", "difficulty", "kill",
-            "version"
+            "fog", "version"
     };
 
     private Commands() {
@@ -72,6 +72,9 @@ public final class Commands {
                 case "fly":
                     player.toggleFlying();
                     return "Flying " + (player.flying ? "enabled" : "disabled");
+                case "fog":
+                    world.fog = !world.fog;
+                    return "Fog " + (world.fog ? "enabled" : "disabled");
                 case "biome":
                     return biome(world, player);
                 case "locate":

@@ -37,6 +37,9 @@ public final class World {
     public int weather;
     public int weatherTicks;
 
+    /** Distance fog. Turned off by {@code /fog} to see the whole view distance clearly. */
+    public boolean fog = true;
+
     /** Game rule table. Values are stored as strings like the reference version's commands. */
     public final Map<String, String> gamerules = new HashMap<>();
 
