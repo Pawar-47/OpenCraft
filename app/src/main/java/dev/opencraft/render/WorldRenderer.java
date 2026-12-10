@@ -64,20 +64,27 @@ public final class WorldRenderer implements GLSurfaceView.Renderer {
         this.player = player;
     }
 
+    /** Set when surface creation failed, so the activity can show it instead of a crash. */
+    public static volatile String startupError;
+
     @Override
     public void onSurfaceCreated(GL10 gl, EGLConfig config) {
-        GLES20.glClearColor(0.05f, 0.07f, 0.12f, 1f);
-        GLES20.glDisable(GLES20.GL_CULL_FACE);
-        GLES20.glEnable(GLES20.GL_DEPTH_TEST);
-        program = new ShaderProgram();
-        atlas = new TextureAtlas();
-        sky = new SkyRenderer();
-        sky.onSurfaceCreated();
-        hud = new HudRenderer();
-        hud.onSurfaceCreated();
-        entities = new EntityRenderer();
-        entities.onSurfaceCreated();
-        primeNearbyChunks();
+        try {
+            GLES20.glClearColor(0.05f, 0.07f, 0.12f, 1f);
+            GLES20.glDisable(GLES20.GL_CULL_FACE);
+            GLES20.glEnable(GLES20.GL_DEPTH_TEST);
+            program = new ShaderProgram();
+            atlas = new TextureAtlas();
+            sky = new SkyRenderer();
+            sky.onSurfaceCreated();
+            hud = new HudRenderer();
+            hud.onSurfaceCreated();
+            entities = new EntityRenderer();
+            entities.onSurfaceCreated();
+            primeNearbyChunks();
+        } catch (RuntimeException problem) {
+            startupError = problem.getClass().getSimpleName() + ": " + problem.getMessage();
+        }
         lastFrameNanos = System.nanoTime();
     }
 
@@ -102,6 +109,10 @@ public final class WorldRenderer implements GLSurfaceView.Renderer {
 
     @Override
     public void onDrawFrame(GL10 gl) {
+        if (program == null) {
+            GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT | GLES20.GL_DEPTH_BUFFER_BIT);
+            return;
+        }
         long now = System.nanoTime();
         double elapsed = (now - lastFrameNanos) / 1_000_000_000.0;
         lastFrameNanos = now;

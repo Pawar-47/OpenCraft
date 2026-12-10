@@ -92,6 +92,13 @@ public final class GameActivity extends Activity {
         setContentView(buildLayout());
         updateSlotLabel();
         toast("Drag left to move, drag right to look, tap to break, hold or second finger to place");
+        new android.os.Handler(getMainLooper()).postDelayed(() -> {
+            String problem = WorldRenderer.startupError;
+            if (problem != null) {
+                toast("Renderer problem: " + problem);
+                writeCrash("renderer: " + problem);
+            }
+        }, 2000);
     }
 
     // ------------------------------------------------------------------ layout
