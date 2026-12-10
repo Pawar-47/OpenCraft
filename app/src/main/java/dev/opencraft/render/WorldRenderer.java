@@ -243,6 +243,17 @@ public final class WorldRenderer implements GLSurfaceView.Renderer {
         double eyeY = player.eyeY();
         double eyeZ = player.eyeZ();
 
+        // Interpolate between the previous and the current simulation state for rendering only.
+        // Without this the camera holds one 20 Hz position for several 60 Hz frames and then
+        // jumps, which reads as stepping even when the frame rate is stable.
+        float alpha = (float) Math.max(0.0, Math.min(1.0, accumulator / TICK_SECONDS));
+        double eyeOffset = player.eyeOffset();
+        double eyeX = player.prevX + (player.x - player.prevX) * alpha;
+        double eyeY = player.prevY + (player.y - player.prevY) * alpha + eyeOffset;
+        double eyeZ = player.prevZ + (player.z - player.prevZ) * alpha;
+        float yaw = lerpAngle(player.prevYaw, player.yaw, alpha);
+        float pitch = player.prevPitch + (player.pitch - player.prevPitch) * alpha;
+
         int eyeBlockX = (int) Math.floor(eyeX);
         int eyeBlockY = (int) Math.floor(eyeY);
         int eyeBlockZ = (int) Math.floor(eyeZ);
@@ -250,7 +261,7 @@ public final class WorldRenderer implements GLSurfaceView.Renderer {
         boolean underwater = eyeBlock == Blocks.WATER;
         eyeInsideBlock = eyeBlock.solid;
 
-        Biome biome = world.generator().biomeAt((int) Math.floor(player.x), (int) Math.floor(player.z));
+        Biome biome = world.generator().biomeAt((int) Math.floor(eyeX), (int) Math.floor(eyeZ));
         double timeOfDay = world.timeOfDay();
         float sunHeight = (float) Math.sin(timeOfDay * Math.PI * 2.0);
         float daylight = 0.2f + 0.8f * clamp01((sunHeight + 0.18f) / 0.34f);
@@ -260,14 +271,14 @@ public final class WorldRenderer implements GLSurfaceView.Renderer {
         // moon or stars are drawn there.
         boolean nether = world.dimension == World.Dimension.NETHER;
         if (nether) {
-            sky.draw(timeOfDay, player.yaw, player.pitch, true, 0x7A1E0C);
+            sky.draw(timeOfDay, yaw, pitch, true, 0x7A1E0C);
         } else {
-            sky.draw(timeOfDay, player.yaw, player.pitch, underwater, biome.waterTint);
+            sky.draw(timeOfDay, yaw, pitch, underwater, biome.waterTint);
         }
 
         Matrix.setIdentityM(view, 0);
-        Matrix.rotateM(view, 0, player.yaw, 0f, 1f, 0f);
-        Matrix.rotateM(view, 0, player.pitch, 1f, 0f, 0f);
+        Matrix.rotateM(view, 0, yaw, 0f, 1f, 0f);
+        Matrix.rotateM(view, 0, pitch, 1f, 0f, 0f);
         Matrix.translateM(view, 0, (float) -eyeX, (float) -eyeY, (float) -eyeZ);
         Matrix.multiplyMM(mvp, 0, projection, 0, view, 0);
 
@@ -318,8 +329,8 @@ public final class WorldRenderer implements GLSurfaceView.Renderer {
             // A magenta cube 2.5 blocks in front of the camera. It shares the world program,
             // the atlas and the matrix with the terrain, so it separates "the world pass is
             // broken" from "the chunk geometry is missing".
-            double lookYaw = Math.toRadians(player.yaw);
-            double lookPitch = Math.toRadians(player.pitch);
+            double lookYaw = Math.toRadians(yaw);
+            double lookPitch = Math.toRadians(pitch);
             double cosPitch = Math.cos(lookPitch);
             double probeX = eyeX - Math.sin(lookYaw) * cosPitch * 2.5;
             double probeY = eyeY + Math.sin(lookPitch) * 2.5 - 0.5;
@@ -344,6 +355,12 @@ public final class WorldRenderer implements GLSurfaceView.Renderer {
 
     private static float clamp01(float value) {
         return value < 0f ? 0f : value > 1f ? 1f : value;
+    }
+
+    /** Interpolates an angle along the shortest arc, so 350 to 10 degrees passes through 0. */
+    private static float lerpAngle(float from, float to, float alpha) {
+        float difference = ((to - from) % 360f + 540f) % 360f - 180f;
+        return from + difference * alpha;
     }
 
     /** Diagnostics for the debug overlay: drawn chunks, simulated frames, tick clock. */

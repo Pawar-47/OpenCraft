@@ -32,6 +32,13 @@ public final class Player {
     /** Degrees, positive up, clamped to [-89, 89]. */
     public float pitch;
 
+    /** State at the start of the current tick, for render interpolation only. */
+    public double prevX;
+    public double prevY;
+    public double prevZ;
+    public float prevYaw;
+    public float prevPitch;
+
     public boolean onGround;
     public boolean inWater;
     public boolean flying;
@@ -65,6 +72,21 @@ public final class Player {
         this.spawnX = x;
         this.spawnY = y;
         this.spawnZ = z;
+        syncPrevious();
+    }
+
+    /** Copies the current state to the previous state, so a jump in position is not interpolated. */
+    public void syncPrevious() {
+        prevX = x;
+        prevY = y;
+        prevZ = z;
+        prevYaw = yaw;
+        prevPitch = pitch;
+    }
+
+    /** Eye offset above the feet, which shrinks slightly while sneaking. */
+    public double eyeOffset() {
+        return sneaking ? EYE_HEIGHT - 0.08 : EYE_HEIGHT;
     }
 
     public void setSpawn(double x, double y, double z) {
@@ -94,7 +116,7 @@ public final class Player {
     }
 
     public double eyeY() {
-        return y + (sneaking ? EYE_HEIGHT - 0.08 : EYE_HEIGHT);
+        return y + eyeOffset();
     }
 
     public double eyeZ() {
@@ -121,6 +143,7 @@ public final class Player {
     /** Advance one tick of 1/20 second. */
     public void tick(World world) {
         final double dt = 0.05;
+        syncPrevious();
 
         // Never simulate against a column that is not loaded: the renderer streams chunks and
         // the player would otherwise fall through the world or generate chunks mid-tick.
@@ -271,15 +294,19 @@ public final class Player {
     }
 
     /** Places the player on the highest solid block in a column. */
-    public void moveToSurface(World world) {        int ix = (int) Math.floor(x);
+    public void moveToSurface(World world) {
+        int ix = (int) Math.floor(x);
         int iz = (int) Math.floor(z);
         for (int y = 300; y > -64; y--) {
             if (Blocks.get(world.blockIdAt(ix, y, iz)).solid) {
                 this.y = y + 1.05;
                 vy = 0;
                 onGround = true;
+                // A teleport or respawn must not be interpolated across the whole distance.
+                syncPrevious();
                 return;
             }
         }
+        syncPrevious();
     }
 }

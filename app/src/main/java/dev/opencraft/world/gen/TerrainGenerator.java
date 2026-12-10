@@ -56,14 +56,26 @@ public final class TerrainGenerator implements ChunkGenerator {
     }
 
     /** True when this column is part of a river valley. */
+    /**
+     * The river noise for a column. Sampled once per column and reused by the height blend and
+     * the biome selection instead of being recomputed for each of them.
+     */
+    public double riverValue(int x, int z) {
+        return Math.abs(rivers.fbm2(x * 0.0032, z * 0.0032, 2, 2.0, 0.5));
+    }
+
     public boolean isRiver(int x, int z) {
-        double r = Math.abs(rivers.fbm2(x * 0.0032, z * 0.0032, 2, 2.0, 0.5));
-        return r < 0.035;
+        return riverValue(x, z) < 0.035;
     }
 
     // ------------------------------------------------------------------ height
 
-    public int heightAt(int x, int z) {        double continent = continents.fbm2(x * 0.0011, z * 0.0011, 4, 2.0, 0.5);
+    public int heightAt(int x, int z) {
+        return heightAt(x, z, riverValue(x, z));
+    }
+
+    private int heightAt(int x, int z, double river) {
+        double continent = continents.fbm2(x * 0.0011, z * 0.0011, 4, 2.0, 0.5);
         double ero = erosion.fbm2(x * 0.0023, z * 0.0023, 3, 2.0, 0.5);
         double fine = detail.fbm2(x * 0.02, z * 0.02, 3, 2.0, 0.5);
 
@@ -71,8 +83,8 @@ public final class TerrainGenerator implements ChunkGenerator {
         double ridge = Math.max(0, 1 - Math.abs(ero)) * Math.max(0, continent) * 46.0;
         double height = base + ridge + fine * 7.0;
 
-        if (isRiver(x, z) && continent > -0.35) {
-            double blend = 1 - Math.abs(rivers.fbm2(x * 0.0032, z * 0.0032, 2, 2.0, 0.5)) / 0.035;
+        if (river < 0.035 && continent > -0.35) {
+            double blend = 1 - river / 0.035;
             double target = SEA_LEVEL - 5;
             height = height * (1 - blend * 0.9) + target * blend * 0.9;
         }
@@ -84,7 +96,8 @@ public final class TerrainGenerator implements ChunkGenerator {
     }
 
     public Biome biomeAt(int x, int z) {
-        return biomeFor(x, z, heightAt(x, z));
+        double river = riverValue(x, z);
+        return biomeFor(x, z, heightAt(x, z, river), river);
     }
 
     @Override
@@ -92,10 +105,10 @@ public final class TerrainGenerator implements ChunkGenerator {
         return heightAt(x, z);
     }
 
-    private Biome biomeFor(int x, int z, int surface) {
+    private Biome biomeFor(int x, int z, int surface, double river) {
         double t = temperatureAt(x, z) - Math.max(0, surface - 96) * 0.012;
         double h = humidityAt(x, z);
-        return Biomes.pick(t, h, surface, SEA_LEVEL, isRiver(x, z) && surface > SEA_LEVEL - 6);
+        return Biomes.pick(t, h, surface, SEA_LEVEL, river < 0.035 && surface > SEA_LEVEL - 6);
     }
 
     // ------------------------------------------------------------------ generation
@@ -113,8 +126,10 @@ public final class TerrainGenerator implements ChunkGenerator {
                 int index = lx * 16 + lz;
                 int worldX = (chunk.x << 4) + lx;
                 int worldZ = (chunk.z << 4) + lz;
-                int height = heightAt(worldX, worldZ);
-                Biome biome = biomeFor(worldX, worldZ, height);
+                // One river sample per column, shared by the height blend and the biome.
+                double river = riverValue(worldX, worldZ);
+                int height = heightAt(worldX, worldZ, river);
+                Biome biome = biomeFor(worldX, worldZ, height, river);
                 heights[index] = height;
                 biomes[index] = biome;
                 column(chunk, lx, lz, worldX, worldZ, height, biome);

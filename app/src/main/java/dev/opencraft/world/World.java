@@ -103,18 +103,23 @@ public final class World {
         return chunks.containsKey(Chunk.key(x >> 4, z >> 4));
     }
 
-    /** Returns the chunk at this position, generating terrain and features on first use. */
+    /**
+     * Returns the chunk at this position, generating terrain and features on first use.
+     *
+     * <p>The generated chunk is published only after generation succeeded, so an exception cannot
+     * leave a half-built chunk in the map that blocks every later retry.</p>
+     */
     public Chunk chunk(int cx, int cz) {
         long key = Chunk.key(cx, cz);
-        Chunk chunk = chunks.get(key);
-        if (chunk == null) {
-            chunk = new Chunk(cx, cz);
-            chunks.put(key, chunk);
-            generator.generate(chunk);
-            chunk.populated = true;
-            chunk.dirty = true;
-        }
-        return chunk;
+        Chunk existing = chunks.get(key);
+        if (existing != null) return existing;
+
+        Chunk generated = new Chunk(cx, cz);
+        generator.generate(generated);
+        generated.populated = true;
+        generated.dirty = true;
+        chunks.put(key, generated);
+        return generated;
     }
 
     public void putChunk(Chunk chunk) {
@@ -157,10 +162,24 @@ public final class World {
 
     public void setBlockId(int x, int y, int z, int id) {
         if (!Chunk.contains(y)) return;
+        int lx = x & 15;
+        int lz = z & 15;
         Chunk chunk = chunk(x >> 4, z >> 4);
-        chunk.setBlockId(x & 15, y, z & 15, id);
+        chunk.setBlockId(lx, y, lz, id);
         chunk.dirty = true;
         chunk.lightDirty = true;
+
+        // A block on a chunk border also owns a face in the neighbouring chunk's mesh, so that
+        // mesh has to be rebuilt too. Interior edits leave the neighbours alone.
+        if (lx == 0) markNeighbourDirty(chunk.x - 1, chunk.z);
+        if (lx == 15) markNeighbourDirty(chunk.x + 1, chunk.z);
+        if (lz == 0) markNeighbourDirty(chunk.x, chunk.z - 1);
+        if (lz == 15) markNeighbourDirty(chunk.x, chunk.z + 1);
+    }
+
+    private void markNeighbourDirty(int cx, int cz) {
+        Chunk neighbour = getChunk(cx, cz);
+        if (neighbour != null) neighbour.dirty = true;
     }
 
     public void setBlockMeta(int x, int y, int z, int meta) {
@@ -203,7 +222,7 @@ public final class World {
     }
 
     public Block getBlock(int x, int y, int z) {
-        return Blocks.get(blockIdAt(x, y, z));
+        return Blocks.get(getBlockId(x, y, z));
     }
 
     public boolean isSolid(int x, int y, int z) {
@@ -237,14 +256,27 @@ public final class World {
         Chunk chunk = getChunk(x >> 4, z >> 4);
         if (chunk == null) return;
         chunk.lightDirty = true;
+        chunk.dirty = true;
         Chunk west = getChunk(chunk.x - 1, chunk.z);
         Chunk east = getChunk(chunk.x + 1, chunk.z);
         Chunk north = getChunk(chunk.x, chunk.z - 1);
         Chunk south = getChunk(chunk.x, chunk.z + 1);
-        if (west != null) west.lightDirty = true;
-        if (east != null) east.lightDirty = true;
-        if (north != null) north.lightDirty = true;
-        if (south != null) south.lightDirty = true;
+        if (west != null) {
+            west.lightDirty = true;
+            west.dirty = true;
+        }
+        if (east != null) {
+            east.lightDirty = true;
+            east.dirty = true;
+        }
+        if (north != null) {
+            north.lightDirty = true;
+            north.dirty = true;
+        }
+        if (south != null) {
+            south.lightDirty = true;
+            south.dirty = true;
+        }
     }
 
     /** True when nothing opaque stands between this position and the sky. */
@@ -321,8 +353,12 @@ public final class World {
     }
 
     /**
-     * Walks a ray in small increments and returns the first solid block it enters, together
-     * with the previous cell for block placement.
+     * Walks the ray cell by cell (the Amanatides and Woo traversal) and returns the first solid
+     * block it enters, together with the previous cell for block placement.
+     *
+     * <p>A ray is a read: it never generates a chunk. If it reaches a column that is not loaded
+     * it reports no hit and leaves that chunk to the streaming queue, so a tap cannot run terrain
+     * generation.</p>
      */
     public Hit raycast(double ox, double oy, double oz, double dx, double dy, double dz, double maxDistance) {
         double length = Math.sqrt(dx * dx + dy * dy + dz * dz);
@@ -331,22 +367,53 @@ public final class World {
         dy /= length;
         dz /= length;
 
-        int lastX = (int) Math.floor(ox);
-        int lastY = (int) Math.floor(oy);
-        int lastZ = (int) Math.floor(oz);
-        double step = 0.05;
-        for (double t = 0; t <= maxDistance; t += step) {
-            int bx = (int) Math.floor(ox + dx * t);
-            int by = (int) Math.floor(oy + dy * t);
-            int bz = (int) Math.floor(oz + dz * t);
-            if (bx == lastX && by == lastY && bz == lastZ) continue;
-            Block block = Blocks.get(blockIdAt(bx, by, bz));
+        int x = (int) Math.floor(ox);
+        int y = (int) Math.floor(oy);
+        int z = (int) Math.floor(oz);
+
+        int stepX = dx > 0 ? 1 : -1;
+        int stepY = dy > 0 ? 1 : -1;
+        int stepZ = dz > 0 ? 1 : -1;
+
+        double tDeltaX = dx == 0 ? Double.POSITIVE_INFINITY : Math.abs(1.0 / dx);
+        double tDeltaY = dy == 0 ? Double.POSITIVE_INFINITY : Math.abs(1.0 / dy);
+        double tDeltaZ = dz == 0 ? Double.POSITIVE_INFINITY : Math.abs(1.0 / dz);
+
+        double tMaxX = dx == 0 ? Double.POSITIVE_INFINITY
+                : (dx > 0 ? (x + 1 - ox) : (ox - x)) / Math.abs(dx);
+        double tMaxY = dy == 0 ? Double.POSITIVE_INFINITY
+                : (dy > 0 ? (y + 1 - oy) : (oy - y)) / Math.abs(dy);
+        double tMaxZ = dz == 0 ? Double.POSITIVE_INFINITY
+                : (dz > 0 ? (z + 1 - oz) : (oz - z)) / Math.abs(dz);
+
+        int previousX = x;
+        int previousY = y;
+        int previousZ = z;
+        double travelled = 0;
+
+        while (travelled <= maxDistance) {
+            if (!isLoaded(x, z)) return null;
+            Block block = Blocks.get(getBlockId(x, y, z));
             if ((block.solid || block.plant) && !block.liquid) {
-                return new Hit(bx, by, bz, lastX, lastY, lastZ);
+                return new Hit(x, y, z, previousX, previousY, previousZ);
             }
-            lastX = bx;
-            lastY = by;
-            lastZ = bz;
+            previousX = x;
+            previousY = y;
+            previousZ = z;
+
+            if (tMaxX < tMaxY && tMaxX < tMaxZ) {
+                x += stepX;
+                travelled = tMaxX;
+                tMaxX += tDeltaX;
+            } else if (tMaxY < tMaxZ) {
+                y += stepY;
+                travelled = tMaxY;
+                tMaxY += tDeltaY;
+            } else {
+                z += stepZ;
+                travelled = tMaxZ;
+                tMaxZ += tDeltaZ;
+            }
         }
         return null;
     }

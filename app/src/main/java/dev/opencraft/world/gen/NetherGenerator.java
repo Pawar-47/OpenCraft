@@ -64,6 +64,9 @@ public final class NetherGenerator implements ChunkGenerator {
     }
 
     private void column(Chunk chunk, int lx, int lz, int worldX, int worldZ, Biome biome) {
+        // The patch value depends only on the column, so it is sampled once instead of for
+        // every level of the Y loop.
+        double patch = detail.fbm2(worldX * 0.06, worldZ * 0.06, 2, 2.0, 0.5);
         for (int y = Chunk.MIN_Y; y <= CEILING; y++) {
             int id;
             if (y < 0) {
@@ -74,12 +77,9 @@ public final class NetherGenerator implements ChunkGenerator {
                 id = Blocks.MAGMA_BLOCK.id;
             } else {
                 id = Blocks.NETHERRACK.id;
-                if (y > 40 && y < 110) {
+                if (y > 40 && y < 110 && patch > 0.35) {
                     // Biome surface patches sit on top of the netherrack.
-                    double patch = detail.fbm2(worldX * 0.06, worldZ * 0.06, 2, 2.0, 0.5);
-                    if (patch > 0.35) {
-                        id = surfaceBlock(biome);
-                    }
+                    id = surfaceBlock(biome);
                 }
             }
             chunk.setBlockId(lx, y, lz, id);
