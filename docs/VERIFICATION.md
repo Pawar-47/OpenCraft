@@ -80,6 +80,16 @@ explicitly rather than implying coverage that does not exist.
 - [ ] No crash when backgrounding while a save is in progress.
 - [ ] Memory stays flat while exploring (meshes are dropped beyond the view radius).
 
+## Verification log
+
+| Check | Result |
+| --- | --- |
+| `gradle :app:assembleDebug` on commit `865f38a` | **Failed**: `Blocks.java:69` and `:71`, `cannot find symbol` (`Block0.replaceable()`). Fixed in `1589313`. |
+| `gradle :app:assembleDebug` on commit `1589313` | **Passed** in 1m 01s; debug APK produced. |
+| `gradle :app:assembleDebug` on commit `711e846` | **Passed** in 42s; debug APK produced. |
+| First CI run `79ee06e` | Failed before compiling: Maven Central answered HTTP 429. A mirror and retry were added, not a code change. |
+| Device checklist (`/selftest`, world generation, persistence, commands) | **Not yet run.** No device was available while building this phase, so these rows stay unverified. |
+
 ## Definition of done for an inventory row
 
 1. The behaviour exists in code and is reachable from normal play or a command.
