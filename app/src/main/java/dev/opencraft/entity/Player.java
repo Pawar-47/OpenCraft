@@ -90,6 +90,12 @@ public final class Player {
     public void tick(World world) {
         final double dt = 0.05;
 
+        // Never simulate against a column that is not loaded: the renderer streams chunks and
+        // the player would otherwise fall through the world or generate chunks mid-tick.
+        if (!world.isLoaded((int) Math.floor(x), (int) Math.floor(z))) {
+            return;
+        }
+
         int feetX = (int) Math.floor(x);
         int feetY = (int) Math.floor(y + 0.1);
         int feetZ = (int) Math.floor(z);
@@ -188,9 +194,8 @@ public final class Player {
         for (int bx = x0; bx <= x1; bx++) {
             for (int by = y0; by <= y1; by++) {
                 for (int bz = z0; bz <= z1; bz++) {
-                    Block block = Blocks.get(world.blockIdAt(bx, by, bz));
-                    if (block.solid) return true;
-                }
+                    Block block = Blocks.get(world.getBlockId(bx, by, bz));
+                    if (block.solid) return true;                }
             }
         }
         return false;

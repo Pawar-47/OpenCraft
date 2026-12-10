@@ -12,19 +12,29 @@ import javax.microedition.khronos.egl.EGLConfig;
 import javax.microedition.khronos.opengles.GL10;
 
 import dev.opencraft.entity.Player;
+import dev.opencraft.world.Block;
+import dev.opencraft.world.Blocks;
 import dev.opencraft.world.Chunk;
 import dev.opencraft.world.World;
+import dev.opencraft.world.gen.Biome;
 
 /**
- * The world renderer: fixed 20 tick simulation, chunk streaming, chunk meshing and the draw
- * pass. The render thread owns every GL object; the activity only writes player input fields.
+ * The world renderer.
+ *
+ * <p>Passes, in order: procedural sky (gradient, sun, moon, stars, underwater tint), opaque
+ * chunk geometry, transparent liquids, then the HUD. Chunk streaming generates and meshes on a
+ * frame budget, nearest chunk first, and only meshes a chunk once its four neighbours exist so
+ * a mesh never appears with holes at its border.</p>
  */
 public final class WorldRenderer implements GLSurfaceView.Renderer {
 
     private static final int VIEW_CHUNKS = 3;
-    private static final int GENERATE_BUDGET = 4;
+    private static final int GENERATE_BUDGET = 3;
     private static final int MESH_BUDGET = 2;
     private static final double TICK_SECONDS = 0.05;
+
+    private static final float FOG_START = 30f;
+    private static final float FOG_END = 54f;
 
     private final World world;
     private final Player player;
@@ -33,11 +43,14 @@ public final class WorldRenderer implements GLSurfaceView.Renderer {
     private final float[] view = new float[16];
     private final float[] mvp = new float[16];
 
-    private final Map<Long, ChunkMeshBuilder.Mesh> meshes = new HashMap<>();
+    private final Map<Long, ChunkMeshBuilder.ChunkMeshes> meshes = new HashMap<>();
 
     private ShaderProgram program;
     private TextureAtlas atlas;
+    private SkyRenderer sky;
+    private HudRenderer hud;
 
+    private float aspect = 1.75f;
     private long lastFrameNanos;
     private double accumulator;
     private int frames;
@@ -50,19 +63,39 @@ public final class WorldRenderer implements GLSurfaceView.Renderer {
 
     @Override
     public void onSurfaceCreated(GL10 gl, EGLConfig config) {
-        GLES20.glClearColor(0.55f, 0.72f, 0.94f, 1f);
+        GLES20.glClearColor(0.05f, 0.07f, 0.12f, 1f);
         GLES20.glDisable(GLES20.GL_CULL_FACE);
         GLES20.glEnable(GLES20.GL_DEPTH_TEST);
         program = new ShaderProgram();
         atlas = new TextureAtlas();
+        sky = new SkyRenderer();
+        sky.onSurfaceCreated();
+        hud = new HudRenderer();
+        hud.onSurfaceCreated();
+        primeNearbyChunks();
         lastFrameNanos = System.nanoTime();
+    }
+
+    /** Mesh the chunks around the spawn point once, so the first frame is not empty. */
+    private void primeNearbyChunks() {
+        int centerX = ((int) Math.floor(player.x)) >> 4;
+        int centerZ = ((int) Math.floor(player.z)) >> 4;
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                Chunk chunk = world.getChunk(centerX + dx, centerZ + dz);
+                if (chunk == null) continue;
+                meshes.put(Chunk.key(chunk.x, chunk.z), ChunkMeshBuilder.build(world, chunk, atlas));
+                chunk.dirty = false;
+            }
+        }
     }
 
     @Override
     public void onSurfaceChanged(GL10 gl, int width, int height) {
         GLES20.glViewport(0, 0, width, Math.max(1, height));
-        float aspect = (float) width / (float) Math.max(1, height);
+        aspect = (float) width / (float) Math.max(1, height);
         Matrix.perspectiveM(projection, 0, 70f, aspect, 0.1f, 400f);
+        sky.setAspect(aspect);
     }
 
     @Override
@@ -74,11 +107,14 @@ public final class WorldRenderer implements GLSurfaceView.Renderer {
         accumulator += elapsed;
 
         int ticks = 0;
-        while (accumulator >= TICK_SECONDS && ticks < 8) {
+        while (accumulator >= TICK_SECONDS && ticks < 4) {
             world.tick();
             player.tick(world);
             accumulator -= TICK_SECONDS;
             ticks++;
+        }
+        if (ticks == 0) {
+            accumulator = Math.min(accumulator, TICK_SECONDS);
         }
 
         streamChunks();
@@ -86,39 +122,51 @@ public final class WorldRenderer implements GLSurfaceView.Renderer {
         frames++;
     }
 
+    // ------------------------------------------------------------------ streaming
+
     private void streamChunks() {
         int centerX = ((int) Math.floor(player.x)) >> 4;
         int centerZ = ((int) Math.floor(player.z)) >> 4;
 
         int generateBudget = GENERATE_BUDGET;
-        for (int dx = -VIEW_CHUNKS - 1; dx <= VIEW_CHUNKS + 1; dx++) {
-            for (int dz = -VIEW_CHUNKS - 1; dz <= VIEW_CHUNKS + 1; dz++) {
-                if (world.getChunk(centerX + dx, centerZ + dz) == null && generateBudget > 0) {
-                    world.chunk(centerX + dx, centerZ + dz);
-                    generateBudget--;
+        for (int ring = 0; ring <= VIEW_CHUNKS + 1 && generateBudget > 0; ring++) {
+            for (int dx = -ring; dx <= ring && generateBudget > 0; dx++) {
+                for (int dz = -ring; dz <= ring && generateBudget > 0; dz++) {
+                    if (Math.max(Math.abs(dx), Math.abs(dz)) != ring) continue;
+                    if (world.getChunk(centerX + dx, centerZ + dz) == null) {
+                        world.chunk(centerX + dx, centerZ + dz);
+                        generateBudget--;
+                    }
                 }
             }
         }
 
         int meshBudget = MESH_BUDGET;
-        for (int dx = -VIEW_CHUNKS; dx <= VIEW_CHUNKS; dx++) {
-            for (int dz = -VIEW_CHUNKS; dz <= VIEW_CHUNKS; dz++) {
-                if (meshBudget <= 0) break;
-                Chunk chunk = world.getChunk(centerX + dx, centerZ + dz);
-                if (chunk == null) continue;
-                long key = Chunk.key(chunk.x, chunk.z);
-                ChunkMeshBuilder.Mesh mesh = meshes.get(key);
-                if (mesh == null || chunk.dirty) {
-                    meshes.put(key, ChunkMeshBuilder.build(world, chunk, atlas));
-                    chunk.dirty = false;
-                    meshBudget--;
+        for (int ring = 0; ring <= VIEW_CHUNKS && meshBudget > 0; ring++) {
+            for (int dx = -ring; dx <= ring && meshBudget > 0; dx++) {
+                for (int dz = -ring; dz <= ring && meshBudget > 0; dz++) {
+                    if (Math.max(Math.abs(dx), Math.abs(dz)) != ring) continue;
+                    Chunk chunk = world.getChunk(centerX + dx, centerZ + dz);
+                    if (chunk == null) continue;
+                    if (world.getChunk(chunk.x - 1, chunk.z) == null
+                            || world.getChunk(chunk.x + 1, chunk.z) == null
+                            || world.getChunk(chunk.x, chunk.z - 1) == null
+                            || world.getChunk(chunk.x, chunk.z + 1) == null) {
+                        continue;
+                    }
+                    long key = Chunk.key(chunk.x, chunk.z);
+                    if (meshes.get(key) == null || chunk.dirty) {
+                        meshes.put(key, ChunkMeshBuilder.build(world, chunk, atlas));
+                        chunk.dirty = false;
+                        meshBudget--;
+                    }
                 }
             }
         }
 
-        Iterator<Map.Entry<Long, ChunkMeshBuilder.Mesh>> iterator = meshes.entrySet().iterator();
+        Iterator<Map.Entry<Long, ChunkMeshBuilder.ChunkMeshes>> iterator = meshes.entrySet().iterator();
         while (iterator.hasNext()) {
-            Map.Entry<Long, ChunkMeshBuilder.Mesh> entry = iterator.next();
+            Map.Entry<Long, ChunkMeshBuilder.ChunkMeshes> entry = iterator.next();
             int cx = Chunk.keyX(entry.getKey());
             int cz = Chunk.keyZ(entry.getKey());
             if (Math.abs(cx - centerX) > VIEW_CHUNKS + 1 || Math.abs(cz - centerZ) > VIEW_CHUNKS + 1) {
@@ -128,13 +176,28 @@ public final class WorldRenderer implements GLSurfaceView.Renderer {
         meshCount = meshes.size();
     }
 
+    // ------------------------------------------------------------------ render
+
     private void render() {
         GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT | GLES20.GL_DEPTH_BUFFER_BIT);
-        GLES20.glEnable(GLES20.GL_DEPTH_TEST);
 
         double eyeX = player.eyeX();
         double eyeY = player.eyeY();
         double eyeZ = player.eyeZ();
+
+        int eyeBlockX = (int) Math.floor(eyeX);
+        int eyeBlockY = (int) Math.floor(eyeY);
+        int eyeBlockZ = (int) Math.floor(eyeZ);
+        Block eyeBlock = Blocks.get(world.getBlockId(eyeBlockX, eyeBlockY, eyeBlockZ));
+        boolean underwater = eyeBlock == Blocks.WATER;
+
+        Biome biome = world.generator().biomeAt((int) Math.floor(player.x), (int) Math.floor(player.z));
+        double timeOfDay = world.timeOfDay();
+        float sunHeight = (float) Math.sin(timeOfDay * Math.PI * 2.0);
+        float daylight = 0.2f + 0.8f * clamp01((sunHeight + 0.18f) / 0.34f);
+        if (underwater) daylight *= 0.72f;
+
+        sky.draw(timeOfDay, player.yaw, player.pitch, underwater, biome.waterTint);
 
         Matrix.setIdentityM(view, 0);
         Matrix.rotateM(view, 0, player.yaw, 0f, 1f, 0f);
@@ -142,21 +205,60 @@ public final class WorldRenderer implements GLSurfaceView.Renderer {
         Matrix.translateM(view, 0, (float) -eyeX, (float) -eyeY, (float) -eyeZ);
         Matrix.multiplyMM(mvp, 0, projection, 0, view, 0);
 
+        float fogRed;
+        float fogGreen;
+        float fogBlue;
+        if (underwater) {
+            int tint = biome.waterTint;
+            fogRed = ((tint >> 16) & 0xFF) / 255f * 0.18f;
+            fogGreen = ((tint >> 8) & 0xFF) / 255f * 0.24f;
+            fogBlue = (tint & 0xFF) / 255f * 0.36f;
+        } else {
+            float[] horizon = sky.fogColor();
+            fogRed = horizon[0];
+            fogGreen = horizon[1];
+            fogBlue = horizon[2];
+        }
+
         program.use();
         program.setMvp(mvp);
+        program.setCamera((float) eyeX, (float) eyeY, (float) eyeZ);
+        program.setDayLight(daylight);
+        program.setFog(fogRed, fogGreen, fogBlue, FOG_START, FOG_END);
         GLES20.glActiveTexture(GLES20.GL_TEXTURE0);
         GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, atlas.textureId());
         GLES20.glUniform1i(program.uTex, 0);
 
-        for (ChunkMeshBuilder.Mesh mesh : meshes.values()) {
-            mesh.draw(program);
+        GLES20.glDisable(GLES20.GL_BLEND);
+        GLES20.glDepthMask(true);
+        program.setAlpha(1f, 0.5f);
+        for (ChunkMeshBuilder.ChunkMeshes chunkMeshes : meshes.values()) {
+            chunkMeshes.opaque.draw(program);
         }
+
+        GLES20.glEnable(GLES20.GL_BLEND);
+        GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE_MINUS_SRC_ALPHA);
+        GLES20.glDepthMask(false);
+        program.setAlpha(0.72f, 0.05f);
+        for (ChunkMeshBuilder.ChunkMeshes chunkMeshes : meshes.values()) {
+            chunkMeshes.liquid.draw(program);
+        }
+        GLES20.glDepthMask(true);
+        GLES20.glDisable(GLES20.GL_BLEND);
+
+        hud.draw(player, aspect);
+    }
+
+    private static float clamp01(float value) {
+        return value < 0f ? 0f : value > 1f ? 1f : value;
     }
 
     /** Diagnostics for the debug overlay: drawn chunks, simulated frames, tick clock. */
     public String stats() {
         return "chunks=" + meshCount + " frames=" + frames
                 + " x=" + Math.round(player.x) + " y=" + Math.round(player.y) + " z=" + Math.round(player.z)
-                + " yaw=" + Math.round(player.yaw) + " pitch=" + Math.round(player.pitch);
+                + " biome=" + world.generator().biomeAt((int) Math.floor(player.x),
+                (int) Math.floor(player.z)).key
+                + " day=" + String.format(java.util.Locale.US, "%.2f", world.timeOfDay());
     }
 }

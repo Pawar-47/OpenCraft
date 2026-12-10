@@ -111,6 +111,8 @@ public final class TextureAtlas {
                         break;
                     case LIQUID:
                         shade = 0.9f + (y & 3) * 0.03f;
+                        // Translucent so the transparent pass can blend water over the floor.
+                        alpha = 208;
                         break;
                     case BRICK: {
                         boolean mortar = y % 8 == 0 || (x + (y / 8) * 4) % 8 == 0;

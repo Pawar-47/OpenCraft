@@ -66,6 +66,11 @@ public final class World {
         return chunks.get(Chunk.key(cx, cz));
     }
 
+    /** True when the chunk covering this column is already generated or loaded. */
+    public boolean isLoaded(int x, int z) {
+        return chunks.containsKey(Chunk.key(x >> 4, z >> 4));
+    }
+
     /** Returns the chunk at this position, generating terrain and features on first use. */
     public Chunk chunk(int cx, int cz) {
         long key = Chunk.key(cx, cz);

@@ -46,12 +46,12 @@ public final class TerrainGenerator {
     // ------------------------------------------------------------------ climate
 
     public double temperatureAt(int x, int z) {
-        double t = temperature.fbm2(x * 0.0016, z * 0.0016, 3, 2.0, 0.5) * 1.4;
+        double t = temperature.fbm2(x * 0.0048, z * 0.0048, 3, 2.0, 0.5) * 1.6;
         return Math.max(-1.0, Math.min(1.0, t));
     }
 
     public double humidityAt(int x, int z) {
-        double h = humidity.fbm2(x * 0.0021, z * 0.0021, 3, 2.0, 0.5) * 1.5;
+        double h = humidity.fbm2(x * 0.0061, z * 0.0061, 3, 2.0, 0.5) * 1.7;
         return Math.max(-1.0, Math.min(1.0, h));
     }
 
@@ -159,23 +159,28 @@ public final class TerrainGenerator {
                 int height = heights[lx * 16 + lz];
                 boolean ocean = height < SEA_LEVEL;
                 int top = Math.min(height - 2, SEA_LEVEL - 6);
-                for (int y = MIN_Y + 3; y <= top; y++) {
-                    int id = chunk.getBlockId(lx, y, lz);
-                    if (id != Blocks.STONE.id && id != Blocks.DEEPSLATE.id
-                            && id != Blocks.DIRT.id && id != Blocks.GRAVEL.id
-                            && id != Blocks.SAND.id && id != Blocks.TUFF.id) {
-                        continue;
-                    }
+                // Caves are sampled every second block in Y and copied to the block below,
+                // which halves the noise cost of the most expensive generation stage.
+                for (int y = MIN_Y + 3; y <= top; y += 2) {
                     double a = caveA.noise3(worldX * 0.028, y * 0.055, worldZ * 0.028);
                     double b = caveB.noise3(worldX * 0.021, y * 0.048, worldZ * 0.021);
                     boolean tunnel = Math.abs(a) < 0.055 || Math.abs(b) < 0.05;
                     boolean chamber = a > 0.58 && y < 40;
-                    if (tunnel || chamber) {
-                        if (ocean && y > height - 6) continue;
-                        chunk.setBlockId(lx, y, lz, Blocks.AIR.id);
-                    }
+                    if (!tunnel && !chamber) continue;
+                    if (ocean && y > height - 6) continue;
+                    carve(chunk, lx, lz, y);
+                    carve(chunk, lx, lz, y + 1);
                 }
             }
+        }
+    }
+
+    private static void carve(Chunk chunk, int lx, int lz, int y) {
+        int id = chunk.getBlockId(lx, y, lz);
+        if (id == Blocks.STONE.id || id == Blocks.DEEPSLATE.id
+                || id == Blocks.DIRT.id || id == Blocks.GRAVEL.id
+                || id == Blocks.SAND.id || id == Blocks.TUFF.id) {
+            chunk.setBlockId(lx, y, lz, Blocks.AIR.id);
         }
     }
 

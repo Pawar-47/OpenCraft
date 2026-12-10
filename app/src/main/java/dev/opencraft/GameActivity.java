@@ -26,6 +26,7 @@ import dev.opencraft.save.LevelStorage;
 import dev.opencraft.world.Block;
 import dev.opencraft.world.Blocks;
 import dev.opencraft.world.World;
+import dev.opencraft.world.gen.TerrainGenerator;
 
 /**
  * The game activity: owns the world, the player, persistence and the touch controls.
@@ -345,10 +346,41 @@ public final class GameActivity extends Activity {
     // ------------------------------------------------------------------ lifecycle
 
     private static Player spawn(World world) {
-        world.chunk(0, 0);
-        int y = world.getChunk(0, 0).highestBlockY(8, 8) + 1;
-        if (y < 64) y = 64;
-        return new Player(8.5, y, 8.5, 0f);
+        TerrainGenerator generator = world.generator();
+        int spawnX = 0;
+        int spawnZ = 0;
+        // Prefer dry land: walk outward until a column rises above sea level.
+        for (int radius = 0; radius < 128; radius++) {
+            boolean found = false;
+            for (int dx = -radius; dx <= radius && !found; dx++) {
+                for (int dz = -radius; dz <= radius && !found; dz++) {
+                    if (Math.max(Math.abs(dx), Math.abs(dz)) != radius) continue;
+                    if (generator.heightAt(dx, dz) >= TerrainGenerator.SEA_LEVEL + 1) {
+                        spawnX = dx;
+                        spawnZ = dz;
+                        found = true;
+                    }
+                }
+            }
+            if (found) break;
+        }
+
+        int chunkX = spawnX >> 4;
+        int chunkZ = spawnZ >> 4;
+        for (int cx = -2; cx <= 2; cx++) {
+            for (int cz = -2; cz <= 2; cz++) {
+                world.chunk(chunkX + cx, chunkZ + cz);
+            }
+        }
+
+        int y = generator.heightAt(spawnX, spawnZ) + 1;
+        for (int yy = Math.min(318, y + 3); yy > -60; yy--) {
+            if (Blocks.get(world.getBlockId(spawnX, yy, spawnZ)).solid) {
+                y = yy + 1;
+                break;
+            }
+        }
+        return new Player(spawnX + 0.5, y + 0.05, spawnZ + 0.5, 0f);
     }
 
     private static void giveStartKit(Player player) {
