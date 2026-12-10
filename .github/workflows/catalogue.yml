@@ -2,11 +2,6 @@ name: Catalogue parity
 
 on:
   workflow_dispatch:
-    inputs:
-      refresh:
-        description: Fetch the reference catalogue from the wiki before comparing
-        type: boolean
-        default: true
   push:
     paths:
       - 'tools/parity/**'
@@ -24,8 +19,8 @@ jobs:
           python-version: '3.12'
 
       - name: Fetch the reference catalogue
-        if: ${{ github.event_name == 'workflow_dispatch' && inputs.refresh }}
-        run: python3 tools/parity/fetch_catalogue.py --refresh
+        continue-on-error: true
+        run: python3 tools/parity/fetch_catalogue.py
 
       - name: Compare with the project registries
         run: python3 tools/parity/compare_catalogue.py --report parity-report.md
