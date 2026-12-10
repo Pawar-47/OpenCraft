@@ -349,6 +349,27 @@ public final class ChunkMeshBuilder {
                 }
                 break;
             }
+            case WALL: {
+                box(out, x + 0.25f, y, z + 0.25f, x + 0.75f, y + 1f, z + 0.75f,
+                        u0, v0, u1, v1, tint, sky, light);
+                if (Blocks.get(chunk.getBlockId(lx + 1, y, lz)).solid) {
+                    box(out, x + 0.75f, y, z + 0.35f, x + 1f, y + 1f, z + 0.65f,
+                            u0, v0, u1, v1, tint, sky, light);
+                }
+                if (Blocks.get(chunk.getBlockId(lx - 1, y, lz)).solid) {
+                    box(out, x, y, z + 0.35f, x + 0.25f, y + 1f, z + 0.65f,
+                            u0, v0, u1, v1, tint, sky, light);
+                }
+                if (Blocks.get(chunk.getBlockId(lx, y, lz + 1)).solid) {
+                    box(out, x + 0.35f, y, z + 0.75f, x + 0.65f, y + 1f, z + 1f,
+                            u0, v0, u1, v1, tint, sky, light);
+                }
+                if (Blocks.get(chunk.getBlockId(lx, y, lz - 1)).solid) {
+                    box(out, x + 0.35f, y, z, x + 0.65f, y + 1f, z + 0.25f,
+                            u0, v0, u1, v1, tint, sky, light);
+                }
+                break;
+            }
             case PANE: {
                 box(out, x + 0.4375f, y, z, x + 0.5625f, y + 1f, z + 1f,
                         u0, v0, u1, v1, tint, sky, light);

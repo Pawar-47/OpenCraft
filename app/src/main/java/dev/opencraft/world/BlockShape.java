@@ -13,6 +13,8 @@ public enum BlockShape {
     STAIRS,
     /** A centre post with arms toward neighbouring solids. */
     FENCE,
+    /** A thicker post with taller arms, the wall family. */
+    WALL,
     /** A thin plate that meets its neighbours. */
     PANE,
     /** A thin layer on top of the block below. */

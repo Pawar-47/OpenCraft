@@ -122,6 +122,7 @@ final class BlockBuilder {
                 break;
             case STAIRS:
             case FENCE:
+            case WALL:
             case PANE:
             case CROSS:
             case CUBE:

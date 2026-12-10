@@ -416,6 +416,7 @@ public final class Blocks {
             if (base == AIR) continue;
             stairs(base.key + "_stairs", base.color, base.style);
             slab(base.key + "_slab", base.color, base.style);
+            wall(base.key + "_wall", base.color, base.style);
         }
 
         String[] woods = {
@@ -428,8 +429,10 @@ public final class Blocks {
             if (base == AIR) continue;
             stairs(base.key + "_stairs", base.color, TextureStyle.PLANK);
             slab(base.key + "_slab", base.color, TextureStyle.PLANK);
+            fence(base.key.replace("_planks", "") + "_fence", base.color);
         }
 
+        pane("glass_pane", GLASS.color);
         for (int i = 0; i < 16; i++) {
             String color = COLORS[i];
             int rgb = COLOR_RGB[i];
@@ -437,6 +440,8 @@ public final class Blocks {
             slab(color + "_wool_slab", rgb, TextureStyle.WOOL);
             stairs(color + "_concrete_stairs", rgb, TextureStyle.SOLID);
             slab(color + "_concrete_slab", rgb, TextureStyle.SOLID);
+            pane(color + "_stained_glass_pane", rgb);
+            fence(color + "_fence", rgb);
         }
     }
 
@@ -507,6 +512,21 @@ public final class Blocks {
     private static Block slab(String key, int color, TextureStyle style) {
         return block(key).color(color).style(style).hardness(2f).resistance(3f).states(2)
                 .opaque(false).cutout().shape(BlockShape.SLAB).build();
+    }
+
+    private static Block fence(String key, int color) {
+        return block(key).color(color).style(TextureStyle.PLANK).hardness(2f).resistance(3f)
+                .opaque(false).cutout().shape(BlockShape.FENCE).build();
+    }
+
+    private static Block pane(String key, int color) {
+        return block(key).color(color).style(TextureStyle.GLASS).hardness(0.3f).resistance(0.3f)
+                .opaque(false).cutout().shape(BlockShape.PANE).build();
+    }
+
+    private static Block wall(String key, int color, TextureStyle style) {
+        return block(key).color(color).style(style).hardness(2f).resistance(6f)
+                .opaque(false).cutout().shape(BlockShape.WALL).build();
     }
 
     // ------------------------------------------------------------------ registry access
