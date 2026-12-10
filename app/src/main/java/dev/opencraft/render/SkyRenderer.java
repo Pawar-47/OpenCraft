@@ -48,6 +48,7 @@ public final class SkyRenderer {
                     + "  float up = clamp(d.y, -1.0, 1.0);\n"
                     + "  vec3 color = mix(uSkyHorizon, uSkyTop, pow(clamp(up, 0.0, 1.0), 0.55));\n"
                     + "  if (up < 0.0) color = mix(uSkyHorizon, uSkyHorizon * 0.55, clamp(-up * 3.0, 0.0, 1.0));\n"
+                    + "  vec3 sunDir = normalize(uSunDir);\n"
                     + "  vec3 reference = abs(sunDir.y) > 0.98 ? vec3(1.0, 0.0, 0.0)\n"
                     + "      : vec3(0.0, 1.0, 0.0);\n"
                     + "  vec3 sunRight = normalize(cross(sunDir, reference));\n"
