@@ -37,13 +37,23 @@ public final class ChunkMeshBuilder {
 
     private static final int WHITE = 0xFFFFFF;
 
-    /** One uploaded mesh. */
+    /** One reusable upload buffer, grown to the largest mesh built so far. */
+    private static ByteBuffer staging;
+
+    /**
+     * One uploaded mesh, held in a vertex buffer object.
+     *
+     * <p>It used to be a client-side direct {@code FloatBuffer} per mesh, which meant every mesh
+     * lived twice: once as a native buffer and once again inside the driver. With a chunk mesh of
+     * a few megabytes that duplication was the largest single allocation in the process. The
+     * upload now copies through one shared staging buffer and the driver owns the only copy.</p>
+     */
     public static final class Mesh {
-        private final FloatBuffer buffer;
+        private final int bufferId;
         public final int vertexCount;
 
-        Mesh(FloatBuffer buffer, int vertexCount) {
-            this.buffer = buffer;
+        Mesh(int bufferId, int vertexCount) {
+            this.bufferId = bufferId;
             this.vertexCount = vertexCount;
         }
 
@@ -56,16 +66,12 @@ public final class ChunkMeshBuilder {
             // glVertexAttribPointer only describes an attribute; the array must also be
             // enabled or the draw reads nothing. The sky and HUD enable their own arrays,
             // which is why they rendered while the world did not.
-            buffer.position(0);
-            GLES20.glVertexAttribPointer(program.aPos, 3, GLES20.GL_FLOAT, false, STRIDE_BYTES, buffer);
-            buffer.position(3);
-            GLES20.glVertexAttribPointer(program.aUv, 2, GLES20.GL_FLOAT, false, STRIDE_BYTES, buffer);
-            buffer.position(5);
-            GLES20.glVertexAttribPointer(program.aSky, 1, GLES20.GL_FLOAT, false, STRIDE_BYTES, buffer);
-            buffer.position(6);
-            GLES20.glVertexAttribPointer(program.aBlock, 1, GLES20.GL_FLOAT, false, STRIDE_BYTES, buffer);
-            buffer.position(7);
-            GLES20.glVertexAttribPointer(program.aTint, 3, GLES20.GL_FLOAT, false, STRIDE_BYTES, buffer);
+            GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER, bufferId);
+            GLES20.glVertexAttribPointer(program.aPos, 3, GLES20.GL_FLOAT, false, STRIDE_BYTES, 0);
+            GLES20.glVertexAttribPointer(program.aUv, 2, GLES20.GL_FLOAT, false, STRIDE_BYTES, 3 * 4);
+            GLES20.glVertexAttribPointer(program.aSky, 1, GLES20.GL_FLOAT, false, STRIDE_BYTES, 5 * 4);
+            GLES20.glVertexAttribPointer(program.aBlock, 1, GLES20.GL_FLOAT, false, STRIDE_BYTES, 6 * 4);
+            GLES20.glVertexAttribPointer(program.aTint, 3, GLES20.GL_FLOAT, false, STRIDE_BYTES, 7 * 4);
 
             GLES20.glEnableVertexAttribArray(program.aPos);
             GLES20.glEnableVertexAttribArray(program.aUv);
@@ -78,6 +84,13 @@ public final class ChunkMeshBuilder {
             GLES20.glDisableVertexAttribArray(program.aSky);
             GLES20.glDisableVertexAttribArray(program.aBlock);
             GLES20.glDisableVertexAttribArray(program.aTint);
+            GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER, 0);
+        }
+
+        /** Frees the vertex buffer. Called when a mesh is rebuilt or its chunk is dropped. */
+        public void release() {
+            if (bufferId == 0) return;
+            GLES20.glDeleteBuffers(1, new int[]{bufferId}, 0);
         }
     }
 
@@ -93,6 +106,12 @@ public final class ChunkMeshBuilder {
 
         public boolean isEmpty() {
             return opaque.isEmpty() && liquid.isEmpty();
+        }
+
+        /** Frees both vertex buffers. */
+        public void release() {
+            opaque.release();
+            liquid.release();
         }
     }
 
@@ -117,17 +136,25 @@ public final class ChunkMeshBuilder {
             data[size++] = tb;
         }
 
-        int vertexCount() {
-            return size / FLOATS_PER_VERTEX;
-        }
-
-        FloatBuffer toBuffer() {
-            ByteBuffer bytes = ByteBuffer.allocateDirect(Math.max(1, size) * 4)
-                    .order(ByteOrder.nativeOrder());
-            FloatBuffer floats = bytes.asFloatBuffer();
+        /** Uploads the vertices into a vertex buffer and returns the mesh that draws them. */
+        Mesh toMesh() {
+            int vertexCount = size / FLOATS_PER_VERTEX;
+            if (vertexCount == 0) return new Mesh(0, 0);
+            int bytes = size * 4;
+            if (staging == null || staging.capacity() < bytes) {
+                staging = ByteBuffer.allocateDirect(bytes).order(ByteOrder.nativeOrder());
+            }
+            staging.clear();
+            FloatBuffer floats = staging.asFloatBuffer();
             floats.put(data, 0, size);
-            floats.flip();
-            return floats;
+            floats.position(0);
+
+            int[] name = new int[1];
+            GLES20.glGenBuffers(1, name, 0);
+            GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER, name[0]);
+            GLES20.glBufferData(GLES20.GL_ARRAY_BUFFER, bytes, floats, GLES20.GL_STATIC_DRAW);
+            GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER, 0);
+            return new Mesh(name[0], vertexCount);
         }
     }
 
@@ -190,8 +217,7 @@ public final class ChunkMeshBuilder {
             }
         }
 
-        return new ChunkMeshes(new Mesh(opaque.toBuffer(), opaque.vertexCount()),
-                new Mesh(liquid.toBuffer(), liquid.vertexCount()));
+        return new ChunkMeshes(opaque.toMesh(), liquid.toMesh());
     }
 
     private static int tintOf(Block block, int grassTint, int waterTint) {

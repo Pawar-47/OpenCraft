@@ -1,0 +1,245 @@
+package dev.opencraft.harness;
+
+import java.io.File;
+import java.nio.file.Files;
+
+import dev.opencraft.crafting.Recipe;
+import dev.opencraft.crafting.Recipes;
+import dev.opencraft.entity.MobType;
+import dev.opencraft.entity.Player;
+import dev.opencraft.item.ItemStack;
+import dev.opencraft.item.Items;
+import dev.opencraft.save.LevelStorage;
+import dev.opencraft.world.Block;
+import dev.opencraft.world.Blocks;
+import dev.opencraft.world.Chunk;
+import dev.opencraft.world.LightEngine;
+import dev.opencraft.world.World;
+import dev.opencraft.world.gen.Biomes;
+import dev.opencraft.world.gen.TerrainGenerator;
+
+/**
+ * Engine checks that run on a plain JVM in CI, with no device and no emulator.
+ *
+ * <p>Everything the engine does outside rendering and the Android shell is plain Java, so the
+ * registries, the generator, the light engine and the save format can be executed directly. This
+ * is the test layer `docs/VERIFICATION.md` used to list as missing: it runs the real classes,
+ * exits non-zero on a failure, and prints one line per check.</p>
+ */
+public final class EngineChecks {
+
+    private static int failures;
+
+    private EngineChecks() {
+    }
+
+    public static void main(String[] args) throws Exception {
+        checkRegistries();
+        checkMobDrops();
+        checkRecipes();
+        checkGenerationIsDeterministic();
+        checkWaterExists();
+        checkLight();
+        checkSaveRoundTrip();
+        checkEvictionKeepsEdits();
+
+        if (failures == 0) {
+            System.out.println("engine checks passed");
+        } else {
+            System.out.println("engine checks failed: " + failures);
+            System.exit(1);
+        }
+    }
+
+    // ------------------------------------------------------------------ checks
+
+    private static void checkRegistries() {
+        try {
+            Blocks.audit();
+            check("block and item audit passes", true);
+        } catch (RuntimeException problem) {
+            check("block and item audit passes: " + problem.getMessage(), false);
+        }
+        check("blocks are registered", Blocks.count() > 500);
+        check("air is block 0", Blocks.get(0) == Blocks.AIR);
+        check("items are registered", Items.count() > 200);
+        check("biomes are registered", Biomes.count() >= 60);
+        check("a biome is reachable by key", Biomes.byKey("plains") != null);
+    }
+
+    private static void checkMobDrops() {
+        int missing = 0;
+        int aquatic = 0;
+        for (MobType type : MobType.all()) {
+            if (Items.byKey(type.dropItem) == null) {
+                System.out.println("     " + type.key + " drops missing item " + type.dropItem);
+                missing++;
+            }
+            if (type.aquatic) {
+                aquatic++;
+                if (type.hostile) {
+                    System.out.println("     " + type.key + " is water life and hostile");
+                    missing++;
+                }
+            }
+        }
+        check("every mob drop names a real item", missing == 0);
+        check("water life is registered", aquatic == 5);
+        check("aquatic mob lookup finds them", MobType.aquatics().size() == 5);
+    }
+
+    private static void checkRecipes() {
+        check("recipes are registered", Recipes.all().size() > 40);
+        int broken = 0;
+        for (Recipe recipe : Recipes.all()) {
+            if (Items.get(recipe.result.itemId) == null) {
+                System.out.println("     a recipe results in missing item " + recipe.result.itemId);
+                broken++;
+            }
+        }
+        check("every recipe result is a real item", broken == 0);
+    }
+
+    private static void checkGenerationIsDeterministic() {
+        int differences = 0;
+        for (int[] column : new int[][]{{11, -5}, {0, 0}, {-7, 3}}) {
+            Chunk first = new Chunk(column[0], column[1]);
+            new TerrainGenerator(4242L).generate(first);
+            Chunk second = new Chunk(column[0], column[1]);
+            new TerrainGenerator(4242L).generate(second);
+            differences += compare(first, second);
+        }
+        check("the same seed generates the same terrain", differences == 0);
+
+        Chunk differentSeed = new Chunk(11, -5);
+        new TerrainGenerator(999L).generate(differentSeed);
+        Chunk reference = new Chunk(11, -5);
+        new TerrainGenerator(4242L).generate(reference);
+        check("a different seed generates different terrain", compare(reference, differentSeed) > 0);
+    }
+
+    private static void checkWaterExists() {
+        TerrainGenerator generator = new TerrainGenerator(4242L);
+        int columns = 0;
+        int water = 0;
+        for (int cx = -4; cx <= 4 && water < 16; cx++) {
+            for (int cz = -4; cz <= 4 && water < 16; cz++) {
+                Chunk chunk = new Chunk(cx, cz);
+                generator.generate(chunk);
+                for (int lx = 0; lx < Chunk.SIZE; lx++) {
+                    for (int lz = 0; lz < Chunk.SIZE; lz++) {
+                        columns++;
+                        for (int y = TerrainGenerator.SEA_LEVEL; y > TerrainGenerator.SEA_LEVEL - 4; y--) {
+                            if (chunk.getBlockId(lx, y, lz) == Blocks.WATER.id) {
+                                water++;
+                                break;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        check("water fills the sea floor of a coastal area", water > 0);
+    }
+
+    private static void checkLight() {
+        Chunk chunk = new Chunk(0, 0);
+        new TerrainGenerator(4242L).generate(chunk);
+        LightEngine.lightChunk(chunk);
+
+        int top = chunk.getSkyLight(8, Chunk.MAX_Y - 1, 8);
+        check("the sky above the terrain is fully lit", top == LightEngine.MAX_LEVEL);
+
+        int surface = chunk.highestBlockY(8, 8);
+        chunk.setBlockId(8, surface + 1, 8, Blocks.TORCH.id);
+        LightEngine.lightChunk(chunk);
+        check("a torch lights the air above it",
+                chunk.getBlockLight(8, surface + 2, 8) > 0);
+        check("the lit chunk is marked lit", chunk.lit);
+    }
+
+    private static void checkSaveRoundTrip() throws Exception {
+        File directory = Files.createTempDirectory("opencraft-check").toFile();
+        LevelStorage storage = new LevelStorage(directory);
+
+        World world = new World(0L);
+        world.setChunkSource(storage);
+        int x = 2 * 16 + 5;
+        int z = 3 * 16 + 9;
+        world.setBlockId(x, 70, z, Blocks.GLOWSTONE.id);
+
+        Player player = new Player(x + 0.5, 80, z + 0.5, 90f);
+        player.pitch = 12f;
+        Items.Item inkSac = Items.byKey("ink_sac");
+        player.inventory.set(0, new ItemStack(inkSac.id, 3));
+        storage.save(world, player);
+
+        World reloaded = new World(0L);
+        reloaded.setChunkSource(storage);
+        Player loaded = storage.load(reloaded);
+        check("a saved level loads", loaded != null);
+        if (loaded == null) return;
+
+        check("the seed survives the round trip", reloaded.seed == world.seed);
+        check("the position survives the round trip",
+                Math.abs(loaded.x - player.x) < 1e-6 && Math.abs(loaded.z - player.z) < 1e-6);
+        check("the rotation survives the round trip",
+                Math.abs(loaded.yaw - 90f) < 1e-6 && Math.abs(loaded.pitch - 12f) < 1e-6);
+        ItemStack slot = loaded.inventory.get(0);
+        check("the inventory survives the round trip", slot != null && slot.count == 3
+                && Items.get(slot.itemId) == inkSac);
+        check("an edited block is read back from disk",
+                reloaded.blockIdAt(x, 70, z) == Blocks.GLOWSTONE.id);
+        check("the level remembers the chunk it produced",
+                reloaded.knownChunks().contains(Chunk.key(2, 3)));
+    }
+
+    private static void checkEvictionKeepsEdits() {
+        World world = new World(0L);
+        int x = 4 * 16 + 3;
+        int z = -6 * 16 + 7;
+        world.setBlockId(x, 90, z, Blocks.GLOWSTONE.id);
+        check("the edited chunk is resident", world.getChunk(4, -6) != null);
+
+        File directory;
+        try {
+            directory = Files.createTempDirectory("opencraft-evict").toFile();
+        } catch (java.io.IOException problem) {
+            check("a temporary world directory can be created: " + problem.getMessage(), false);
+            return;
+        }
+        LevelStorage storage = new LevelStorage(directory);
+        world.setChunkSource(storage);
+        int evicted = world.trimChunks(60, 60, 1, 8);
+        check("a chunk beyond the radius is evicted",
+                evicted >= 1 && world.getChunk(4, -6) == null);
+        check("the edit survives eviction and reload",
+                world.blockIdAt(x, 90, z) == Blocks.GLOWSTONE.id);
+    }
+
+    // ------------------------------------------------------------------ helpers
+
+    private static int compare(Chunk first, Chunk second) {
+        int differences = 0;
+        for (int lx = 0; lx < Chunk.SIZE; lx++) {
+            for (int lz = 0; lz < Chunk.SIZE; lz++) {
+                for (int y = Chunk.MIN_Y; y < Chunk.MAX_Y; y++) {
+                    if (first.getBlockId(lx, y, lz) != second.getBlockId(lx, y, lz)
+                            || first.getMeta(lx, y, lz) != second.getMeta(lx, y, lz)) {
+                        differences++;
+                    }
+                }
+            }
+        }
+        return differences;
+    }
+
+    private static void check(String what, boolean condition) {
+        if (condition) {
+            System.out.println("ok   " + what);
+        } else {
+            System.out.println("FAIL " + what);
+            failures++;
+        }
+    }
+}

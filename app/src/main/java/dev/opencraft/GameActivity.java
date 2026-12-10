@@ -85,9 +85,6 @@ public final class GameActivity extends Activity {
         Player loaded = storage.load(world);
         if (loaded != null) {
             player = loaded;
-            // Only the chunk under the player is resident at this point, so it has to be read
-            // before the surface below the player can be found.
-            world.chunk((int) Math.floor(player.x) >> 4, (int) Math.floor(player.z) >> 4);
             // Put the player on top of the highest solid block in the column. A stale or
             // half-written save can otherwise leave the camera inside terrain, where every
             // surrounding face is culled and the screen looks like a grey wall.

@@ -97,6 +97,9 @@ The project is a standard Gradle Android application written in Java.
 
 - Android Studio: open the folder and run the `app` configuration.
 - Command line: `gradle :app:assembleDebug` (Gradle 8.7, JDK 17, Android SDK 34).
+- Engine checks on a plain JVM: `bash tools/harness/run.sh` compiles every engine class that
+  imports no Android type and checks the registries, generation determinism, lighting, the save
+  round trip and chunk eviction. It runs in CI on every push.
 - Continuous integration: every push builds the debug APK on GitHub Actions and uploads it as
   the `OpenCraft-debug-apk` artifact.
 - Emulator run: the `Emulator smoke test` workflow also installs that APK on an emulator, plays

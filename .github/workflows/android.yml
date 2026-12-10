@@ -26,6 +26,9 @@ jobs:
       - name: Check registry keys
         run: python3 tools/parity/check_registry.py
 
+      - name: Run engine checks on the JVM
+        run: bash tools/harness/run.sh
+
       - name: Validate GLSL shaders
         run: |
           (command -v glslangValidator >/dev/null 2>&1 \

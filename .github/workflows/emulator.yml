@@ -60,33 +60,7 @@ jobs:
           force-avd-creation: true
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -memory 3072
-          script: |
-            set +e
-            adb install -r app/build/outputs/apk/debug/app-debug.apk
-            adb logcat -c
-            adb shell am start -n dev.opencraft/.GameActivity
-            echo "waiting 30 s of gameplay"
-            sleep 30
-            echo "=== is the app process still alive? ==="
-            adb shell ps -A | grep opencraft || echo "process is gone"
-            echo "=== activity state ==="
-            adb shell dumpsys activity activities | grep -i -A2 opencraft | head -n 40
-            echo "=== the app's own heartbeat file ==="
-            adb shell run-as dev.opencraft cat files/state.txt || echo "no state file"
-            echo "=== the app's own crash file ==="
-            adb shell run-as dev.opencraft cat files/crash.txt || echo "no crash file"
-            echo "=== memory ==="
-            adb shell dumpsys meminfo dev.opencraft | head -n 30
-            adb shell screencap -p /sdcard/shot.png
-            adb pull /sdcard/shot.png screenshot.png
-            adb logcat -d -v brief > logcat.txt
-            echo "=== logcat: crashes, OpenGL and memory ==="
-            grep -E "AndroidRuntime|FATAL|opencraft|OutOfMemory|libc |DEBUG :|E/GL|OpenGL|lowmemorykiller|ANR in|am_kill" \
-              logcat.txt | tail -n 400
-            echo "=== end of logcat excerpt ==="
-            echo "=== full crash section from logcat, if any ==="
-            grep -A40 -E "FATAL EXCEPTION|Fatal signal|OutOfMemoryError" logcat.txt | head -n 200
-            echo "=== end of crash section ==="
+          script: bash tools/harness/emulator_run.sh
 
       - name: Upload the run's evidence
         if: always()
@@ -96,5 +70,7 @@ jobs:
           path: |
             logcat.txt
             screenshot.png
-            build.log
+            state.txt
+            crash.txt
+            meminfo.txt
           if-no-files-found: warn

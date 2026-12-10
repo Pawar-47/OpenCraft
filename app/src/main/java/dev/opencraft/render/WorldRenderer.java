@@ -81,6 +81,9 @@ public final class WorldRenderer implements GLSurfaceView.Renderer {
         if (next == null || next == world) return;
         pendingWorld = null;
         world = next;
+        for (ChunkMeshBuilder.ChunkMeshes dropped : meshes.values()) {
+            dropped.release();
+        }
         meshes.clear();
         if (program != null && atlas != null) {
             primeNearbyChunks();
@@ -99,6 +102,9 @@ public final class WorldRenderer implements GLSurfaceView.Renderer {
             GLES20.glClearColor(0.05f, 0.07f, 0.12f, 1f);
             GLES20.glDisable(GLES20.GL_CULL_FACE);
             GLES20.glEnable(GLES20.GL_DEPTH_TEST);
+            // Vertex buffer names belong to the context that created them, so a new surface
+            // starts with no meshes; they are rebuilt as the chunks stream in.
+            meshes.clear();
             program = new ShaderProgram();
             atlas = new TextureAtlas();
             sky = new SkyRenderer();
@@ -114,6 +120,12 @@ public final class WorldRenderer implements GLSurfaceView.Renderer {
         lastFrameNanos = System.nanoTime();
     }
 
+    /** Puts a rebuilt chunk mesh in and frees the vertex buffer it replaces. */
+    private void putMesh(long key, ChunkMeshBuilder.ChunkMeshes built) {
+        ChunkMeshBuilder.ChunkMeshes previous = meshes.put(key, built);
+        if (previous != null) previous.release();
+    }
+
     /** Light and mesh the spawn chunk once, so the first frame has ground under the player. */
     private void primeNearbyChunks() {
         int centerX = ((int) Math.floor(player.x)) >> 4;
@@ -121,7 +133,7 @@ public final class WorldRenderer implements GLSurfaceView.Renderer {
         Chunk chunk = world.getChunk(centerX, centerZ);
         if (chunk == null) return;
         LightEngine.lightChunk(chunk);
-        meshes.put(Chunk.key(chunk.x, chunk.z), ChunkMeshBuilder.build(world, chunk, atlas));
+        putMesh(Chunk.key(chunk.x, chunk.z), ChunkMeshBuilder.build(world, chunk, atlas));
         chunk.dirty = false;
     }
 
@@ -230,7 +242,7 @@ public final class WorldRenderer implements GLSurfaceView.Renderer {
             }
             long standingKey = Chunk.key(centerX, centerZ);
             if (meshes.get(standingKey) == null || standing.dirty) {
-                meshes.put(standingKey, ChunkMeshBuilder.build(world, standing, atlas));
+                putMesh(standingKey, ChunkMeshBuilder.build(world, standing, atlas));
                 standing.dirty = false;
             }
         }
@@ -260,7 +272,7 @@ public final class WorldRenderer implements GLSurfaceView.Renderer {
                     }
                     long key = Chunk.key(chunk.x, chunk.z);
                     if (meshes.get(key) == null || chunk.dirty) {
-                        meshes.put(key, ChunkMeshBuilder.build(world, chunk, atlas));
+                        putMesh(key, ChunkMeshBuilder.build(world, chunk, atlas));
                         chunk.dirty = false;
                         meshBudget--;
                     }
@@ -274,6 +286,7 @@ public final class WorldRenderer implements GLSurfaceView.Renderer {
             int cx = Chunk.keyX(entry.getKey());
             int cz = Chunk.keyZ(entry.getKey());
             if (Math.abs(cx - centerX) > VIEW_CHUNKS + 1 || Math.abs(cz - centerZ) > VIEW_CHUNKS + 1) {
+                entry.getValue().release();
                 iterator.remove();
             }
         }

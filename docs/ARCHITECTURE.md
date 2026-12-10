@@ -101,7 +101,10 @@ are already in place for the next optimisation pass.
   (grains, planks, bark, rings, leaves, ore speckles, mortar, glass edges, wool weave, metal
   streaks, plant silhouettes, crop rows) with a deterministic per-pixel hash.
 - Vertex format: position (3), atlas UV (2), sky light (1), block light (1), tint (3), 40 bytes
-  per vertex, drawn with client-side direct float buffers.
+  per vertex, uploaded into a vertex buffer object per mesh through one shared staging buffer.
+  A mesh used to be a client-side direct float buffer, which kept every mesh twice — once in
+  native memory and again in the driver — and that duplication, not the chunk data, was the
+  largest allocation in the process.
 - The shader discards below an alpha test, multiplies the texel by the vertex tint and by
   `max(skyLight * daylight, blockLight)`, and mixes toward the fog colour with distance.
 - `LightEngine` fills sky light per column (15 down to the first opaque block) and flood fills
