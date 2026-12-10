@@ -39,9 +39,24 @@ PAGES = {
 }
 
 BULLET_LINK = re.compile(r"^[#*:;]+\s*\[\[([^\]\|#]+)(?:\|[^\]]*)?\]\]")
-NAMESPACE = re.compile(r"^(file|image|category|template|special|help|tutorial|wikipedia|wikt):",
-                       re.IGNORECASE)
+# The wiki lists content in three shapes: plain internal links, external links to
+# minecraft.wiki/w/Name, and link templates such as {{BlockLink|Name}}.
+LINK_PATTERNS = [
+    re.compile(r"\[\[([^\]\|#]+?)(?:\|[^\]]*)?\]\]"),
+    re.compile(r"\[https?://minecraft\.wiki/w/([A-Za-z0-9_%\.\-]+?)(?:\s[^\]]*)?\]"),
+    re.compile(r"\{\{[A-Za-z]*[Ll]ink\|([A-Za-z0-9_ '\.\-]+?)(?:\|[^}]*)?\}\}"),
+]
+NAMESPACE = re.compile(r"^(file|image|category|template|special|help|tutorial|wikipedia|wikt"
+                       r"|module|user|talk|forum|mcwiki):", re.IGNORECASE)
 PARENTHETICAL = re.compile(r"\s*\([^)]*\)\s*$")
+# Article titles that appear on every page but are not content entries.
+NOISE = {
+    "java edition", "bedrock edition", "legacy console edition", "new nintendo 3ds edition",
+    "minecraft education", "minecraftedu", "china edition", "joke versions",
+    "planned versions", "development versions", "version history", "main article",
+    "see also", "navigation", "references", "issues", "gallery", "history", "trivia",
+    "quotes", "videos", "achievements", "advancements", "categories", "editions",
+}
 
 
 def fetch_wikitext(page, retries=3):
@@ -70,17 +85,21 @@ def fetch_wikitext(page, retries=3):
 
 def entries(wikitext):
     found = set()
-    for line in wikitext.splitlines():
-        match = BULLET_LINK.match(line)
-        if not match:
-            continue
-        title = match.group(1).strip()
-        if not title or NAMESPACE.match(title):
-            continue
-        title = PARENTHETICAL.sub("", title).strip()
-        if not title:
-            continue
-        found.add(title)
+    for pattern in LINK_PATTERNS:
+        for match in pattern.finditer(wikitext):
+            title = match.group(1).strip().replace("%27", "'").replace("_", " ")
+            if not title or NAMESPACE.match(title):
+                continue
+            if "%" in title or "§" in title or title.startswith("#"):
+                continue
+            title = PARENTHETICAL.sub("", title).strip()
+            if not title or not title[0].isalnum():
+                continue
+            if title.lower() in NOISE:
+                continue
+            if "edition" in title.lower():
+                continue
+            found.add(title)
     return sorted(found)
 
 

@@ -69,6 +69,8 @@ def read_catalogue(category):
 
 def read_java(files, patterns):
     keys = set()
+    if isinstance(files, pathlib.Path):
+        files = [files]
     for path in files:
         if not path.is_file():
             raise SystemExit("missing source file: %s" % path)
