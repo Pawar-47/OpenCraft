@@ -109,7 +109,7 @@ public final class WorldRenderer implements GLSurfaceView.Renderer {
 
     @Override
     public void onDrawFrame(GL10 gl) {
-        if (program == null) {
+        if (program == null || atlas == null || sky == null || hud == null || entities == null) {
             GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT | GLES20.GL_DEPTH_BUFFER_BIT);
             return;
         }
