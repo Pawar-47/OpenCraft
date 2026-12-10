@@ -24,7 +24,18 @@ jobs:
           gradle-version: '8.7'
 
       - name: Compile debug APK
-        run: gradle :app:assembleDebug --stacktrace
+        run: |
+          set -o pipefail
+          for attempt in 1 2 3 4; do
+            if gradle :app:assembleDebug --stacktrace; then
+              echo "build succeeded on attempt $attempt"
+              exit 0
+            fi
+            echo "attempt $attempt failed; backing off before retry"
+            sleep $((attempt * 25))
+          done
+          echo "all build attempts failed" >&2
+          exit 1
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
