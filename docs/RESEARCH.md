@@ -114,6 +114,25 @@ Three layers, in order of trust:
 A row in `docs/INVENTORY.md` moves to `DONE` only when layers 1 and 2 cover it and layer 3 has
 been run for it.
 
+## 6b. Measured from a local reference client
+
+A copy of the reference client can be placed in `client/` on the machine doing the work. It is
+Mojang's proprietary build, so `.gitignore` keeps it out of this repository, nothing from it is copied
+or packaged, and it is only read for the names and counts the reference registers. `docs/CLIENT-CATALOG.md`
+records the measurement and `tools/parity/read_client.py` reproduces it from the folder.
+
+The copy that was measured is **26.3-pre-1** (world version `5017`, resource pack `97.1`, data pack
+`119.0`, build time 2026-09-01), not the pinned `26.4`. Its counts are a lower bound for the pin: they
+miss what 26.4 added and still carry what 26.4 removed. Measured, from the registry files themselves:
+**1288 blocks**, **1658 items**, **67 biomes**, **2042 recipes**, **1447 loot tables**, **296 block
+tags** and **43 enchantments**.
+
+The block list is one file per block, so its names are exact where the wiki extraction was
+over-inclusive (247) or under-extracted. That makes the missing block ids a concrete work queue, grouped
+by geometry family: doors, trapdoors, fence gates, buttons, pressure plates, signs, hanging signs,
+shelves, beds, banners, candles, coral fans, the copper fittings and the coloured cube families. The
+coloured carpets, glazed terracotta and shulker boxes for 26.3-pre-1 are filled in this change.
+
 ## 7. Deliberate deviations, recorded
 
 - **Seed parity is not a goal.** The reference generates from its own noise stack; reproducing
@@ -122,6 +141,9 @@ been run for it.
   documented decision, not an omission.
 - **Assets are original.** Textures, models, sounds and interface art must be generated or
   licensed. "At par" means the same content and behaviour, not copied files.
+- **`ice_caves` is ours.** The reference's biome registry has 67 entries and no ice cave biome. That
+  one type exists here because the ice cave set was authored for this project; it is listed with the
+  reference's 67 in `docs/CLIENT-CATALOG.md` rather than being presented as a reference biome.
 - **Desktop-free.** Controls, UI scale and options are adapted to touch, as required; that is a
   platform translation, not a scope reduction.
 

@@ -44,8 +44,8 @@ State: `PARTIAL` · code: `world/gen/Biomes.java`, `world/gen/Biome.java`, `worl
 
 | Entry | State | Notes |
 | --- | --- | --- |
-| Biome registry: 64 entries registered (54 Overworld, 5 Nether, 5 End) | `PARTIAL` | Reference 26.4 has 67 biome types: 56 Overworld, 5 Nether, 5 End, plus one void-only type |
-| Biomes added after the old 1.20 pin: `pale_garden`, `dappled_forest` (data and climate selection) | `PARTIAL` | Surface selection works; their structures, mobs and sounds do not exist |
+| Biome registry: 68 entries registered (all 67 reference types plus one deliberate addition, `ice_caves`) | `DONE` | `docs/CLIENT-CATALOG.md` measures the reference at 67: 56 Overworld, 5 Nether, 5 End and one void-only type; `ice_caves` is ours and is recorded as a deviation |
+| Biomes added after the old 1.20 pin: `pale_garden`, `dappled_forest` (data and climate selection), and the three deep oceans plus `the_void` (data and, for the oceans, depth selection) | `PARTIAL` | Surface selection works; their structures, mobs and sounds do not exist |
 | `sulfur_caves` (26.2) and `ice_caves` (26.4) | `PARTIAL` | Registered as data with surface materials and tints; not yet selected underground because cave biome selection is phase 4 |
 | Ocean, beach, forest, taiga, jungle, badlands, peaks, swamp, mushroom and cave biome data | `PARTIAL` | Present for the 1.20-era set; per-biome mob lists, structure lists, sounds and fog are phase 5-10 |
 | Climate table (temperature, humidity, elevation, river) selecting biomes | `PARTIAL` | `Biomes.pick`; the reference uses multi-noise parameter lists, phase 4 |

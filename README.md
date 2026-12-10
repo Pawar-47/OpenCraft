@@ -23,14 +23,16 @@ What runs today:
 - **World generation**: continental/erosion/ridge heightfield with rivers, 24 sections of
   build height (-64..319), caves, 14 ore/rock vein tables, and vegetation (eight tree shapes,
   flowers, grass, dead bushes, cacti).
-- **Biomes**: 64 biome entries (the reference has 67), including pale garden, dappled forest, sulfur
-  caves and ice caves. They carry their own climate, surface materials, vegetation identity and
-  tints; pale garden and dappled forest are selected by the climate table, while the two new cave
-  biomes are data only until cave biome selection exists.
+- **Biomes**: 68 biome entries: all 67 of the reference (including the void) plus `ice_caves`, which is
+  this project's own addition and is recorded as a deliberate deviation. They carry their own climate,
+  surface materials, vegetation identity and tints; pale garden and dappled forest are selected by the
+  climate table, the deep oceans are selected by depth and temperature, while the two cave biomes and the
+  void are data only until cave biome selection and a void dimension exist.
 - **Blocks**: a block registry with hardness, resistance, light, occlusion, liquid, plant,
   gravity and shape, plus per-position metadata in chunks. Stairs, slabs, walls, fences and panes
-  are real geometry with their own collision height: 744 block entries cover the stone, wood and
-  coloured sets.
+  are real geometry with their own collision height: 792 block entries cover the stone, wood and
+  coloured sets. `docs/CLIENT-CATALOG.md` is the measured catalogue of the reference (1288 blocks)
+  and the families still missing here.
 - **Items**: materials, food, tools and armour families generated from material tables, and one
   block item per placeable block.
 - **Crafting**: shaped (mirrored accepted) and shapeless recipes over a 3x3 grid, with a

@@ -7,3 +7,8 @@ local.properties
 captures/
 .externalNativeBuild/
 .cxx/
+
+# A copy of the reference client, if one is placed here for measurement. It is Mojang's
+# proprietary build: it is never committed, never packaged, and never copied into this project.
+# Tools in tools/parity/ only read it from this path to measure the reference.
+client/

@@ -11,6 +11,26 @@ Two scripts measure the distance between this repository and the pinned referenc
 Nothing here judges quality. It answers one question per category: **which entries does the
 reference have that this repository does not?**
 
+## A real client copy
+
+`read_client.py` measures a local copy of the reference client, which is more exact than the wiki
+extraction because the client has one file per block, per item and per biome. The folder is Mojang's
+proprietary build: it is ignored by git, never packaged and never copied from. The tool reads names,
+counts and state property keys only, and reports them against this project's tables.
+
+```bash
+python3 tools/parity/read_client.py                          # print the gap report
+python3 tools/parity/read_client.py --catalogue docs/CLIENT-CATALOG.md
+python3 tools/parity/read_client.py --write report.md         # the same report to a file
+python3 tools/parity/read_client.py --list-missing blocks     # just the missing block ids
+```
+
+It prints the version of the copy it read, so a measurement is never mistaken for the pinned reference;
+the copy measured so far is `26.3-pre-1`, a lower bound for the pin. It exits 2 when there is no copy to
+read, so it can sit in CI without the folder. Catalogue mode adds a family-by-family queue: each row is
+one geometry family (stairs, doors, trapdoors, banners and the rest) with the reference count, how many
+this project registers and how many are missing.
+
 ## Usage
 
 ```bash

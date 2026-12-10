@@ -32,6 +32,14 @@ public final class Biomes {
             .ground(Blocks.GRAVEL.id, Blocks.GRAVEL.id, Blocks.GRAVEL.id).cover(0f, 0f, 0).tints(0x8EB971, 0x71A74D, 0x3D57D6);
     public static final Biome FROZEN_OCEAN = biome("frozen_ocean", "Frozen Ocean", "ocean", -0.7f, 0.5f)
             .ground(Blocks.GRAVEL.id, Blocks.GRAVEL.id, Blocks.GRAVEL.id).snow().cover(0f, 0f, 0).tints(0x80B497, 0x60A17B, 0x3938C9);
+    // The three deep ocean variants, measured against the reference client's biome registry:
+    // they are separate biomes there, not a depth flag on the shallow ones.
+    public static final Biome DEEP_COLD_OCEAN = biome("deep_cold_ocean", "Deep Cold Ocean", "ocean", 0.2f, 0.5f)
+            .ground(Blocks.GRAVEL.id, Blocks.GRAVEL.id, Blocks.GRAVEL.id).cover(0f, 0f, 0).tints(0x8EB971, 0x71A74D, 0x3D57D6);
+    public static final Biome DEEP_FROZEN_OCEAN = biome("deep_frozen_ocean", "Deep Frozen Ocean", "ocean", -0.7f, 0.5f)
+            .ground(Blocks.GRAVEL.id, Blocks.GRAVEL.id, Blocks.GRAVEL.id).snow().cover(0f, 0f, 0).tints(0x80B497, 0x60A17B, 0x3938C9);
+    public static final Biome DEEP_LUKEWARM_OCEAN = biome("deep_lukewarm_ocean", "Deep Lukewarm Ocean", "ocean", 0.6f, 0.5f)
+            .ground(Blocks.SAND.id, Blocks.SAND.id, Blocks.SAND.id).cover(0f, 0f, 0).tints(0x8EB971, 0x71A74D, 0x45ADF2);
     public static final Biome RIVER = biome("river", "River", "river", 0.5f, 0.5f)
             .ground(Blocks.SAND.id, Blocks.SAND.id, Blocks.SAND.id).cover(0f, 0f, 0).tints(0x8EB971, 0x71A74D, 0x3F76E4);
     public static final Biome FROZEN_RIVER = biome("frozen_river", "Frozen River", "river", -0.5f, 0.5f)
@@ -261,6 +269,13 @@ public final class Biomes {
     public static final Biome SMALL_END_ISLANDS = biome("small_end_islands", "Small End Islands", "the_end", 0.5f, 0.5f)
             .ground(Blocks.END_STONE.id, Blocks.END_STONE.id, Blocks.END_STONE.id).cover(0f, 0f, 0)
             .tints(0x8EB971, 0x71A74D, 0x62529E);
+    /**
+     * The reference's void biome. It is registered because the reference registers it, but no
+     * dimension of this game generates void terrain yet, so nothing selects it.
+     */
+    public static final Biome THE_VOID = biome("the_void", "The Void", "void", 0.5f, 0.5f)
+            .ground(Blocks.AIR.id, Blocks.AIR.id, Blocks.AIR.id).cover(0f, 0f, 0)
+            .tints(0x8EB971, 0x71A74D, 0x3F76E4);
 
     private Biomes() {
     }
@@ -284,8 +299,12 @@ public final class Biomes {
             return t < -0.45 ? FROZEN_RIVER : RIVER;
         }
         if (surfaceY < seaLevel - 24) {
-            if (t < -0.45) return FROZEN_OCEAN;
+            // Deep water picks a deep biome. The reference has a deep variant for the cold and
+            // lukewarm oceans and for the frozen one, so depth and temperature both decide.
+            if (t < -0.45) return DEEP_FROZEN_OCEAN;
             if (t > 0.7) return WARM_OCEAN;
+            if (t > 0.45) return DEEP_LUKEWARM_OCEAN;
+            if (t < -0.1) return DEEP_COLD_OCEAN;
             return DEEP_OCEAN;
         }
         if (surfaceY < seaLevel - 4) {

@@ -447,6 +447,20 @@ public final class Blocks {
         }
     }
 
+    static {
+        // Block families measured in the reference client's block state list
+        // (`tools/parity/read_client.py`): sixteen colours each, with the geometry the shape
+        // table already supports, so they stay real blocks rather than placeholder entries.
+        for (int i = 0; i < 16; i++) {
+            String color = COLORS[i];
+            int rgb = COLOR_RGB[i];
+            new Block0(color + "_carpet", rgb, TextureStyle.WOOL, 0.1f, 0.1f)
+                    .solid(false).opaque(false).cutout().shape(BlockShape.CARPET).build();
+            new Block0(color + "_glazed_terracotta", rgb, TextureStyle.CRAFTED, 1.4f, 1.4f).build();
+            new Block0(color + "_shulker_box", rgb, TextureStyle.CRAFTED, 2f, 2f).states(6).build();
+        }
+    }
+
     private Blocks() {
     }
 
@@ -592,6 +606,7 @@ public final class Blocks {
         Block0 replaceable() { inner.replaceable(); return this; }
         Block0 light(int v) { inner.light(v); return this; }
         Block0 states(int v) { inner.states(v); return this; }
-        Block build() { return inner.build(); }
+        Block0 shape(BlockShape v) { inner.shape(v); return this; }
+        Block0 build() { return inner.build(); }
     }
 }
