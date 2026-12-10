@@ -131,7 +131,6 @@ public final class GameActivity extends Activity {
         button.setText(label);
         button.setTextSize(11f);
         button.setAlpha(0.6f);
-        button.setMinWidth(0);
         button.setMinimumWidth(0);
         button.setPadding(10, 0, 10, 0);
         return button;

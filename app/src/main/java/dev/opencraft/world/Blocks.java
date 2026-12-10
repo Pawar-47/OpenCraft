@@ -438,6 +438,7 @@ public final class Blocks {
         Block0 cutout() { inner.cutout(); return this; }
         Block0 liquid() { inner.liquid(); return this; }
         Block0 gravity() { inner.gravity(); return this; }
+        Block0 replaceable() { inner.replaceable(); return this; }
         Block0 light(int v) { inner.light(v); return this; }
         Block0 states(int v) { inner.states(v); return this; }
         Block build() { return inner.build(); }
