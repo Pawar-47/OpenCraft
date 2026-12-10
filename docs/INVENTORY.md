@@ -313,7 +313,7 @@ These rows cover the systems the categories above depend on.
 | Ambient occlusion and smooth lighting | `PLANNED` | Phase 3 |
 | Transparent render pass | `DONE` | Separate liquid mesh with blending, water alpha and underwater tint |
 | Biome colour blending into vertex colours | `PARTIAL` | Foliage and water tints are per 4x4 cell per chunk; no smoothing across the border |
-| HUD (crosshair, hotbar icons, health, hunger, debug overlay) | `PARTIAL` | Crosshair, hotbar with block colours, health, hunger, flight indicator and a debug text overlay (position, biome, time, mob and item counts) exist; full item icons, inventory screen, chat and menus are phase 3 |
+| HUD (crosshair, hotbar icons, health, hunger, debug overlay) | `PARTIAL` | Crosshair, hotbar with block colours, health, hunger, flight indicator and a debug text overlay (position, biome, time, mob and item counts, vertices, frame rate, heap) exist; full item icons, inventory screen, chat and menus are phase 3 |
 | Text rendering and font atlas | `PARTIAL` | A built-in 3x5 bitmap font covers digits, uppercase letters and punctuation; no Unicode, no styling, no translation |
 | Audio engine | `PLANNED` | Phase 10 |
 | Save-on-background and level migration | `PARTIAL` | Saves on a daemon thread; evicted chunk writes still run on the render thread; atomic chunk writes and migration hooks phase 12 |

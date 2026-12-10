@@ -62,6 +62,9 @@ public final class WorldRenderer implements GLSurfaceView.Renderer {
     private long lastFrameNanos;
     private double accumulator;
     private int frames;
+    private int fpsFrames;
+    private float framesPerSecond;
+    private long fpsWindowNanos;
     private int meshCount;
     private int drawnVertices;
     private boolean eyeInsideBlock;
@@ -164,6 +167,7 @@ public final class WorldRenderer implements GLSurfaceView.Renderer {
             Diagnostics.stage("render");
             render();
             frames++;
+            updateFrameRate();
             Diagnostics.stage("idle");
             if (Diagnostics.heartbeatDue()) {
                 Diagnostics.heartbeat(stateLine());
@@ -198,6 +202,29 @@ public final class WorldRenderer implements GLSurfaceView.Renderer {
         if (ticks == 0) {
             accumulator = Math.min(accumulator, TICK_SECONDS);
         }
+    }
+
+    /** One line for the HUD: the frame rate over the last half second and the heap in use. */
+    private void updateFrameRate() {
+        fpsFrames++;
+        long now = System.nanoTime();
+        if (fpsWindowNanos == 0) {
+            fpsWindowNanos = now;
+            return;
+        }
+        long elapsed = now - fpsWindowNanos;
+        if (elapsed < 500_000_000L) return;
+        framesPerSecond = fpsFrames * 1_000_000_000f / elapsed;
+        fpsFrames = 0;
+        fpsWindowNanos = now;
+    }
+
+    /** Frame rate and heap, so a screenshot from a phone reports how the build is doing. */
+    private String performanceLine() {
+        Runtime runtime = Runtime.getRuntime();
+        long used = (runtime.totalMemory() - runtime.freeMemory()) / (1024L * 1024L);
+        long max = runtime.maxMemory() / (1024L * 1024L);
+        return "FPS " + Math.round(framesPerSecond) + " HEAP " + used + "MB OF " + max + "MB";
     }
 
     /** One line describing the loop, for the heartbeat file. */
@@ -416,7 +443,8 @@ public final class WorldRenderer implements GLSurfaceView.Renderer {
         GLES20.glDepthMask(true);
         GLES20.glDisable(GLES20.GL_BLEND);
 
-        hud.draw(player, world, aspect, meshCount, drawnVertices, eyeInsideBlock);
+        hud.draw(player, world, aspect, meshCount, drawnVertices, eyeInsideBlock,
+                performanceLine());
     }
 
     private static float clamp01(float value) {

@@ -85,7 +85,7 @@ public final class HudRenderer {
     }
 
     public void draw(Player player, World world, float aspect, int chunks, int vertices,
-                     boolean insideBlock) {
+                     boolean insideBlock, String performance) {
         this.aspect = aspect;
         size = 0;
 
@@ -153,6 +153,8 @@ public final class HudRenderer {
                 -0.97f, 0.70f, 0.011f, 0.9f, 0.9f, 0.9f, 0.8f);
         text("VERTS " + vertices + " EYE " + (insideBlock ? "IN BLOCK" : "FREE"),
                 -0.97f, 0.62f, 0.011f, 0.9f, 0.95f, 0.9f, 0.8f);
+        // Frame rate and heap, so a screenshot from a phone says how the build is doing.
+        text(performance, -0.97f, 0.54f, 0.011f, 0.95f, 0.9f, 0.7f, 0.8f);
 
         ItemStack selected = player.inventory.selectedStack();
         if (selected != null) {
