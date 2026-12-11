@@ -274,10 +274,11 @@ public final class HudRenderer {
             drawPlayerArea(gui, pixelX, pixelY);
             for (int slot = 0; slot < 4; slot++) {
                 drawSlotAt(gui.screenX(CraftingScreen.armourX(slot) + 9f, aspect),
-                        gui.screenY(CraftingScreen.armourY(slot) + 9f), null);
+                        gui.screenY(CraftingScreen.armourY(slot) + 9f),
+                        player.inventory.getArmor(slot));
             }
             drawSlotAt(gui.screenX(CraftingScreen.offhandX() + 9f, aspect),
-                    gui.screenY(CraftingScreen.offhandY() + 9f), null);
+                    gui.screenY(CraftingScreen.offhandY() + 9f), player.inventory.getOffhand());
         }
 
         for (int i = 0; i < gui.gridSlots(); i++) {
@@ -287,6 +288,8 @@ public final class HudRenderer {
         for (int i = 0; i < CraftingScreen.INVENTORY_SLOTS; i++) {
             drawSlot(gui, CraftingScreen.FIRST_INVENTORY + i, player.inventory.get(i));
         }
+        // The active hotbar slot is marked, as the reference marks it.
+        drawSlotSelection(gui, CraftingScreen.FIRST_INVENTORY + 27 + player.inventory.selected);
 
         ItemStack cursor = gui.cursor;
         if (cursor != null) {
@@ -343,6 +346,18 @@ public final class HudRenderer {
         float cx = gui.screenX(CraftingScreen.slotX(index, gui.table) + 9f, aspect);
         float cy = gui.screenY(CraftingScreen.slotY(index, gui.table) + 9f);
         drawSlotAt(cx, cy, stack);
+    }
+
+    /** The light overlay the reference draws over the active hotbar slot. */
+    private void drawSlotSelection(CraftingScreen gui, int index) {
+        float cx = gui.screenX(CraftingScreen.slotX(index, gui.table) + 9f, aspect);
+        float cy = gui.screenY(CraftingScreen.slotY(index, gui.table) + 9f);
+        float pixelX = CraftingScreen.pixelWidth(aspect);
+        float pixelY = CraftingScreen.pixelHeight();
+        rect(cx, cy, CraftingScreen.itemHalfWidth(aspect) + pixelX * 3f,
+                CraftingScreen.itemHalfHeight() + pixelY * 3f, 1f, 1f, 1f, 0.22f);
+        rect(cx, cy, CraftingScreen.itemHalfWidth(aspect) + pixelX,
+                CraftingScreen.itemHalfHeight() + pixelY, 1f, 1f, 1f, 0.22f);
     }
 
     /** A slot frame: #8B8B8B inside, a dark top left edge and a white bottom right one. */
