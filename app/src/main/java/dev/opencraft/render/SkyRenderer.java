@@ -29,9 +29,13 @@ public final class SkyRenderer {
                     + "}\n";
 
     private static final String FRAGMENT_SOURCE =
-            // mediump, not highp: highp in a fragment shader is optional in GLES2 and some
-            // phone GPUs refuse to compile it, which would kill the app at start up.
-            "precision mediump float;\n"
+            // highp where the GPU has it, mediump elsewhere: asking for highp outright is refused
+            // by GPUs without it, and mediump alone loses the precision the disc edges need.
+            "#ifdef GL_FRAGMENT_PRECISION_HIGH\n"
+                    + "precision highp float;\n"
+                    + "#else\n"
+                    + "precision mediump float;\n"
+                    + "#endif\n"
                     + "varying vec3 vDir;\n"
                     + "uniform vec3 uSkyTop;\n"
                     + "uniform vec3 uSkyHorizon;\n"
@@ -40,8 +44,13 @@ public final class SkyRenderer {
                     + "uniform float uStarStrength;\n"
                     + "uniform float uUnderwater;\n"
                     + "uniform vec3 uWaterColor;\n"
+                    + "// Bounded hash: every step stays below 64, so the value a cell gets is the same\n"
+                    + "// on a GPU with highp and on one with only mediump. sin() of a large argument\n"
+                    + "// is what made the star field differ machine to machine.\n"
                     + "float hash(vec3 p) {\n"
-                    + "  return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453);\n"
+                    + "  p = fract(p * 0.1031);\n"
+                    + "  p += dot(p, p.yzx + 33.33);\n"
+                    + "  return fract((p.x + p.y) * p.z);\n"
                     + "}\n"
                     + "void main() {\n"
                     + "  vec3 d = normalize(vDir);\n"
@@ -57,7 +66,9 @@ public final class SkyRenderer {
                     + "  // radial distance into noise, which drew discs away from the sun.\n"
                     + "  float sunRadial = sunFacing > 0.05\n"
                     + "      ? length(vec2(dot(d, sunRight), dot(d, sunUp))) / sunFacing : 99.0;\n"
-                    + "  float above = d.y > -0.02 ? 1.0 : 0.0;\n"
+                    + "  // Fade the discs out over the last few degrees above the horizon instead of\n"
+                    + "  // switching them off: the hard step cut the sun into a half disc that popped.\n"
+                    + "  float above = smoothstep(-0.06, 0.04, d.y);\n"
                     + "  float sunDisc = above * (1.0 - smoothstep(0.030, 0.042, sunRadial));\n"
                     + "  vec3 moonDir = -sunDir;\n"
                     + "  vec3 moonRight = normalize(cross(moonDir, reference));\n"
@@ -69,9 +80,10 @@ public final class SkyRenderer {
                     + "  color += uSunColor * sunDisc * 2.6;\n"
                     + "  color += uSunColor * pow(max(sunFacing, 0.0), 12.0) * 0.22 * above;\n"
                     + "  color += vec3(0.86, 0.9, 1.0) * moonDisc * 2.0;\n"
-                    + "  if (uStarStrength > 0.001 && up > 0.0) {\n"
+                    + "  float starFade = smoothstep(0.0, 0.08, d.y);\n"
+                    + "  if (uStarStrength > 0.001 && starFade > 0.001) {\n"
                     + "    vec3 grid = floor(d * 240.0);\n"
-                    + "    if (hash(grid) > 0.9982) color += vec3(uStarStrength);\n"
+                    + "    if (hash(grid) > 0.9982) color += vec3(uStarStrength * starFade);\n"
                     + "  }\n"
                     + "  color = mix(color, uWaterColor, uUnderwater);\n"
                     + "  gl_FragColor = vec4(color, 1.0);\n"
