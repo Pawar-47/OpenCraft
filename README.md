@@ -48,7 +48,10 @@ What runs today:
 - **Rendering**: GLES2 with a procedurally painted 512x512 atlas, exposed-face chunk meshing,
   cross models for plants, a procedural sky that follows the day/night cycle (gradient, sun, moon,
   stars), a transparent liquid pass with underwater tint, per-biome foliage and water tints,
-  distance fog, day/night light level, and a HUD with crosshair, hotbar, health and hunger. Text
+  distance fog, day/night light level, and a HUD with crosshair, hotbar, health and hunger. The
+  hotbar and the two status rows use the reference's own GUI pixels: a 182 by 22 hotbar with nine
+  20 pixel slots and a 24 pixel selection frame, and ten 9 pixel hearts and ten 9 pixel hunger
+  icons per row, 8 pixels apart and 39 pixels above the bottom. Text
   is drawn with a built-in 3x5 bitmap font: position, biome, time, mob and item counts, and the
   selected item's name.
 - **Lighting**: sky light filled per column (15 to the first opaque block) and block light flood
