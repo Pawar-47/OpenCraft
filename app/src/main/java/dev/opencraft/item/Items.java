@@ -132,6 +132,7 @@ public final class Items {
     public static final Item PUMPKIN_SEEDS = mat("pumpkin_seeds", 64);
     public static final Item NETHER_WART_ITEM = mat("nether_wart", 64);
     public static final Item SNOWBALL = mat("snowball", 16);
+    public static final Item ICE_BALL = mat("ice_ball", 16);
     public static final Item HONEYCOMB = mat("honeycomb", 64);
     public static final Item HONEY_BOTTLE = mat("honey_bottle", 16);
     public static final Item PHANTOM_MEMBRANE = mat("phantom_membrane", 64);

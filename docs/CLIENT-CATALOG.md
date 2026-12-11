@@ -11,17 +11,18 @@ and writes the gap report; it is a report, not a gate, so CI runs without the fo
 
 | Field | Value |
 | --- | --- |
-| id | `26.3-pre-1` |
-| name | 26.3 Pre-Release 1 |
-| world (data) version | `5017` |
-| resource pack format | `97.1` |
-| data pack format | `119.0` |
-| build time | 2026-09-01 |
+| id | `26.4.1-rc-1` |
+| name | 26.4.1 Release Candidate 1 |
+| world (data) version | `5137` |
+| resource pack format | `104.0` |
+| data pack format | `129.0` |
+| build time | 2026-12-10 |
 | signature | `META-INF/MOJANGCS.RSA`, `net/minecraft/**` classes, `data/minecraft/**` |
 
-This is **not** the pinned `26.4` (`docs/RESEARCH.md`): it is the pre-release before it. Its counts
-are therefore a lower bound for the pin — content that 26.4 added is not in this copy, and content 26.4
-removed is still counted here. Every row below says which version it was measured against.
+This is the **pinned reference series itself**: its pack formats match the pin in `docs/RESEARCH.md`
+(`104.0` / `129.0`) and its world version is one past the pinned data version `5136`. An earlier
+measurement on a `26.3-pre-1` copy recorded 1288 blocks and 67 biomes; the differences below are what
+26.4 added.
 
 ## Registry totals
 
@@ -30,13 +31,18 @@ entry count.
 
 | Registry | Reference | Where it lives in the client |
 | --- | --- | --- |
-| Blocks | **1288** | `assets/minecraft/blockstates/*.json` |
-| Items | **1658** | `assets/minecraft/items/*.json` |
-| Biomes | **67** | `data/minecraft/worldgen/biome/*.json` |
-| Recipes | **2042** | `data/minecraft/recipe/**` |
-| Loot tables | **1447** | `data/minecraft/loot_table/**` |
-| Block tags | **296** | `data/minecraft/tags/block/*.json` |
+| Blocks | **1313** | `assets/minecraft/blockstates/*.json` |
+| Items | **1686** | `assets/minecraft/items/*.json` |
+| Biomes | **68** | `data/minecraft/worldgen/biome/*.json` |
+| Recipes | **2107** | `data/minecraft/recipe/**` |
+| Loot tables | **1473** | `data/minecraft/loot_table/**` |
+| Block tags | **305** | `data/minecraft/tags/block/*.json` |
 | Enchantments | **43** | `data/minecraft/enchantment/*.json` |
+
+The 68th biome is `ice_caves`, which the 26.3 copy did not register: climate temperature `0.0`,
+downfall `0.0`, water and fog `#14559b`, snow layers, ice crystals, icicle clusters and an ice crevasse
+among its features, and a new hostile `frostbite` beside the other monsters, dropping `rotten_flesh`
+(0-2) and `ice_ball` (0-3) per its entity loot table.
 
 The client also carries 44 data directories besides blocks and items, including `advancement`,
 `damage_type`, `enchantment_provider`, `instrument`, `jukebox_song`, `painting_variant`, `predicate`,
@@ -46,13 +52,13 @@ The client also carries 44 data directories besides blocks and items, including 
 
 | Registry | Ours | Reference | State |
 | --- | --- | --- | --- |
-| Biomes | 68 | 67 | `DONE` for the reference set: all 67 ids are registered, plus `ice_caves`, which is our own addition and is recorded as a deliberate deviation |
-| Blocks | 792 | 1288 | `PARTIAL`: the missing 496 are listed by family below |
-| Items | block items are generated per block, plus materials, food, tools and armour | 1658 | `PARTIAL` |
-| Recipes | shaped and shapeless over 3x3 | 2042 | `PARTIAL` |
-| Loot tables | none | 1447 | `PLANNED` |
+| Biomes | 68 | 68 | `DONE` for the reference set: all 68 ids are registered, and `ice_caves` now carries the reference's measured climate |
+| Blocks | 792 | 1313 | `PARTIAL`: the missing 521 are listed by family below |
+| Items | block items are generated per block, plus materials, food, tools and armour | 1686 | `PARTIAL` |
+| Recipes | shaped and shapeless over 3x3 | 2107 | `PARTIAL` |
+| Loot tables | none | 1473 | `PLANNED` |
 | Enchantments | none | 43 | `PLANNED` |
-| Block tags | none | 296 | `PLANNED` |
+| Block tags | none | 305 | `PLANNED` |
 
 ## Block families still missing
 

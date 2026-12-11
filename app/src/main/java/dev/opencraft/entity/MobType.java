@@ -78,6 +78,12 @@ public final class MobType {
     public static final MobType CREEPER = new MobType("creeper", "Creeper", 20f, 0.6f, 1.7f, 1.1f,
             0x5AA85A, 0x6AB86A, true, "gunpowder", 1);
 
+    // The 26.4 ice cave hostile, measured from the reference: it spawns in ice_caves beside the
+    // other monsters and drops rotten flesh and ice balls (entity loot table). Its health, size
+    // and speed are approximations until its entity definition is measured.
+    public static final MobType FROSTBITE = new MobType("frostbite", "Frostbite", 20f, 0.6f, 1.8f, 1.05f,
+            0x9AC8E8, 0xC8E8F8, true, "ice_ball", 1);
+
     // Water life: it swims in three dimensions and spawns inside a water column.
     public static final MobType COD = new MobType("cod", "Cod", 3f, 0.5f, 0.4f, 1.3f,
             0x9C8A6A, 0xB8A888, false, "cod", 1).aquatic();

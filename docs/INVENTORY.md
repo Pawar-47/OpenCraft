@@ -44,7 +44,7 @@ State: `PARTIAL` · code: `world/gen/Biomes.java`, `world/gen/Biome.java`, `worl
 
 | Entry | State | Notes |
 | --- | --- | --- |
-| Biome registry: 68 entries registered (all 67 reference types plus one deliberate addition, `ice_caves`) | `DONE` | `docs/CLIENT-CATALOG.md` measures the reference at 67: 56 Overworld, 5 Nether, 5 End and one void-only type; `ice_caves` is ours and is recorded as a deviation |
+| Biome registry: 68 entries registered, all 68 of the reference (26.4) | `DONE` | `docs/CLIENT-CATALOG.md` measures the reference at 68: 56 Overworld, 5 Nether, 5 End, plus `ice_caves`, the three deep oceans and the void; the ice cave climate is measured from the reference |
 | Biomes added after the old 1.20 pin: `pale_garden`, `dappled_forest` (data and climate selection), and the three deep oceans plus `the_void` (data and, for the oceans, depth selection) | `PARTIAL` | Surface selection works; their structures, mobs and sounds do not exist |
 | `sulfur_caves` (26.2) and `ice_caves` (26.4) | `PARTIAL` | Registered as data with surface materials and tints; not yet selected underground because cave biome selection is phase 4 |
 | Ocean, beach, forest, taiga, jungle, badlands, peaks, swamp, mushroom and cave biome data | `PARTIAL` | Present for the 1.20-era set; per-biome mob lists, structure lists, sounds and fog are phase 5-10 |
@@ -89,7 +89,7 @@ State: `PARTIAL` · code: `entity/MobType.java`, `entity/Mob.java`, `entity/MobM
 
 | Entry | State | Notes |
 | --- | --- | --- |
-| Mob registry with size, health, speed, colours, drop identity | `PARTIAL` | Nine kinds: pig, cow, sheep, chicken, rabbit, zombie, skeleton, spider, creeper |
+| Mob registry with size, health, speed, colours, drop identity | `PARTIAL` | Fifteen kinds: pig, cow, sheep, chicken, rabbit, zombie, skeleton, spider, creeper, frostbite (measured from the reference's ice cave biome and loot table, with approximated health and speed), cod, salmon, tropical fish, squid, dolphin |
 | Spawn cycle: passive on lit grass by day, hostile on dark ground at night, ring around the player, mob cap, despawn by distance | `PARTIAL` | Per-biome spawn weights and light-based rules are simplified |
 | Movement: gravity, block collision, wander, hostile chase within 16 blocks, step up | `DONE` | |
 | Mob models and animations | `PARTIAL` | Tinted boxes (body and head); part models, legs, head tracking and walk cycles are phase 5 |

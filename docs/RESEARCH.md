@@ -121,17 +121,23 @@ Mojang's proprietary build, so `.gitignore` keeps it out of this repository, not
 or packaged, and it is only read for the names and counts the reference registers. `docs/CLIENT-CATALOG.md`
 records the measurement and `tools/parity/read_client.py` reproduces it from the folder.
 
-The copy that was measured is **26.3-pre-1** (world version `5017`, resource pack `97.1`, data pack
-`119.0`, build time 2026-09-01), not the pinned `26.4`. Its counts are a lower bound for the pin: they
-miss what 26.4 added and still carry what 26.4 removed. Measured, from the registry files themselves:
-**1288 blocks**, **1658 items**, **67 biomes**, **2042 recipes**, **1447 loot tables**, **296 block
-tags** and **43 enchantments**.
+The copy that was measured is **26.4.1-rc-1** (world version `5137`, resource pack `104.0`, data pack
+`129.0`, build time 2026-12-10) — the pinned series itself, and its pack formats match the pin exactly.
+Measured, from the registry files themselves: **1313 blocks**, **1686 items**, **68 biomes**, **2107
+recipes**, **1473 loot tables**, **305 block tags** and **43 enchantments**.
+
+Two corrections came out of that measurement. The reference's biome registry has **68** entries, and
+`ice_caves` is one of them: an earlier measurement on a `26.3-pre-1` copy had found no ice cave biome,
+so the type had been recorded here as this project's own addition. Its real climate is measured now
+(temperature `0.0`, downfall `0.0`, water and fog `#14559b`, snow layers and ice crystals as features),
+and its new hostile `frostbite` is registered with the loot table it drops (`rotten_flesh`,
+`ice_ball`); its health, size and speed are approximations until its entity definition is measured.
 
 The block list is one file per block, so its names are exact where the wiki extraction was
 over-inclusive (247) or under-extracted. That makes the missing block ids a concrete work queue, grouped
 by geometry family: doors, trapdoors, fence gates, buttons, pressure plates, signs, hanging signs,
 shelves, beds, banners, candles, coral fans, the copper fittings and the coloured cube families. The
-coloured carpets, glazed terracotta and shulker boxes for 26.3-pre-1 are filled in this change.
+coloured carpets, glazed terracotta and shulker boxes are filled in this change.
 
 ## 7. Deliberate deviations, recorded
 
@@ -141,9 +147,10 @@ coloured carpets, glazed terracotta and shulker boxes for 26.3-pre-1 are filled 
   documented decision, not an omission.
 - **Assets are original.** Textures, models, sounds and interface art must be generated or
   licensed. "At par" means the same content and behaviour, not copied files.
-- **`ice_caves` is ours.** The reference's biome registry has 67 entries and no ice cave biome. That
-  one type exists here because the ice cave set was authored for this project; it is listed with the
-  reference's 67 in `docs/CLIENT-CATALOG.md` rather than being presented as a reference biome.
+- **`ice_caves` was ours, and then it was not.** A first measurement on a `26.3-pre-1` copy found no
+  ice cave biome in the reference, so the type had been recorded as this project's own addition. The
+  26.4 copy does register it, with its own climate and its own hostile, so it is now a measured
+  reference biome and the deviation note is withdrawn.
 - **Desktop-free.** Controls, UI scale and options are adapted to touch, as required; that is a
   platform translation, not a scope reduction.
 

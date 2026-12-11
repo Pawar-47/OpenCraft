@@ -230,9 +230,11 @@ public final class Biomes {
     public static final Biome SULFUR_CAVES = biome("sulfur_caves", "Sulfur Caves", "underground", 0.9f, 0.3f)
             .ground(Blocks.SULFUR.id, Blocks.CINNABAR.id, Blocks.SULFUR.id).cover(0.02f, 0f, Blocks.SULFUR_SPIKE.id)
             .tints(0xBFB755, 0xAEA42A, 0x6A5A2A);
-    public static final Biome ICE_CAVES = biome("ice_caves", "Ice Caves", "underground", -0.8f, 0.4f)
+    // Climate and water colour measured from the reference's ice_caves biome: temperature 0.0,
+    // downfall 0.0, water and fog #14559b, with snow layers and ice crystals as features.
+    public static final Biome ICE_CAVES = biome("ice_caves", "Ice Caves", "underground", 0f, 0f)
             .ground(Blocks.PACKED_ICE.id, Blocks.CALCITE.id, Blocks.PACKED_ICE.id).cover(0f, 0f, 0)
-            .tints(0x80B497, 0x60A17B, 0x2A4A8A).snow();
+            .tints(0x80B497, 0x60A17B, 0x14559B).snow();
 
     // ------------------------------------------------------------------ nether
 

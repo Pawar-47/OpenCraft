@@ -12,3 +12,4 @@ captures/
 # proprietary build: it is never committed, never packaged, and never copied into this project.
 # Tools in tools/parity/ only read it from this path to measure the reference.
 client/
+Client/

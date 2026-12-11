@@ -23,11 +23,12 @@ What runs today:
 - **World generation**: continental/erosion/ridge heightfield with rivers, 24 sections of
   build height (-64..319), caves, 14 ore/rock vein tables, and vegetation (eight tree shapes,
   flowers, grass, dead bushes, cacti).
-- **Biomes**: 68 biome entries: all 67 of the reference (including the void) plus `ice_caves`, which is
-  this project's own addition and is recorded as a deliberate deviation. They carry their own climate,
-  surface materials, vegetation identity and tints; pale garden and dappled forest are selected by the
-  climate table, the deep oceans are selected by depth and temperature, while the two cave biomes and the
-  void are data only until cave biome selection and a void dimension exist.
+- **Biomes**: 68 biome entries, all 68 of the reference (including `ice_caves`, the three deep oceans
+  and the void; the reference's own ice cave climate and water colour are measured in
+  `docs/CLIENT-CATALOG.md`). They carry their own climate, surface materials, vegetation identity and
+  tints; pale garden and dappled forest are selected by the climate table, the deep oceans are selected
+  by depth and temperature, while the cave biomes and the void are data only until cave biome selection
+  and a void dimension exist.
 - **Blocks**: a block registry with hardness, resistance, light, occlusion, liquid, plant,
   gravity and shape, plus per-position metadata in chunks. Stairs, slabs, walls, fences and panes
   are real geometry with their own collision height: 792 block entries cover the stone, wood and
@@ -50,8 +51,9 @@ What runs today:
   filled from emitters, so caves are dark and torches, glowstone and lava light their
   surroundings. Known gap: sky light does not yet bleed sideways into cave mouths, and there is no
   ambient occlusion.
-- **Mobs**: fourteen mob kinds — pig, cow, sheep, chicken and rabbit on land, zombie, skeleton,
-  spider and creeper hostile, and cod, salmon, tropical fish, squid and dolphin as water life that
+- **Mobs**: fifteen mob kinds — pig, cow, sheep, chicken and rabbit on land, zombie, skeleton,
+  spider, creeper and the ice caves' frostbite hostile, and cod, salmon, tropical fish, squid and
+  dolphin as water life that
   swims in three dimensions and spawns inside a water column. Land mobs have a spawn cycle (passive
   animals on lit grass by day, hostiles on dark ground at night), a wander behaviour, hostile chase
   within 16 blocks, gravity and block collision, a mob cap and despawning by distance. Mobs draw as
