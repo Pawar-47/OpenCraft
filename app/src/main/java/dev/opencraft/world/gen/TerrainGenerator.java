@@ -80,21 +80,19 @@ public final class TerrainGenerator implements ChunkGenerator {
 
     // ------------------------------------------------------------------ climate
 
-    // Climate is sampled at the scale the reference's own temperature and humidity noise use:
-    // about eight hundred blocks per cycle for temperature and six for humidity, one octave each,
-    // because a second octave adds a ripple every two hundred blocks and every threshold that
-    // ripple crosses is a new biome. The measurements that led here: 0.011 and 0.014 with three
-    // octaves gave a mean biome run of 42 blocks, and 0.0025 and 0.0030 with three octaves gave
-    // 45, because the third octave moved the field by a quarter of a threshold.
+    // Climate is sampled at the scale of the reference's own climates: thousands of blocks per
+    // cycle, because the measured mean biome run was 63 blocks at eight hundred and the run is
+    // bounded by how often a smooth field sweeps across the biome thresholds in `Biomes.pick`.
+    // One octave each, because a second octave crosses those thresholds again on its own.
     //
     // Neither value is clamped any more. `Biomes.pick` reads temperature up to 1.4 for badlands
     // and jungle, so clamping at 1.0 made that whole half of the table unreachable.
     public double temperatureAt(int x, int z) {
-        return temperature.fbm2(x * 0.0012, z * 0.0012, 1, 2.0, 0.5) * 2.0;
+        return temperature.fbm2(x * 0.0007, z * 0.0007, 1, 2.0, 0.5) * 2.0;
     }
 
     public double humidityAt(int x, int z) {
-        return humidity.fbm2(x * 0.0016, z * 0.0016, 1, 2.0, 0.5) * 2.2;
+        return humidity.fbm2(x * 0.0009, z * 0.0009, 1, 2.0, 0.5) * 2.2;
     }
 
     /** True when this column is part of a river valley. */
@@ -135,11 +133,12 @@ public final class TerrainGenerator implements ChunkGenerator {
      * blocks, so a short walk crossed several and no forest or desert read as one.</p>
      */
     private Column sampleColumn(int x, int z, double river) {
-        // Continent and erosion at eleven hundred and six hundred blocks per cycle, so a
-        // mountain range is a range and not a chain of humps: at 0.0023 the erosion field
-        // crossed the height a biome changes at twice every six hundred blocks.
-        double continent = continents.fbm2(x * 0.0009, z * 0.0009, 4, 2.0, 0.5);
-        double ero = erosion.fbm2(x * 0.0016, z * 0.0016, 3, 2.0, 0.5);
+        // Continent and erosion at fourteen hundred and nine hundred blocks per cycle, so a
+        // mountain range is a range and not a chain of humps: every crossing of the height a
+        // biome changes at is a new biome, and at 0.0023 the erosion field crossed it twice
+        // every six hundred blocks.
+        double continent = continents.fbm2(x * 0.0007, z * 0.0007, 4, 2.0, 0.5);
+        double ero = erosion.fbm2(x * 0.0011, z * 0.0011, 3, 2.0, 0.5);
         double fine = detail.fbm2(x * 0.02, z * 0.02, 3, 2.0, 0.5);
 
         // A land bias of ten blocks and a wider continental range than before: the measured

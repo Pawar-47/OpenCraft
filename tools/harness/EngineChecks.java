@@ -554,6 +554,7 @@ public final class EngineChecks {
         int baseZ = centerZ << 4;
         int trees = 0;
         int reached = 0;
+        StringBuilder failures = new StringBuilder();
         for (int gx = -2; gx < 18; gx++) {
             for (int gz = -2; gz < 18; gz++) {
                 if (gx >= 0 && gx <= 15 && gz >= 0 && gz <= 15) continue;
@@ -571,11 +572,21 @@ public final class EngineChecks {
                 if (groundNextDoor > treeGround + 2) continue;
 
                 trees++;
-                if (leavesIn(chunk, lx, lz)) reached++;
+                if (leavesIn(chunk, lx, lz)) {
+                    reached++;
+                } else if (failures.length() < 300) {
+                    // What the canopy should have landed on, so a failing tree explains itself.
+                    failures.append(" [gx=").append(gx).append(" gz=").append(gz)
+                            .append(" ground=").append(treeGround)
+                            .append(" inside=").append(groundNextDoor)
+                            .append(" at=").append(Blocks.get(chunk.getBlockId(lx,
+                                    treeGround + 3, lz)).key)
+                            .append(']');
+                }
             }
         }
         System.out.println("border trees: " + reached + " of " + trees
-                + " neighbouring trees left leaves inside the chunk");
+                + " neighbouring trees left leaves inside the chunk" + failures);
         check("every neighbouring tree leaves blocks inside this chunk",
                 trees > 0 && reached == trees);
     }
