@@ -59,6 +59,17 @@ public final class World {
     /** The crafting screen state: its grid and whether it is open. */
     public final dev.opencraft.crafting.CraftingScreen crafting = new dev.opencraft.crafting.CraftingScreen();
 
+    /** Render distance in chunks, 1 to 64: how far the renderer keeps chunks loaded and drawn. */
+    public static final int MIN_VIEW_CHUNKS = 1;
+    public static final int MAX_VIEW_CHUNKS = 64;
+    public int viewChunks = 4;
+
+    /** Sets the render distance, clamped to the range the setting offers. */
+    public void setViewChunks(int chunks) {
+        viewChunks = chunks < MIN_VIEW_CHUNKS ? MIN_VIEW_CHUNKS
+                : chunks > MAX_VIEW_CHUNKS ? MAX_VIEW_CHUNKS : chunks;
+    }
+
     private final Map<Long, Chunk> chunks = new java.util.concurrent.ConcurrentHashMap<>();
     /** Every chunk this level has ever produced, resident or not, so eviction loses nothing. */
     private final Set<Long> knownChunks = java.util.concurrent.ConcurrentHashMap.newKeySet();

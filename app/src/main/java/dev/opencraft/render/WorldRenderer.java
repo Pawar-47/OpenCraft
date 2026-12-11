@@ -32,17 +32,23 @@ import dev.opencraft.world.gen.Biome;
  */
 public final class WorldRenderer implements GLSurfaceView.Renderer {
 
-    private static final int VIEW_CHUNKS = 3;
     private static final int GENERATE_BUDGET = 3;
     private static final int MESH_BUDGET = 2;
     private static final int LIGHT_BUDGET = 2;
     private static final int EVICT_BUDGET = 2;
     private static final double TICK_SECONDS = 0.05;
 
-    // Fog starts near the edge of the visible world, not at 30 blocks: with a 48 block view the
-    // old values turned most of the terrain grey, which is the dense fog reported from the phone.
-    private static final float FOG_START = 44f;
-    private static final float FOG_END = 62f;
+    // Fog begins near the edge of the render distance rather than at a fixed distance, so the
+    // setting is what the player sees: at 4 chunks the far terrain fades in at 60 blocks, at 32
+    // chunks it is still drawn at 500. A fixed end was why the world looked 12 to 16 chunks deep
+    // however many chunks were loaded.
+    private static float fogEnd(World world) {
+        return Math.max(16f, world.viewChunks * 16f - 4f);
+    }
+
+    private static float fogStart(World world) {
+        return Math.max(8f, fogEnd(world) - 24f);
+    }
 
     private World world;
     private volatile World pendingWorld;
@@ -251,7 +257,7 @@ public final class WorldRenderer implements GLSurfaceView.Renderer {
         int centerZ = ((int) Math.floor(player.z)) >> 4;
 
         int generateBudget = GENERATE_BUDGET;
-        for (int ring = 0; ring <= VIEW_CHUNKS + 1 && generateBudget > 0; ring++) {
+        for (int ring = 0; ring <= world.viewChunks + 1 && generateBudget > 0; ring++) {
             for (int dx = -ring; dx <= ring && generateBudget > 0; dx++) {
                 for (int dz = -ring; dz <= ring && generateBudget > 0; dz++) {
                     if (Math.max(Math.abs(dx), Math.abs(dz)) != ring) continue;
@@ -279,7 +285,7 @@ public final class WorldRenderer implements GLSurfaceView.Renderer {
 
         int meshBudget = MESH_BUDGET;
         int lightBudget = LIGHT_BUDGET;
-        for (int ring = 0; ring <= VIEW_CHUNKS && (meshBudget > 0 || lightBudget > 0); ring++) {
+        for (int ring = 0; ring <= world.viewChunks && (meshBudget > 0 || lightBudget > 0); ring++) {
             for (int dx = -ring; dx <= ring; dx++) {
                 for (int dz = -ring; dz <= ring; dz++) {
                     if (Math.max(Math.abs(dx), Math.abs(dz)) != ring) continue;
@@ -315,7 +321,8 @@ public final class WorldRenderer implements GLSurfaceView.Renderer {
             Map.Entry<Long, ChunkMeshBuilder.ChunkMeshes> entry = iterator.next();
             int cx = Chunk.keyX(entry.getKey());
             int cz = Chunk.keyZ(entry.getKey());
-            if (Math.abs(cx - centerX) > VIEW_CHUNKS + 1 || Math.abs(cz - centerZ) > VIEW_CHUNKS + 1) {
+            if (Math.abs(cx - centerX) > world.viewChunks + 1
+                    || Math.abs(cz - centerZ) > world.viewChunks + 1) {
                 entry.getValue().release();
                 iterator.remove();
             }
@@ -324,7 +331,7 @@ public final class WorldRenderer implements GLSurfaceView.Renderer {
 
         // Chunks far behind the player are written to disk and dropped. Without this the chunk
         // map grows for as long as the player walks, and a chunk costs about half a megabyte.
-        world.trimChunks(centerX, centerZ, VIEW_CHUNKS + 2, EVICT_BUDGET);
+        world.trimChunks(centerX, centerZ, world.viewChunks + 2, EVICT_BUDGET);
     }
 
     // ------------------------------------------------------------------ render
@@ -383,8 +390,8 @@ public final class WorldRenderer implements GLSurfaceView.Renderer {
         float fogRed;
         float fogGreen;
         float fogBlue;
-        float fogStart = FOG_START;
-        float fogEnd = FOG_END;
+        float fogStart = fogStart(world);
+        float fogEnd = fogEnd(world);
         if (nether) {
             fogRed = 0.30f;
             fogGreen = 0.09f;

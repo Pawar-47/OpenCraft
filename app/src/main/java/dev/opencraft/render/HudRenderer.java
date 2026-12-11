@@ -139,13 +139,31 @@ public final class HudRenderer {
         // with the row centred 39 pixels above the bottom, as the reference draws them.
         int health = Math.round(Math.min(20f, Math.max(0f, player.health)));
         int food = Math.round(Math.min(20f, Math.max(0f, player.food)));
-        float iconSize = 9f * unit;
+        // Each icon is 9 pixels across, so the shape helpers take half of that: at the icon size
+        // they were drawn twice as wide as their slot and ran together into one band.
+        float icon = 4.5f * unit;
         float iconY = -1f + 34.5f * unit;
         for (int i = 0; i < 10; i++) {
-            heart((-91f + 4.5f + 8f * i) * unit / aspect, iconY,
-                    Math.min(2, Math.max(0, health - i * 2)), iconSize);
-            hunger((91f - 4.5f - 8f * i) * unit / aspect, iconY,
-                    Math.min(2, Math.max(0, food - i * 2)), iconSize);
+            // The hearts sit on the right of the hotbar and the hunger icons on the left.
+            heart((91f - 4.5f - 8f * i) * unit / aspect, iconY,
+                    Math.min(2, Math.max(0, health - i * 2)), icon);
+            hunger((-91f + 4.5f + 8f * i) * unit / aspect, iconY,
+                    Math.min(2, Math.max(0, food - i * 2)), icon);
+        }
+
+        // The experience bar directly above the hotbar: 182 by 5 pixels, dark, filled green,
+        // with one notch per tenth of a level.
+        float xpHalf = 91f * unit / aspect;
+        float xpY = -1f + 29.5f * unit;
+        rect(0f, xpY, xpHalf, 2.5f * unit, 0f, 0f, 0f, 0.55f);
+        float filled = Math.min(1f, Math.max(0f, player.experienceProgress));
+        if (filled > 0f) {
+            rect(-xpHalf + xpHalf * filled, xpY, xpHalf * filled, 2f * unit,
+                    0.32f, 0.85f, 0.16f, 0.95f);
+        }
+        for (int i = 1; i < 10; i++) {
+            rect(-xpHalf + xpHalf * 2f * i / 10f, xpY, 0.6f * unit / aspect, 2.5f * unit,
+                    0f, 0f, 0f, 0.45f);
         }
 
         // flight indicator: a small blue bar under the crosshair

@@ -20,6 +20,7 @@ public final class Commands {
     private static final String[] NAMES = {
             "help", "seed", "stats", "selftest", "time", "weather", "gamerule", "tp", "setblock",
             "fill", "give", "clear", "gamemode", "fly", "biome", "locate", "difficulty", "kill",
+            "view",
             "fog", "probe", "version"
     };
 
@@ -75,6 +76,8 @@ public final class Commands {
                 case "fog":
                     world.fog = !world.fog;
                     return "Fog " + (world.fog ? "enabled" : "disabled");
+                case "view":
+                    return view(world, parts);
                 case "probe":
                     world.probe = !world.probe;
                     return "Probe cube " + (world.probe ? "shown" : "hidden");
@@ -108,6 +111,19 @@ public final class Commands {
             sb.append('/').append(NAMES[i]);
         }
         return sb.toString();
+    }
+
+    /** The render distance: how far the renderer keeps chunks loaded, meshed and drawn. */
+    private static String view(World world, String[] parts) {
+        if (parts.length >= 2) {
+            try {
+                world.setViewChunks(Integer.parseInt(parts[1]));
+            } catch (NumberFormatException problem) {
+                return "Usage: /view <" + World.MIN_VIEW_CHUNKS + ".." + World.MAX_VIEW_CHUNKS + ">";
+            }
+        }
+        return "Render distance: " + world.viewChunks + " chunks ("
+                + (world.viewChunks * 16) + " blocks)";
     }
 
     private static String time(World world, String[] parts) {

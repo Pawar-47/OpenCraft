@@ -36,7 +36,7 @@ public final class CraftingScreen {
      * One GUI pixel as a fraction of the half height of the screen: the panel takes 92 percent of
      * the screen height, so the reference layout keeps its proportions at any size.
      */
-    public static final float UNIT = 0.46f / (PANEL_HEIGHT / 2f);
+    public static final float UNIT = 0.49f / (PANEL_HEIGHT / 2f);
 
     /** The 3x3 grid and its output, as top left corners in GUI pixels. */
     private static final int[][] TABLE_GRID = {

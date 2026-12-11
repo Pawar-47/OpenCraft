@@ -629,6 +629,8 @@ public final class GameActivity extends Activity {
         int meta = world.getBlockMeta(hit.x, hit.y, hit.z);
         world.setBlockId(hit.x, hit.y, hit.z, Blocks.AIR.id);
         world.updateRedstone(hit.x, hit.y, hit.z);
+        // Breaking a block is worth one experience point, as in the reference.
+        player.addExperience(1);
         Items.Item drop = block.shape == BlockShape.CAKE ? null : Items.dropFor(block.key);
         // A candle block drops one candle per candle it holds, as its loot table does.
         int count = block.shape == BlockShape.CANDLE ? (meta & 3) + 1 : 1;

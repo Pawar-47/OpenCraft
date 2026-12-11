@@ -55,6 +55,9 @@ public final class Player {
 
     public float health = MAX_HEALTH;
     public float food = MAX_FOOD;
+    /** Experience bar progress in the current level, 0..1, and the level reached. */
+    public float experienceProgress;
+    public int experienceLevel;
     /** Ticks spent standing inside a Nether portal; travel happens at 40. */
     public int portalTicks;
 
@@ -139,6 +142,15 @@ public final class Player {
 
     public void heal(float amount) {
         health = Math.min(MAX_HEALTH, health + amount);
+    }
+
+    /** Adds experience, one level per ten points, as the reference's bar fills. */
+    public void addExperience(int points) {
+        experienceProgress += points / 10f;
+        while (experienceProgress >= 1f) {
+            experienceProgress -= 1f;
+            experienceLevel++;
+        }
     }
 
     /** Advance one tick of 1/20 second. */
