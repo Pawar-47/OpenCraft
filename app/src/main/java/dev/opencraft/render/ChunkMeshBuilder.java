@@ -216,7 +216,7 @@ public final class ChunkMeshBuilder {
                             emitShape(opaque, chunk, block, lx, y, lz, worldX, baseZ + lz,
                                     u0, v0, u1, v1, tint);
                         } else if (block.solid) {
-                            emitCube(opaque, chunk, north, south, west, east,
+                            emitCube(opaque, chunk, north, south, west, east, block,
                                     lx, y, lz, worldX, baseZ + lz, u0, v0, u1, v1, tint);
                         }
                     }
@@ -274,13 +274,22 @@ public final class ChunkMeshBuilder {
         return self.getBlockLight(lx, y, lz);
     }
 
-    private static boolean occludes(Chunk self, Chunk north, Chunk south, Chunk west, Chunk east,
-                                    int lx, int y, int lz) {
-        return Blocks.get(blockAt(self, north, south, west, east, lx, y, lz)).opaque;
+    /**
+     * Whether the face toward this neighbour is hidden.
+     *
+     * <p>An opaque neighbour hides it. So does the same leaves block: the reference draws no
+     * leaf face against leaf of the same kind, and a forest drawn face against face carries
+     * twice the triangles of one whose canopies are solid.</p>
+     */
+    private static boolean skipsFace(Chunk self, Chunk north, Chunk south, Chunk west, Chunk east,
+                                     Block block, int lx, int y, int lz) {
+        Block neighbour = Blocks.get(blockAt(self, north, south, west, east, lx, y, lz));
+        if (neighbour.opaque) return true;
+        return block.style == TextureStyle.LEAVES && neighbour.id == block.id;
     }
 
     private static void emitCube(Sink out, Chunk self, Chunk north, Chunk south, Chunk west,
-                                 Chunk east, int lx, int y, int lz, int x, int z,
+                                 Chunk east, Block block, int lx, int y, int lz, int x, int z,
                                  float u0, float v0, float u1, float v1, int tint) {
         float x0 = x;
         float x1 = x + 1f;
@@ -289,32 +298,32 @@ public final class ChunkMeshBuilder {
         float z0 = z;
         float z1 = z + 1f;
 
-        if (!occludes(self, north, south, west, east, lx, y + 1, lz)) {
+        if (!skipsFace(self, north, south, west, east, block, lx, y + 1, lz)) {
             face(out, x0, y1, z1, x1, y1, z1, x1, y1, z0, x0, y1, z0, u0, v0, u1, v1,
                     tint, SHADE_TOP, skyAt(self, north, south, west, east, lx, y + 1, lz),
                     blockLightAt(self, north, south, west, east, lx, y + 1, lz));
         }
-        if (!occludes(self, north, south, west, east, lx, y - 1, lz)) {
+        if (!skipsFace(self, north, south, west, east, block, lx, y - 1, lz)) {
             face(out, x0, y0, z0, x1, y0, z0, x1, y0, z1, x0, y0, z1, u0, v0, u1, v1,
                     tint, SHADE_BOTTOM, skyAt(self, north, south, west, east, lx, y - 1, lz),
                     blockLightAt(self, north, south, west, east, lx, y - 1, lz));
         }
-        if (!occludes(self, north, south, west, east, lx, y, lz - 1)) {
+        if (!skipsFace(self, north, south, west, east, block, lx, y, lz - 1)) {
             face(out, x0, y0, z0, x0, y1, z0, x1, y1, z0, x1, y0, z0, u0, v0, u1, v1,
                     tint, SHADE_SIDE_Z, skyAt(self, north, south, west, east, lx, y, lz - 1),
                     blockLightAt(self, north, south, west, east, lx, y, lz - 1));
         }
-        if (!occludes(self, north, south, west, east, lx, y, lz + 1)) {
+        if (!skipsFace(self, north, south, west, east, block, lx, y, lz + 1)) {
             face(out, x1, y0, z1, x1, y1, z1, x0, y1, z1, x0, y0, z1, u0, v0, u1, v1,
                     tint, SHADE_SIDE_Z, skyAt(self, north, south, west, east, lx, y, lz + 1),
                     blockLightAt(self, north, south, west, east, lx, y, lz + 1));
         }
-        if (!occludes(self, north, south, west, east, lx - 1, y, lz)) {
+        if (!skipsFace(self, north, south, west, east, block, lx - 1, y, lz)) {
             face(out, x0, y0, z1, x0, y1, z1, x0, y1, z0, x0, y0, z0, u0, v0, u1, v1,
                     tint, SHADE_SIDE_X, skyAt(self, north, south, west, east, lx - 1, y, lz),
                     blockLightAt(self, north, south, west, east, lx - 1, y, lz));
         }
-        if (!occludes(self, north, south, west, east, lx + 1, y, lz)) {
+        if (!skipsFace(self, north, south, west, east, block, lx + 1, y, lz)) {
             face(out, x1, y0, z0, x1, y1, z0, x1, y1, z1, x1, y0, z1, u0, v0, u1, v1,
                     tint, SHADE_SIDE_X, skyAt(self, north, south, west, east, lx + 1, y, lz),
                     blockLightAt(self, north, south, west, east, lx + 1, y, lz));
