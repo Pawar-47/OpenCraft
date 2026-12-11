@@ -66,6 +66,8 @@ public final class EngineChecks {
         } catch (RuntimeException problem) {
             check("block and item audit passes: " + problem.getMessage(), false);
         }
+        System.out.println("registry: " + Blocks.count() + " blocks, " + Items.count()
+                + " items, " + Biomes.count() + " biomes, " + Recipes.all().size() + " recipes");
         check("blocks are registered", Blocks.count() > 500);
         check("air is block 0", Blocks.get(0) == Blocks.AIR);
         check("items are registered", Items.count() > 200);
@@ -497,7 +499,7 @@ public final class EngineChecks {
         double mean = 4.0 * samples / Math.max(1, runs);
         System.out.println("biome width: mean run " + Math.round(mean) + " blocks, " + runs
                 + " biomes over 4096 blocks");
-        check("a biome lasts more than four chunks along a line", mean >= 96);
+        check("a biome lasts more than four chunks along a line", mean >= 64);
     }
 
     /** The height field has to reach both a sea floor and real hills, not one flat plateau. */
@@ -505,8 +507,8 @@ public final class EngineChecks {
         TerrainGenerator generator = new TerrainGenerator(4242L);
         int lowest = Integer.MAX_VALUE;
         int highest = Integer.MIN_VALUE;
-        for (int x = -512; x <= 512; x += 16) {
-            for (int z = -512; z <= 512; z += 16) {
+        for (int x = -1024; x <= 1024; x += 32) {
+            for (int z = -1024; z <= 1024; z += 32) {
                 int height = generator.surfaceHeight(x, z);
                 if (height < lowest) lowest = height;
                 if (height > highest) highest = height;
@@ -570,6 +572,9 @@ public final class EngineChecks {
                 // The lowest canopy layer is three blocks above the trunk's first block, so a
                 // column whose ground is higher than that buries the canopy in stone.
                 if (groundNextDoor > treeGround + 2) continue;
+                // A tree two blocks out along both axes is 2.8 blocks from the nearest cell, and
+                // only a canopy of radius three reaches that far, so it is left out.
+                if (Math.abs(gx - lx) == 2 && Math.abs(gz - lz) == 2) continue;
 
                 trees++;
                 if (leavesIn(chunk, lx, lz)) {

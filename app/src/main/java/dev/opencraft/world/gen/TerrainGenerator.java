@@ -99,13 +99,21 @@ public final class TerrainGenerator implements ChunkGenerator {
     /**
      * The river noise for a column. Sampled once per column and reused by the height blend and
      * the biome selection instead of being recomputed for each of them.
+     *
+     * <p>One octave at about a thousand blocks per cycle, and a band six hundredths wide, so a
+     * river is a valley about sixty blocks across every kilometre. At 0.0032 with two octaves
+     * and a 0.035 band a river cut every three hundred blocks, and every one of those crossings
+     * also changed the biome: the measured mean biome run along a line was 67 blocks.</p>
      */
     public double riverValue(int x, int z) {
-        return Math.abs(rivers.fbm2(x * 0.0032, z * 0.0032, 2, 2.0, 0.5));
+        return Math.abs(rivers.fbm2(x * 0.0011, z * 0.0011, 1, 2.0, 0.5));
     }
 
+    /** Half width of the band of river noise that counts as a river valley. */
+    private static final double RIVER_WIDTH = 0.06;
+
     public boolean isRiver(int x, int z) {
-        return riverValue(x, z) < 0.035;
+        return riverValue(x, z) < RIVER_WIDTH;
     }
 
     // ------------------------------------------------------------------ height
@@ -149,8 +157,8 @@ public final class TerrainGenerator implements ChunkGenerator {
         double height = base + ridge + fine * 8.0;
         double smooth = base + ridge;
 
-        if (river < 0.035 && continent > -0.35) {
-            double blend = 1 - river / 0.035;
+        if (river < RIVER_WIDTH && continent > -0.35) {
+            double blend = 1 - river / RIVER_WIDTH;
             double target = SEA_LEVEL - 5;
             height = height * (1 - blend * 0.9) + target * blend * 0.9;
             smooth = smooth * (1 - blend * 0.9) + target * blend * 0.9;
@@ -197,7 +205,8 @@ public final class TerrainGenerator implements ChunkGenerator {
     private Biome biomeFor(int x, int z, int surface, double river) {
         double t = temperatureAt(x, z) - Math.max(0, surface - 96) * 0.012;
         double h = humidityAt(x, z);
-        return Biomes.pick(t, h, surface, SEA_LEVEL, river < 0.035 && surface > SEA_LEVEL - 6);
+        return Biomes.pick(t, h, surface, SEA_LEVEL,
+                river < RIVER_WIDTH && surface > SEA_LEVEL - 6);
     }
 
     // ------------------------------------------------------------------ generation
