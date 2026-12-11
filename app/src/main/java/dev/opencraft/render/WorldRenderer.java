@@ -43,6 +43,10 @@ public final class WorldRenderer implements GLSurfaceView.Renderer {
     // chunks it is still drawn at 500. A fixed end was why the world looked 12 to 16 chunks deep
     // however many chunks were loaded. Its start is a fraction of that end, not a fixed number of
     // blocks behind it, because a fixed band covered most of a short view distance.
+    //
+    // All of it is off unless `/fog` turns it on: the report was that only two or three chunks
+    // were visible and everything past them was fog, so no pass mixes toward the fog colour while
+    // the toggle is off, the sea and the Nether included.
     private static float fogEnd(World world) {
         return Math.max(16f, world.viewChunks * 16f - 4f);
     }
@@ -51,8 +55,8 @@ public final class WorldRenderer implements GLSurfaceView.Renderer {
         return Math.max(8f, fogEnd(world) * 0.8f);
     }
 
-    // The same band at the reference's own scale, for the fog rules on a frame: under water the
-    // view is short, so the sea floor fades out around 20 blocks instead of at the render
+    // The band under water and in the Nether, used only when `/fog` turns fog on: at the
+    // reference's own scale the sea floor fades out around twenty blocks instead of at the render
     // distance.
     private static final float WATER_FOG_END = 24f;
     private static final float WATER_FOG_START = 4f;
@@ -463,10 +467,12 @@ public final class WorldRenderer implements GLSurfaceView.Renderer {
         program.setMvp(mvp);
         program.setCamera((float) eyeX, (float) eyeY, (float) eyeZ);
         program.setDayLight(daylight);
-        // The terrain fog toggle only turns off the distance fade that was under investigation.
-        // The water and lava haze are not the same effect and the reference always draws them, so
-        // they apply whether the toggle is on or off.
-        boolean fogOn = world.fog || underwater || nether;
+        // Fog is off unless `/fog` turns it on, for every pass. The report was that only two or
+        // three chunks were visible and everything beyond them was fog, and while the water and
+        // the Nether haze forced fog on they faded out even with the toggle off. With fog off the
+        // fragment shader is handed a band a thousand blocks away, so nothing mixes toward the
+        // fog colour and the terrain ends at the render distance itself.
+        boolean fogOn = world.fog;
         program.setFog(fogRed, fogGreen, fogBlue,
                 fogOn ? fogStart : 900f, fogOn ? fogEnd : 1000f);
         GLES20.glActiveTexture(GLES20.GL_TEXTURE0);

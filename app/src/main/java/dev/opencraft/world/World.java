@@ -41,9 +41,11 @@ public final class World {
     public int weatherTicks;
 
     /**
-     * Fog, off by default while the distant-terrain fault is being traced. When it is on, the
-     * renderer fades the terrain into the sky over the last part of the view distance.
-     * {@code /fog} turns it on.
+     * Fog. Off, for every pass: the report was that only two or three chunks were visible and
+     * everything beyond them was fog, so the renderer mixes nothing toward the fog colour — not
+     * the distance fade, not the water haze and not the Nether haze — while this is false.
+     * {@code /fog} turns it on for comparison. What the report sees past the terrain edge is the
+     * sky, because the terrain ends at the render distance in {@link #viewChunks}.
      */
     public boolean fog = false;
 
