@@ -105,8 +105,15 @@ are already in place for the next optimisation pass.
   A mesh used to be a client-side direct float buffer, which kept every mesh twice — once in
   native memory and again in the driver — and that duplication, not the chunk data, was the
   largest allocation in the process.
-- The shader discards below an alpha test, multiplies the texel by the vertex tint and by
-  `max(skyLight * daylight, blockLight)`, and mixes toward the fog colour with distance.
+- The shader discards below an alpha test, multiplies the texel by the vertex tint and by a light
+  curve over `max(skyLight * daylight, blockLight)`, and mixes toward the fog colour with
+  distance. The light curve is `mix(raw * raw, raw, 0.65)` mapped onto 0.06 to 1.0, so the dark
+  end is steep and the darkest block is dim rather than black; it used to be a flat
+  `max(light, 0.05)`, which made every level below 5 percent the same grey.
+- The fog is per pass, not one setting: the terrain fade follows the render distance and can be
+  turned off with `/fog` while the distant-terrain edge is traced, the water haze is 4 to 24 blocks
+  whatever that distance is, the Nether haze is 8 to 28, and the sky's horizon colour is the
+  terrain fog colour.
 - `LightEngine` fills sky light per column (15 down to the first opaque block) and flood fills
   block light from emitters. Known gaps: sky light does not bleed sideways into cave mouths, and
   there is no ambient occlusion.
