@@ -94,7 +94,7 @@ public final class TerrainGenerator implements ChunkGenerator {
     }
 
     public double humidityAt(int x, int z) {
-        return humidity.fbm2(x * 0.0016, z * 0.0016, 2, 2.0, 0.5) * 2.2;
+        return humidity.fbm2(x * 0.0016, z * 0.0016, 1, 2.0, 0.5) * 2.2;
     }
 
     /** True when this column is part of a river valley. */

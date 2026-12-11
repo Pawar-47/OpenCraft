@@ -558,14 +558,17 @@ public final class EngineChecks {
             for (int gz = -2; gz < 18; gz++) {
                 if (gx >= 0 && gx <= 15 && gz >= 0 && gz <= 15) continue;
                 if (!generator.hasTreeAt(baseX + gx, baseZ + gz)) continue;
+                // A cactus or any biome that grows no leaves cannot leave any in this chunk.
+                if (generator.biomeAt(baseX + gx, baseZ + gz).leavesId == 0) continue;
 
                 int lx = gx < 0 ? 0 : gx > 15 ? 15 : gx;
                 int lz = gz < 0 ? 0 : gz > 15 ? 15 : gz;
                 int treeGround = generator.heightAt(baseX + gx, baseZ + gz) + 1;
                 int groundNextDoor = generator.heightAt(baseX + lx, baseZ + lz);
                 if (groundNextDoor <= TerrainGenerator.SEA_LEVEL) continue;
-                // A canopy that lands inside a hill next door is hidden by the stone.
-                if (groundNextDoor > treeGround + 4) continue;
+                // The lowest canopy layer is three blocks above the trunk's first block, so a
+                // column whose ground is higher than that buries the canopy in stone.
+                if (groundNextDoor > treeGround + 2) continue;
 
                 trees++;
                 if (leavesIn(chunk, lx, lz)) reached++;
