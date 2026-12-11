@@ -113,10 +113,12 @@ are already in place for the next optimisation pass.
   distance. The light curve is `mix(raw * raw, raw, 0.65)` mapped onto 0.06 to 1.0, so the dark
   end is steep and the darkest block is dim rather than black; it used to be a flat
   `max(light, 0.05)`, which made every level below 5 percent the same grey.
-- The fog is per pass, not one setting: the terrain fade follows the render distance and can be
-  turned off with `/fog` while the distant-terrain edge is traced, the water haze is 4 to 24 blocks
-  whatever that distance is, the Nether haze is 8 to 28, and the sky's horizon colour is the
-  terrain fog colour.
+- The fog is per pass and off in every one of them while `World.fog` is false, which is the
+  default after the report that only two or three chunks were visible and the rest was fog: the
+  distance fade (off unless `/fog`, and then from 80 percent of its end to four blocks inside the
+  render distance), the water haze (4 to 24 blocks), the Nether haze (8 to 28) and the sky's
+  horizon colour that the terrain fog uses all follow that one switch. Past the terrain edge the sky
+  shows, because no chunk is generated beyond the render distance.
 - `LightEngine` fills sky light per column (15 down to the first opaque block) and flood fills
   block light from emitters. Known gaps: sky light does not bleed sideways into cave mouths, and
   there is no ambient occlusion.

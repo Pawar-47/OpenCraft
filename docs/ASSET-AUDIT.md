@@ -41,12 +41,14 @@ Each phase is a file-by-file change with a check, in the order that removes the 
 
 ### Phase A: the sky, horizon and ground seam (reported now, changed in this commit)
 
-- `WorldRenderer`: the terrain fog follows the render distance rather than two fixed numbers. It
-  ends four blocks inside the view distance and starts at 80 percent of that end, so at 6 chunks the
-  edge fades at 88 blocks and at 32 chunks at 508. It is **off by default** while the distant
-  terrain fault is traced, and `/fog` turns it on. The water and lava haze are always drawn because
-  they are a different effect: under water the band is 4 to 24 blocks whatever the render distance
-  is set to, and the Nether is 8 to 28.
+- `WorldRenderer`: fog is **off in every pass**, on the report that only two or three chunks
+  were visible and everything past them was fog. No path mixes toward the fog colour while
+  `World.fog` is false: not the distance fade, not the water haze (4 to 24 blocks) and not the
+  Nether haze (8 to 28), which used to be forced on because they were treated as a different
+  effect. `/fog` turns all of them on for comparison, and then the distance fade ends four blocks
+  inside the render distance and starts at 80 percent of that end, so the band follows the setting
+  instead of two fixed numbers. What is seen past the terrain edge is the sky, because the terrain
+  ends where the generated chunks end: 6 chunks, or as far as `/view` is set.
 - `SkyRenderer`: the below-horizon sky keeps the horizon colour (no darkening to a void), and the
   sun and moon only draw their angular distance divided inside a hemisphere, which removed the stray
   discs seen when looking back down from the clouds. Both discs now fade out over the last six
@@ -58,8 +60,8 @@ Each phase is a file-by-file change with a check, in the order that removes the 
   `max(light, 0.05)`, which collapsed every level below 5 percent into one grey; it is now
   `mix(raw * raw, raw, 0.65)` mapped onto 0.06 to 1.0, so a cave wall and a shadowed face stay
   apart and the darkest block is dim rather than black.
-- Check: `/fog` toggles the distance fade; under water and in the Nether the haze is drawn with the
-  toggle off; a screenshot at the horizon shows no hard line and no grey field.
+- Check: with fog off, a screenshot taken at the terrain edge shows the terrain cut against the sky
+  and no colour gradient across the ground; `/fog` then shows the fade begin near the edge.
 
 ### Phase B: textures at reference quality, block by block
 
