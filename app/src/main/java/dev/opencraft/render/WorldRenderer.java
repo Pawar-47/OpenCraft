@@ -41,14 +41,21 @@ public final class WorldRenderer implements GLSurfaceView.Renderer {
     // Fog begins near the edge of the render distance rather than at a fixed distance, so the
     // setting is what the player sees: at 4 chunks the far terrain fades in at 60 blocks, at 32
     // chunks it is still drawn at 500. A fixed end was why the world looked 12 to 16 chunks deep
-    // however many chunks were loaded.
+    // however many chunks were loaded. Its start is a fraction of that end, not a fixed number of
+    // blocks behind it, because a fixed band covered most of a short view distance.
     private static float fogEnd(World world) {
         return Math.max(16f, world.viewChunks * 16f - 4f);
     }
 
     private static float fogStart(World world) {
-        return Math.max(8f, fogEnd(world) - 24f);
+        return Math.max(8f, fogEnd(world) * 0.8f);
     }
+
+    // The same band at the reference's own scale, for the fog rules on a frame: under water the
+    // view is short, so the sea floor fades out around 20 blocks instead of at the render
+    // distance.
+    private static final float WATER_FOG_END = 24f;
+    private static final float WATER_FOG_START = 4f;
 
     private World world;
     private volatile World pendingWorld;
@@ -74,6 +81,7 @@ public final class WorldRenderer implements GLSurfaceView.Renderer {
     private float framesPerSecond;
     private long fpsWindowNanos;
     private int meshCount;
+    private int drawnChunks;
     private int drawnVertices;
     private boolean eyeInsideBlock;
 
@@ -241,11 +249,22 @@ public final class WorldRenderer implements GLSurfaceView.Renderer {
         return "FPS " + Math.round(framesPerSecond) + " HEAP " + used + "MB OF " + max + "MB";
     }
 
-    /** One line describing the loop, for the heartbeat file. */
+    /**
+     * One line describing the loop, for the heartbeat file.
+     *
+     * <p>Each chunk figure means exactly one thing, because one number was being read as all of
+     * them: {@code requested} is how many chunks the current render distance asks for,
+     * {@code generated} is how much terrain this level has produced since it started,
+     * {@code loaded} is how many are resident, {@code meshed} is how many meshes exist and
+     * {@code drawn} is how many of them went into this frame's opaque pass.</p>
+     */
     private String stateLine() {
         return "frames=" + frames
-                + " chunks=" + world.loadedChunks().size()
-                + " meshes=" + meshCount
+                + " requested=" + requestedChunks()
+                + " generated=" + world.generatedChunks
+                + " loaded=" + world.loadedChunks().size()
+                + " meshed=" + meshCount
+                + " drawn=" + drawnChunks
                 + " verts=" + drawnVertices
                 + " mobs=" + world.mobs.mobs().size()
                 + " items=" + world.mobs.items().size()
@@ -253,6 +272,12 @@ public final class WorldRenderer implements GLSurfaceView.Renderer {
                 + " y=" + Math.round(player.y)
                 + " z=" + Math.round(player.z)
                 + " nether=" + (world.dimension == World.Dimension.NETHER);
+    }
+
+    /** How many chunks the current render distance asks for: the square of rings around the eye. */
+    private int requestedChunks() {
+        int side = world.viewChunks * 2 + 1;
+        return side * side;
     }
 
     // ------------------------------------------------------------------ streaming
@@ -408,6 +433,12 @@ public final class WorldRenderer implements GLSurfaceView.Renderer {
             fogRed = ((tint >> 16) & 0xFF) / 255f * 0.18f;
             fogGreen = ((tint >> 8) & 0xFF) / 255f * 0.24f;
             fogBlue = (tint & 0xFF) / 255f * 0.36f;
+            // Under water the view is short whatever the render distance is set to, so the band
+            // is the reference's own water fog: the sea floor fades out within about twenty
+            // blocks. It used to be the terrain band, so the bottom stayed sharp to the edge of
+            // the view and the depth that the fog exists to suggest was gone.
+            fogStart = WATER_FOG_START;
+            fogEnd = WATER_FOG_END;
         } else {
             float[] horizon = sky.fogColor();
             fogRed = horizon[0];
@@ -419,8 +450,12 @@ public final class WorldRenderer implements GLSurfaceView.Renderer {
         program.setMvp(mvp);
         program.setCamera((float) eyeX, (float) eyeY, (float) eyeZ);
         program.setDayLight(daylight);
+        // The terrain fog toggle only turns off the distance fade that was under investigation.
+        // The water and lava haze are not the same effect and the reference always draws them, so
+        // they apply whether the toggle is on or off.
+        boolean fogOn = world.fog || underwater || nether;
         program.setFog(fogRed, fogGreen, fogBlue,
-                world.fog ? fogStart : 900f, world.fog ? fogEnd : 1000f);
+                fogOn ? fogStart : 900f, fogOn ? fogEnd : 1000f);
         GLES20.glActiveTexture(GLES20.GL_TEXTURE0);
         GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, atlas.textureId());
         GLES20.glUniform1i(program.uTex, 0);
@@ -429,11 +464,14 @@ public final class WorldRenderer implements GLSurfaceView.Renderer {
         GLES20.glDepthMask(true);
         program.setAlpha(1f, 0.5f);
         int vertices = 0;
+        int submitted = 0;
         for (ChunkMeshBuilder.ChunkMeshes chunkMeshes : meshes.values()) {
             chunkMeshes.opaque.draw(program);
             vertices += chunkMeshes.opaque.vertexCount;
+            submitted++;
         }
         drawnVertices = vertices;
+        drawnChunks = submitted;
 
         if (world.probe) {
             // A magenta cube 2.5 blocks in front of the camera. It shares the world program,
@@ -474,7 +512,7 @@ public final class WorldRenderer implements GLSurfaceView.Renderer {
 
     /** Diagnostics for the debug overlay: drawn chunks, simulated frames, tick clock. */
     public String stats() {
-        return "chunks=" + meshCount + " frames=" + frames
+        return "meshes=" + meshCount + " frames=" + frames
                 + " x=" + Math.round(player.x) + " y=" + Math.round(player.y) + " z=" + Math.round(player.z)
                 + " biome=" + world.generator().biomeAt((int) Math.floor(player.x),
                 (int) Math.floor(player.z)).key

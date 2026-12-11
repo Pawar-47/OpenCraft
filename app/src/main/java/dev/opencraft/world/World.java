@@ -78,6 +78,12 @@ public final class World {
     private final Map<Long, Chunk> chunks = new java.util.concurrent.ConcurrentHashMap<>();
     /** Every chunk this level has ever produced, resident or not, so eviction loses nothing. */
     private final Set<Long> knownChunks = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    /**
+     * Chunks this level generated itself, counted since the level started. A chunk read back from
+     * the store is not counted again, so the figure says how much terrain work was done rather
+     * than how many chunks happen to be resident.
+     */
+    public int generatedChunks;
     private final List<int[]> pendingButtons = new ArrayList<>();
     private ChunkSource chunkSource;
     private ChunkGenerator generator;
@@ -166,6 +172,7 @@ public final class World {
         generated.dirty = true;
         chunks.put(key, generated);
         knownChunks.add(key);
+        generatedChunks++;
         return generated;
     }
 
