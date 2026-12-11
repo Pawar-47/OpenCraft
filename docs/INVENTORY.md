@@ -171,7 +171,7 @@ State: `PARTIAL`
 
 | Entry | State | Notes |
 | --- | --- | --- |
-| Continental/erosion/ridge heightfield, rivers, beaches, mountain peaks, sea level fill | `DONE` | |
+| Continental/erosion/ridge heightfield, rivers, beaches, mountain peaks, sea level fill | `DONE` | Continent, erosion, ridge and a fine detail term, with a ten block land bias. The biome is chosen from the continent and ridge height without the detail term, so the fine ripple cannot change it, and the climate fields run one octave over thousands of blocks. Rivers are cut about a kilometre apart rather than every three hundred blocks, and a tree belongs to its ground column, so a canopy that crosses a chunk border is whole. The reference's multi-noise parameter lists are still not implemented: `Biomes.pick` is a temperature, humidity and height table |
 | Surface rules per biome (grass, podzol, mycelium, sand, red sand, terracotta, snow, gravel, mud) | `DONE` | |
 | Terrain features: lakes, waterfalls, floating islands, icebergs, frozen surface, dunes, surface fossil | `PLANNED` | Phase 4 |
 

@@ -70,3 +70,12 @@ jobs:
           name: OpenCraft-debug-apk
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: warn
+
+      - name: Reprint the measured figures last
+        # The runner keeps only the tail of the log, so the figures the engine checks measured
+        # are printed once more as the very last thing this job does.
+        if: always()
+        run: |
+          echo "=== measured figures ==="
+          grep '^measure: ' engine-checks.log 2>/dev/null || echo "no engine check output"
+          echo "=== end of measured figures ==="

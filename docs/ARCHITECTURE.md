@@ -96,7 +96,10 @@ are already in place for the next optimisation pass.
 
 ## Rendering pipeline
 
-- GLES2, one texture: a 512x512 atlas holding 32x32 tiles of 16x16 pixels.
+- GLES2, one texture: an atlas of 16x16 pixel tiles, one per block plus a neutral tile for
+  entity boxes. Its grid is the smallest power of two that holds the whole registry, starting at
+  32 by 32 tiles, and the atlas refuses to start rather than wrap a tile index if the registry
+  would need more than 128 tiles a side.
 - `TextureAtlas` paints each tile at run time from the block's base colour and a texture style
   (grains, planks, bark, rings, leaves, ore speckles, mortar, glass edges, wool weave, metal
   streaks, plant silhouettes, crop rows) with a deterministic per-pixel hash.
