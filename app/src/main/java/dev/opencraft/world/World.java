@@ -41,11 +41,11 @@ public final class World {
     public int weatherTicks;
 
     /**
-     * Distance fog, on by default. The renderer only applies it in a band at the visible edge and
-     * uses the sky's own horizon colour there, so the terrain dissolves into the sky instead of
-     * meeting it at a hard line; nearer terrain keeps its colour. {@code /fog} turns it off.
+     * Distance fog, off by default while the distant-terrain fault is being traced: with it on, the
+     * renderer fades the terrain into the sky over the last 24 blocks of the view distance, which
+     * hid the real edge of the rendered world. {@code /fog} turns it on again.
      */
-    public boolean fog = true;
+    public boolean fog = false;
 
     /** Draws a magenta probe cube in front of the camera; {@code /probe} toggles it. */
     public boolean probe;
@@ -62,7 +62,7 @@ public final class World {
     /** Render distance in chunks, 1 to 64: how far the renderer keeps chunks loaded and drawn. */
     public static final int MIN_VIEW_CHUNKS = 1;
     public static final int MAX_VIEW_CHUNKS = 64;
-    public int viewChunks = 4;
+    public int viewChunks = 12;
 
     /** Sets the render distance, clamped to the range the setting offers. */
     public void setViewChunks(int chunks) {

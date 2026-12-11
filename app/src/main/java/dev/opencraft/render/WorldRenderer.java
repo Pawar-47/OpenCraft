@@ -32,9 +32,9 @@ import dev.opencraft.world.gen.Biome;
  */
 public final class WorldRenderer implements GLSurfaceView.Renderer {
 
-    private static final int GENERATE_BUDGET = 3;
-    private static final int MESH_BUDGET = 2;
-    private static final int LIGHT_BUDGET = 2;
+    private static final int GENERATE_BUDGET = 8;
+    private static final int MESH_BUDGET = 4;
+    private static final int LIGHT_BUDGET = 4;
     private static final int EVICT_BUDGET = 2;
     private static final double TICK_SECONDS = 0.05;
 
