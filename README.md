@@ -124,15 +124,17 @@ instead of taking the process down.
 
 | Input | Action |
 | --- | --- |
-| Drag on the left third | Move (virtual stick) |
+| Drag on the left third | Move; the stick appears where the finger goes down |
 | Drag on the right side | Look around |
 | Tap on the right side | Break the targeted block |
 | Hold on the right side, or second finger | Place the selected block |
-| `JUMP` / `SNEAK` | Hold to jump or sneak |
-| `FLY` | Toggle creative flight |
-| `SLOT <` / `SLOT >` | Change hotbar slot |
-| `CMD` | Open the command prompt |
-| `CRAFT` | Open the inventory screen, or use a crafting table |
+| `JUMP` / `SNEAK` | Round hold buttons in the bottom right corner |
+| `FLY` | Round button above `JUMP` |
+| `CRAFT` | Round button above `SNEAK`: opens the inventory screen |
+| `CMD` | Round button at the top right |
+| `<` / slot / `>` | Round buttons at the bottom left, above the stick |
+| Tap in a container screen | The reference's left click |
+| Hold in a container screen | The reference's shift click: craft into the inventory, or move the stack |
 
 ## Layout
 
