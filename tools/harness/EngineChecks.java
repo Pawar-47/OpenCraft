@@ -497,7 +497,7 @@ public final class EngineChecks {
         double mean = 4.0 * samples / Math.max(1, runs);
         System.out.println("biome width: mean run " + Math.round(mean) + " blocks, " + runs
                 + " biomes over 4096 blocks");
-        check("a biome lasts more than four chunks along a line", mean >= 64);
+        check("a biome lasts more than four chunks along a line", mean >= 96);
     }
 
     /** The height field has to reach both a sea floor and real hills, not one flat plateau. */

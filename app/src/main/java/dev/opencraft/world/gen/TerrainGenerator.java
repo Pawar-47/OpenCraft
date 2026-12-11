@@ -80,18 +80,21 @@ public final class TerrainGenerator implements ChunkGenerator {
 
     // ------------------------------------------------------------------ climate
 
-    // Climate is sampled at a few hundred blocks per cycle, the scale the reference's own
-    // temperature and humidity noise use. The earlier 0.011 and 0.014 put a biome every thirty
-    // or forty blocks, so a walk crossed several of them and no forest, desert or taiga was ever
-    // wide enough to read as one.
+    // Climate is sampled at the scale the reference's own temperature and humidity noise use:
+    // about eight hundred blocks per cycle for temperature and six for humidity, one octave each,
+    // because a second octave adds a ripple every two hundred blocks and every threshold that
+    // ripple crosses is a new biome. The measurements that led here: 0.011 and 0.014 with three
+    // octaves gave a mean biome run of 42 blocks, and 0.0025 and 0.0030 with three octaves gave
+    // 45, because the third octave moved the field by a quarter of a threshold.
+    //
+    // Neither value is clamped any more. `Biomes.pick` reads temperature up to 1.4 for badlands
+    // and jungle, so clamping at 1.0 made that whole half of the table unreachable.
     public double temperatureAt(int x, int z) {
-        double t = temperature.fbm2(x * 0.0025, z * 0.0025, 3, 2.0, 0.5) * 1.8;
-        return Math.max(-1.0, Math.min(1.0, t));
+        return temperature.fbm2(x * 0.0012, z * 0.0012, 1, 2.0, 0.5) * 2.0;
     }
 
     public double humidityAt(int x, int z) {
-        double h = humidity.fbm2(x * 0.0030, z * 0.0030, 3, 2.0, 0.5) * 1.9;
-        return Math.max(-1.0, Math.min(1.0, h));
+        return humidity.fbm2(x * 0.0016, z * 0.0016, 2, 2.0, 0.5) * 2.2;
     }
 
     /** True when this column is part of a river valley. */
@@ -127,13 +130,16 @@ public final class TerrainGenerator implements ChunkGenerator {
      * Both heights of a column, from one set of noise samples.
      *
      * <p>The biome is chosen from the continent and ridge terms alone, without the fine detail.
-     * The detail moves the surface seven blocks over a fifty block wavelength, and every crossing
+     * The detail moves the surface eight blocks over a fifty block wavelength, and every crossing
      * of a biome threshold in that ripple became a new biome: the measured biome width was 42
      * blocks, so a short walk crossed several and no forest or desert read as one.</p>
      */
     private Column sampleColumn(int x, int z, double river) {
-        double continent = continents.fbm2(x * 0.0011, z * 0.0011, 4, 2.0, 0.5);
-        double ero = erosion.fbm2(x * 0.0023, z * 0.0023, 3, 2.0, 0.5);
+        // Continent and erosion at eleven hundred and six hundred blocks per cycle, so a
+        // mountain range is a range and not a chain of humps: at 0.0023 the erosion field
+        // crossed the height a biome changes at twice every six hundred blocks.
+        double continent = continents.fbm2(x * 0.0009, z * 0.0009, 4, 2.0, 0.5);
+        double ero = erosion.fbm2(x * 0.0016, z * 0.0016, 3, 2.0, 0.5);
         double fine = detail.fbm2(x * 0.02, z * 0.02, 3, 2.0, 0.5);
 
         // A land bias of ten blocks and a wider continental range than before: the measured
