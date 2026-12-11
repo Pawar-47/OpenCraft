@@ -319,6 +319,23 @@ public final class HudRenderer {
                 0.35f, 0.35f, 0.35f, 1f);
         rect(left + width * 0.5f, top - height + pixelY * 0.5f, width * 0.5f, pixelY * 0.5f,
                 0.35f, 0.35f, 0.35f, 1f);
+        // The player drawn from the same parts the world renderer uses: head, hair, body, two
+        // arms and two legs, in GUI pixels inside the framed area.
+        figure(gui, 38f, 16f, 8f, 8f, 0.78f, 0.60f, 0.45f);       // head
+        figure(gui, 38f, 12.5f, 8f, 3f, 0.25f, 0.18f, 0.12f);       // hair
+        figure(gui, 38f, 27f, 8f, 14f, 0.29f, 0.61f, 0.62f);         // body
+        figure(gui, 33f, 27f, 2f, 14f, 0.78f, 0.60f, 0.45f);          // left arm
+        figure(gui, 43f, 27f, 2f, 14f, 0.78f, 0.60f, 0.45f);          // right arm
+        figure(gui, 36f, 39f, 4f, 10f, 0.25f, 0.28f, 0.55f);          // left leg
+        figure(gui, 40f, 39f, 4f, 10f, 0.25f, 0.28f, 0.55f);          // right leg
+    }
+
+    /** One part of the player figure, at a GUI pixel centre and size inside the panel. */
+    private void figure(CraftingScreen gui, float centreX, float centreY, float width, float height,
+                        float r, float g, float b) {
+        rect(gui.screenX(centreX, aspect), gui.screenY(centreY),
+                width * 0.5f * CraftingScreen.UNIT / aspect,
+                height * 0.5f * CraftingScreen.UNIT, r, g, b, 1f);
     }
 
     /** One slot of the open screen, at the reference's own position for it. */
@@ -348,10 +365,25 @@ public final class HudRenderer {
         if (stack.item() != null && stack.item().blockId != 0) {
             color = Blocks.get(stack.item().blockId).color;
         }
-        rect(cx, cy, CraftingScreen.itemHalfWidth(aspect), CraftingScreen.itemHalfHeight(),
-                ((color >> 16) & 0xFF) / 255f,
-                ((color >> 8) & 0xFF) / 255f,
-                (color & 0xFF) / 255f, 0.96f);
+        float r = ((color >> 16) & 0xFF) / 255f;
+        float g = ((color >> 8) & 0xFF) / 255f;
+        float b = (color & 0xFF) / 255f;
+        float itemWidth = CraftingScreen.itemHalfWidth(aspect);
+        float itemHeight = CraftingScreen.itemHalfHeight();
+        if (stack.item() != null && stack.item().blockId != 0) {
+            // A block item in its colour, with a lit top left face and a shaded bottom right one
+            // so it reads as a cube rather than as a flat square.
+            rect(cx, cy, itemWidth, itemHeight, r, g, b, 0.96f);
+            rect(cx - itemWidth * 0.42f, cy + itemHeight * 0.42f,
+                    itemWidth * 0.58f, itemHeight * 0.58f,
+                    Math.min(1f, r + 0.18f), Math.min(1f, g + 0.18f), Math.min(1f, b + 0.18f),
+                    0.96f);
+            rect(cx + itemWidth * 0.42f, cy - itemHeight * 0.42f,
+                    itemWidth * 0.58f, itemHeight * 0.58f,
+                    r * 0.78f, g * 0.78f, b * 0.78f, 0.96f);
+        } else {
+            rect(cx, cy, itemWidth, itemHeight, r, g, b, 0.96f);
+        }
         // The stack size, bottom right of the slot as the reference draws it.
         if (stack.count > 1) {
             text("" + stack.count, cx + halfWidth * 0.15f, cy - halfHeight * 0.15f,
