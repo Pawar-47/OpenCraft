@@ -88,6 +88,18 @@ public final class EngineChecks {
                         && Blocks.byKey("waxed_exposed_copper_bars") != Blocks.AIR);
         check("bars have items", Items.byKey("iron_bars") != null
                 && Items.byKey("oxidized_copper_bars") != null);
+        Block torch = Blocks.byKey("torch");
+        check("a torch is registered lit and not solid",
+                torch.shape == dev.opencraft.world.BlockShape.TORCH && torch.light == 14
+                        && !torch.solid);
+        float[] torchBoxes = new float[dev.opencraft.world.BlockGeometry.MAX_BOXES * 6];
+        int torchCount = dev.opencraft.world.BlockGeometry.boxes(torch.shape, 0, torchBoxes);
+        check("a torch draws the measured two by ten pixel post",
+                torchCount == 1 && Math.abs(torchBoxes[0] - 7f / 16f) < 1e-6
+                        && Math.abs(torchBoxes[4] - 10f / 16f) < 1e-6);
+        check("copper torches exist in every oxidation and waxed form",
+                Blocks.byKey("copper_torch") != Blocks.AIR
+                        && Blocks.byKey("waxed_oxidized_copper_torch") != Blocks.AIR);
         checkSwitchGeometry();
         checkBedGeometry();
         checkBannerGeometry();

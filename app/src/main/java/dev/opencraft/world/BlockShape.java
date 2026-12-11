@@ -87,5 +87,11 @@ public enum BlockShape {
      * every side that has a block to connect to, all of it full height. Measured from the
      * reference templates: an arm is seven pixels long and two wide, and the post is two pixels.
      */
-    BARS
+    BARS,
+    /**
+     * A torch standing on the floor: a two pixel post ten pixels tall in the middle of the cell.
+     * Measured from `template_torch`. The wall form is a separate block in the reference, so it
+     * is not part of this shape.
+     */
+    TORCH
 }

@@ -63,6 +63,9 @@ public final class BlockGeometry {
                 return candleCake(meta, out);
             case CAKE:
                 return cake(meta, out);
+            case TORCH:
+                // Measured from template_torch: a two by ten pixel post in the middle of the cell.
+                return put(out, 0, 7f / 16f, 0f, 7f / 16f, 9f / 16f, 10f / 16f, 9f / 16f);
             case PLATE:
                 return put(out, 0, PLATE_INSET, 0f, PLATE_INSET,
                         1f - PLATE_INSET, PLATE_HEIGHT, 1f - PLATE_INSET);

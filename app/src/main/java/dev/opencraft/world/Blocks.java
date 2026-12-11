@@ -245,11 +245,11 @@ public final class Blocks {
     public static final Block REDSTONE_WIRE = new Block0("redstone_wire", 0xA81C1C, TextureStyle.SOLID, 0f, 0f)
             .solid(false).opaque(false).cutout().states(16).build();
     public static final Block REDSTONE_TORCH = new Block0("redstone_torch", 0xB42A2A, TextureStyle.CRAFTED, 0f, 0f)
-            .solid(false).opaque(false).cutout().light(7).states(2).build();
+            .solid(false).opaque(false).cutout().light(7).states(2).shape(BlockShape.TORCH).build();
     public static final Block TORCH = new Block0("torch", 0xE0C070, TextureStyle.CRAFTED, 0f, 0f)
-            .solid(false).opaque(false).cutout().light(14).states(2).build();
+            .solid(false).opaque(false).cutout().light(14).states(2).shape(BlockShape.TORCH).build();
     public static final Block SOUL_TORCH = new Block0("soul_torch", 0x6EC8D8, TextureStyle.CRAFTED, 0f, 0f)
-            .solid(false).opaque(false).cutout().light(10).states(2).build();
+            .solid(false).opaque(false).cutout().light(10).states(2).shape(BlockShape.TORCH).build();
     public static final Block LANTERN = new Block0("lantern", 0x8A7A5A, TextureStyle.CRAFTED, 3.5f, 3.5f)
             .solid(false).opaque(false).cutout().light(15).states(4).build();
     public static final Block CAMPFIRE = new Block0("campfire", 0x8A5A2A, TextureStyle.CRAFTED, 2f, 2f)
@@ -504,6 +504,8 @@ public final class Blocks {
             trapdoor("waxed_" + copperPrefix[i] + "copper_trapdoor", copperColor[i], TextureStyle.METAL, 3f, 6f);
             bars(copperPrefix[i] + "copper_bars", copperColor[i]);
             bars("waxed_" + copperPrefix[i] + "copper_bars", copperColor[i]);
+            torch(copperPrefix[i] + "copper_torch", copperColor[i]);
+            torch("waxed_" + copperPrefix[i] + "copper_torch", copperColor[i]);
         }
         bars("iron_bars", 0x8A8A8E);
         // Buttons and pressure plates for every wood type. A button is pressed by a tap; a
@@ -661,6 +663,13 @@ public final class Blocks {
     private static Block bars(String key, int color) {
         return block(key).color(color).style(TextureStyle.METAL).hardness(5f).resistance(6f)
                 .opaque(false).cutout().shape(BlockShape.BARS).build();
+    }
+
+    /** A torch: the measured two by ten pixel post, lit and never solid. */
+    private static Block torch(String key, int color) {
+        return block(key).color(color).style(TextureStyle.CRAFTED).hardness(0f).resistance(0f)
+                .solid(false).opaque(false).cutout().light(14).states(2)
+                .shape(BlockShape.TORCH).build();
     }
 
     private static Block pane(String key, int color) {
