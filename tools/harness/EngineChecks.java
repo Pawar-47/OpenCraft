@@ -30,6 +30,16 @@ public final class EngineChecks {
 
     private static int failures;
 
+    /**
+     * Measurements printed at the end, where the CI log's tail keeps them: the log is truncated
+     * from the top, so a number printed in the middle of a run is not readable afterwards.
+     */
+    private static final java.util.List<String> measurements = new java.util.ArrayList<>();
+
+    private static void measure(String line) {
+        measurements.add(line);
+    }
+
     private EngineChecks() {
     }
 
@@ -49,6 +59,9 @@ public final class EngineChecks {
         checkSaveRoundTrip();
         checkEvictionKeepsEdits();
 
+        for (String line : measurements) {
+            System.out.println("measure: " + line);
+        }
         if (failures == 0) {
             System.out.println("engine checks passed");
         } else {
@@ -68,6 +81,7 @@ public final class EngineChecks {
         }
         System.out.println("registry: " + Blocks.count() + " blocks, " + Items.count()
                 + " items, " + Biomes.count() + " biomes, " + Recipes.all().size() + " recipes");
+        measure("registry " + Blocks.count() + " blocks, " + Items.count() + " items");
         check("blocks are registered", Blocks.count() > 500);
         check("air is block 0", Blocks.get(0) == Blocks.AIR);
         check("items are registered", Items.count() > 200);
@@ -499,6 +513,7 @@ public final class EngineChecks {
         double mean = 4.0 * samples / Math.max(1, runs);
         System.out.println("biome width: mean run " + Math.round(mean) + " blocks, " + runs
                 + " biomes over 4096 blocks");
+        measure("biome width " + Math.round(mean) + " blocks, " + runs + " biomes over 4096");
         check("a biome lasts more than four chunks along a line", mean >= 64);
     }
 
@@ -515,6 +530,7 @@ public final class EngineChecks {
             }
         }
         System.out.println("height span: " + lowest + " to " + highest);
+        measure("height span " + lowest + " to " + highest);
         check("the height field spans sixty blocks", highest - lowest >= 60);
     }
 
@@ -592,6 +608,7 @@ public final class EngineChecks {
         }
         System.out.println("border trees: " + reached + " of " + trees
                 + " neighbouring trees left leaves inside the chunk" + failures);
+        measure("border trees " + reached + " of " + trees);
         check("every neighbouring tree leaves blocks inside this chunk",
                 trees > 0 && reached == trees);
     }
