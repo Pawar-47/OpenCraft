@@ -113,39 +113,39 @@ public final class HudRenderer {
         // The movement stick, drawn where the finger went down.
         drawStick();
 
-        // hotbar: nine slots across the bottom
-        float slot = 0.072f;
-        float totalWidth = slot * 9f;
-        float left = -totalWidth / 2f;
-        float bottom = -0.94f;
-        rect(0f, bottom + slot / 2f, totalWidth / 2f + 0.006f, slot / 2f + 0.006f,
-                0f, 0f, 0f, 0.45f);
+        // The hotbar as the reference draws it: a 182 by 22 panel at the bottom centre with nine
+        // 20 pixel slots, and a 24 pixel selection frame drawn around the active slot.
+        float unit = CraftingScreen.UNIT;
+        float hotbarY = -1f + 11f * unit;
+        rect(0f, hotbarY, 91f * unit / aspect, 11f * unit, 0f, 0f, 0f, 0.45f);
         for (int i = 0; i < 9; i++) {
-            float x = left + slot * (i + 0.5f);
-            boolean selected = i == player.inventory.selected;
-            rect(x, bottom + slot / 2f, slot / 2f - 0.004f, slot / 2f - 0.004f,
-                    0.1f, 0.1f, 0.1f, selected ? 0.55f : 0.3f);
+            float cx = (-91f + 11f + 20f * i) * unit / aspect;
+            rect(cx, hotbarY, 9f * unit / aspect, 9f * unit, 0.12f, 0.12f, 0.12f, 0.32f);
             ItemStack stack = player.inventory.get(i);
             Block block = stack == null ? null : Blocks.get(blockIdOf(stack));
             if (block != null && !block.isAir()) {
                 int color = block.color;
-                rect(x, bottom + slot / 2f, slot / 2f - 0.012f, slot / 2f - 0.012f,
+                rect(cx, hotbarY, 8f * unit / aspect, 8f * unit,
                         ((color >> 16) & 0xFF) / 255f,
                         ((color >> 8) & 0xFF) / 255f,
                         (color & 0xFF) / 255f, 0.95f);
             }
-            if (selected) {
-                rect(x, bottom + slot * 1.02f, slot / 2f - 0.001f, 0.004f, 1f, 1f, 1f, 0.9f);
-            }
         }
+        frame((-91f + 11f + 20f * player.inventory.selected) * unit / aspect,
+                hotbarY + unit, 12f * unit / aspect, 12f * unit,
+                1.5f * unit / aspect, 1.5f * unit);
 
-        // Ten hearts on the left and ten hunger icons on the right, as the reference draws them.
-        // A bar here was the red and brown line reported from the phone.
+        // Ten hearts on the left and ten hunger icons on the right, each 9 pixels and 8 apart,
+        // with the row centred 39 pixels above the bottom, as the reference draws them.
         int health = Math.round(Math.min(20f, Math.max(0f, player.health)));
         int food = Math.round(Math.min(20f, Math.max(0f, player.food)));
+        float iconSize = 9f * unit;
+        float iconY = -1f + 34.5f * unit;
         for (int i = 0; i < 10; i++) {
-            heart(-0.74f + i * 0.030f, -0.80f, Math.min(2, Math.max(0, health - i * 2)));
-            hunger(0.74f - i * 0.030f, -0.80f, Math.min(2, Math.max(0, food - i * 2)));
+            heart((-91f + 4.5f + 8f * i) * unit / aspect, iconY,
+                    Math.min(2, Math.max(0, health - i * 2)), iconSize);
+            hunger((91f - 4.5f - 8f * i) * unit / aspect, iconY,
+                    Math.min(2, Math.max(0, food - i * 2)), iconSize);
         }
 
         // flight indicator: a small blue bar under the crosshair
@@ -206,9 +206,21 @@ public final class HudRenderer {
         GLES20.glDisable(GLES20.GL_BLEND);
     }
 
+    /** A white outline of four thin bars, the selection frame around the active hotbar slot. */
+    private void frame(float cx, float cy, float halfWidth, float halfHeight,
+                       float thicknessX, float thicknessY) {
+        rect(cx, cy + halfHeight - thicknessY * 0.5f, halfWidth, thicknessY * 0.5f,
+                1f, 1f, 1f, 0.92f);
+        rect(cx, cy - halfHeight + thicknessY * 0.5f, halfWidth, thicknessY * 0.5f,
+                1f, 1f, 1f, 0.92f);
+        rect(cx - halfWidth + thicknessX * 0.5f, cy, thicknessX * 0.5f, halfHeight,
+                1f, 1f, 1f, 0.92f);
+        rect(cx + halfWidth - thicknessX * 0.5f, cy, thicknessX * 0.5f, halfHeight,
+                1f, 1f, 1f, 0.92f);
+    }
+
     /** One heart: two lobes and a point. {@code full} is 2 for a full heart, 1 for a half, 0 empty. */
-    private void heart(float x, float y, int full) {
-        float s = 0.0085f;
+    private void heart(float x, float y, int full, float s) {
         if (full <= 0) {
             rect(x - s * 0.58f, y + s * 0.45f, s * 0.52f, s * 0.52f, 0.13f, 0.13f, 0.13f, 0.55f);
             rect(x + s * 0.58f, y + s * 0.45f, s * 0.52f, s * 0.52f, 0.13f, 0.13f, 0.13f, 0.55f);
@@ -229,8 +241,7 @@ public final class HudRenderer {
     }
 
     /** One hunger icon: a drumstick with its meat and bone. */
-    private void hunger(float x, float y, int full) {
-        float s = 0.0085f;
+    private void hunger(float x, float y, int full, float s) {
         float r = full > 0 ? 0.74f : 0.13f;
         float g = full > 0 ? 0.44f : 0.13f;
         float b = full > 0 ? 0.18f : 0.13f;
