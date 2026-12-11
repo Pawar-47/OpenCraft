@@ -519,10 +519,13 @@ public final class EngineChecks {
     /**
      * A tree whose trunk stands in the next chunk has to leave its canopy in this one.
      *
-     * <p>The check compares the leaf density in the two columns nearest the chunk border with
-     * the density four blocks inside it. With the canopy of a neighbouring tree drawn, the outer
-     * columns fill up; before that pass they were left empty, and every border tree was cut in
-     * half with a straight wall of leaves at the chunk edge.</p>
+     * <p>The check asks the generator which ground columns in the band around a forest chunk
+     * carry a tree, then asserts that every one of them placed at least one leaf block in this
+     * chunk. Before the border pass the mesher drew a straight wall of leaves at the chunk edge,
+     * because each chunk only ever grew the trees of its own columns.</p>
+     *
+     * <p>Trees whose canopy would land inside rising ground are left out of the count, and so
+     * are trees more than two blocks outside, which no canopy reaches.</p>
      */
     private static void checkBorderTrees() {
         TerrainGenerator generator = new TerrainGenerator(4242L);
@@ -547,36 +550,42 @@ public final class EngineChecks {
         Chunk chunk = new Chunk(centerX, centerZ);
         generator.generate(chunk);
 
-        int borderLeaves = 0;
-        int innerLeaves = 0;
-        for (int lx = 0; lx < 16; lx++) {
-            for (int lz = 0; lz < 16; lz++) {
-                boolean border = lx <= 1 || lx >= 14 || lz <= 1 || lz >= 14;
-                boolean inner = lx >= 6 && lx <= 9 && lz >= 6 && lz <= 9;
-                if (!border && !inner) continue;
-                int leaves = 0;
-                for (int y = TerrainGenerator.SEA_LEVEL; y < Chunk.MAX_Y; y++) {
-                    if (Blocks.get(chunk.getBlockId(lx, y, lz)).style
-                            == dev.opencraft.render.TextureStyle.LEAVES) {
-                        leaves++;
-                    }
-                }
-                if (border) {
-                    borderLeaves += leaves;
-                } else {
-                    innerLeaves += leaves;
-                }
+        int baseX = centerX << 4;
+        int baseZ = centerZ << 4;
+        int trees = 0;
+        int reached = 0;
+        for (int gx = -2; gx < 18; gx++) {
+            for (int gz = -2; gz < 18; gz++) {
+                if (gx >= 0 && gx <= 15 && gz >= 0 && gz <= 15) continue;
+                if (!generator.hasTreeAt(baseX + gx, baseZ + gz)) continue;
+
+                int lx = gx < 0 ? 0 : gx > 15 ? 15 : gx;
+                int lz = gz < 0 ? 0 : gz > 15 ? 15 : gz;
+                int treeGround = generator.heightAt(baseX + gx, baseZ + gz) + 1;
+                int groundNextDoor = generator.heightAt(baseX + lx, baseZ + lz);
+                if (groundNextDoor <= TerrainGenerator.SEA_LEVEL) continue;
+                // A canopy that lands inside a hill next door is hidden by the stone.
+                if (groundNextDoor > treeGround + 4) continue;
+
+                trees++;
+                if (leavesIn(chunk, lx, lz)) reached++;
             }
         }
-        // 112 border columns (the two nearest each edge) against 16 inner ones, so the ratio is
-        // per column.
-        double borderPerColumn = borderLeaves / 112.0;
-        double innerPerColumn = innerLeaves / 16.0;
-        System.out.println("border trees: " + String.format(java.util.Locale.US, "%.1f",
-                borderPerColumn) + " leaf blocks per border column against "
-                + String.format(java.util.Locale.US, "%.1f", innerPerColumn) + " inside");
-        check("a border column carries at least a third of the leaves of an inner one",
-                innerPerColumn <= 0.0 || borderPerColumn >= innerPerColumn / 3.0);
+        System.out.println("border trees: " + reached + " of " + trees
+                + " neighbouring trees left leaves inside the chunk");
+        check("every neighbouring tree leaves blocks inside this chunk",
+                trees > 0 && reached == trees);
+    }
+
+    /** True when this chunk cell column holds leaves anywhere above sea level. */
+    private static boolean leavesIn(Chunk chunk, int lx, int lz) {
+        for (int y = TerrainGenerator.SEA_LEVEL + 1; y < Chunk.MAX_Y; y++) {
+            if (Blocks.get(chunk.getBlockId(lx, y, lz)).style
+                    == dev.opencraft.render.TextureStyle.LEAVES) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static void checkLight() {

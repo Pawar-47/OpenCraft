@@ -109,34 +109,79 @@ public final class TerrainGenerator implements ChunkGenerator {
 
     // ------------------------------------------------------------------ height
 
+    /** The two heights of one column: what it is built to, and what its biome is chosen from. */
+    private static final class Column {
+        int surface;
+        int biomeSurface;
+    }
+
     public int heightAt(int x, int z) {
         return heightAt(x, z, riverValue(x, z));
     }
 
     private int heightAt(int x, int z, double river) {
+        return sampleColumn(x, z, river).surface;
+    }
+
+    /**
+     * Both heights of a column, from one set of noise samples.
+     *
+     * <p>The biome is chosen from the continent and ridge terms alone, without the fine detail.
+     * The detail moves the surface seven blocks over a fifty block wavelength, and every crossing
+     * of a biome threshold in that ripple became a new biome: the measured biome width was 42
+     * blocks, so a short walk crossed several and no forest or desert read as one.</p>
+     */
+    private Column sampleColumn(int x, int z, double river) {
         double continent = continents.fbm2(x * 0.0011, z * 0.0011, 4, 2.0, 0.5);
         double ero = erosion.fbm2(x * 0.0023, z * 0.0023, 3, 2.0, 0.5);
         double fine = detail.fbm2(x * 0.02, z * 0.02, 3, 2.0, 0.5);
 
-        double base = SEA_LEVEL + continent * 30.0;
-        double ridge = Math.max(0, 1 - Math.abs(ero)) * Math.max(0, continent) * 46.0;
-        double height = base + ridge + fine * 7.0;
+        // A land bias of ten blocks and a wider continental range than before: the measured
+        // height field spanned 51 to 104, which is neither a sea floor nor a peak. The ridge
+        // lifts the mountains and the fine term only roughens what the two already decided.
+        double base = SEA_LEVEL + 10.0 + continent * 34.0;
+        double ridge = Math.max(0, 1 - Math.abs(ero)) * Math.max(0, continent) * 58.0;
+        double height = base + ridge + fine * 8.0;
+        double smooth = base + ridge;
 
         if (river < 0.035 && continent > -0.35) {
             double blend = 1 - river / 0.035;
             double target = SEA_LEVEL - 5;
             height = height * (1 - blend * 0.9) + target * blend * 0.9;
+            smooth = smooth * (1 - blend * 0.9) + target * blend * 0.9;
         }
 
-        int result = (int) Math.round(height);
-        if (result < MIN_Y + 4) result = MIN_Y + 4;
-        if (result > Chunk.MAX_Y - 10) result = Chunk.MAX_Y - 10;
+        Column result = new Column();
+        result.surface = clampHeight((int) Math.round(height));
+        result.biomeSurface = clampHeight((int) Math.round(smooth));
         return result;
+    }
+
+    private static int clampHeight(int height) {
+        if (height < MIN_Y + 4) return MIN_Y + 4;
+        if (height > Chunk.MAX_Y - 10) return Chunk.MAX_Y - 10;
+        return height;
     }
 
     public Biome biomeAt(int x, int z) {
         double river = riverValue(x, z);
-        return biomeFor(x, z, heightAt(x, z, river), river);
+        return biomeFor(x, z, sampleColumn(x, z, river).biomeSurface, river);
+    }
+
+    /**
+     * True when the ground column at this position carries a tree.
+     *
+     * <p>The decision belongs to the column, so a chunk can tell in advance whether the tree
+     * next door reaches into it, and the engine checks assert from this that every neighbouring
+     * tree leaves blocks inside the chunk.</p>
+     */
+    public boolean hasTreeAt(int x, int z) {
+        double river = riverValue(x, z);
+        Column levels = sampleColumn(x, z, river);
+        if (levels.surface <= SEA_LEVEL) return false;
+        Biome biome = biomeFor(x, z, levels.biomeSurface, river);
+        if (biome.treeChance <= 0f) return false;
+        return treeRandomAt(x, z).nextFloat() < biome.treeChance;
     }
 
     @Override
@@ -167,11 +212,11 @@ public final class TerrainGenerator implements ChunkGenerator {
                 int worldZ = (chunk.z << 4) + lz;
                 // One river sample per column, shared by the height blend and the biome.
                 double river = riverValue(worldX, worldZ);
-                int height = heightAt(worldX, worldZ, river);
-                Biome biome = biomeFor(worldX, worldZ, height, river);
-                heights[index] = height;
+                Column levels = sampleColumn(worldX, worldZ, river);
+                Biome biome = biomeFor(worldX, worldZ, levels.biomeSurface, river);
+                heights[index] = levels.surface;
                 biomes[index] = biome;
-                column(chunk, lx, lz, worldX, worldZ, height, biome);
+                column(chunk, lx, lz, worldX, worldZ, levels.surface, biome);
             }
         }
 
@@ -356,12 +401,12 @@ public final class TerrainGenerator implements ChunkGenerator {
                 if (chance >= MAX_TREE_CHANCE) continue;
 
                 double river = riverValue(worldX, worldZ);
-                int height = heightAt(worldX, worldZ, river);
-                if (height <= SEA_LEVEL) continue;
-                Biome biome = biomeFor(worldX, worldZ, height, river);
+                Column levels = sampleColumn(worldX, worldZ, river);
+                if (levels.surface <= SEA_LEVEL) continue;
+                Biome biome = biomeFor(worldX, worldZ, levels.biomeSurface, river);
                 if (chance >= biome.treeChance) continue;
 
-                growTree(chunk, worldX, height + 1, worldZ, biome, treeRandom);
+                growTree(chunk, worldX, levels.surface + 1, worldZ, biome, treeRandom);
             }
         }
     }
