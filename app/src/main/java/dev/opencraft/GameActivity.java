@@ -11,7 +11,7 @@ import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.FrameLayout;
-import android.widget.LinearLayout;
+import android.graphics.drawable.GradientDrawable;
 import android.widget.Toast;
 
 import java.io.File;
@@ -154,16 +154,18 @@ public final class GameActivity extends Activity {
         root.addView(surface, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
 
-        LinearLayout rightColumn = new LinearLayout(this);
-        rightColumn.setOrientation(LinearLayout.VERTICAL);
-        rightColumn.addView(holdButton("JUMP", FLAG_JUMP));
-        rightColumn.addView(holdButton("SNEAK", FLAG_SNEAK));
-        rightColumn.addView(tapButton("FLY", view -> {
+        // The right hand controls: a round jump button in the corner, sneak beside it, flight and
+        // the inventory above, and the command prompt at the top, as the reference lays them out.
+        FrameLayout rightCluster = new FrameLayout(this);
+        addControl(rightCluster, holdButton("JUMP", FLAG_JUMP), 76,
+                Gravity.BOTTOM | Gravity.END, 24, 24);
+        addControl(rightCluster, holdButton("SNEAK", FLAG_SNEAK), 60,
+                Gravity.BOTTOM | Gravity.END, 108, 24);
+        addControl(rightCluster, tapButton("FLY", view -> {
             player.toggleFlying();
             toast("Flight " + (player.flying ? "on" : "off"));
-        }));
-        rightColumn.addView(tapButton("CMD", view -> showCommandPrompt()));
-        rightColumn.addView(tapButton("CRAFT", view -> {
+        }), 56, Gravity.BOTTOM | Gravity.END, 26, 110);
+        addControl(rightCluster, tapButton("CRAFT", view -> {
             // The button is the reference's inventory key: it opens the inventory screen, and
             // closes whatever container screen is open.
             if (world.crafting.open) {
@@ -172,44 +174,73 @@ public final class GameActivity extends Activity {
                 world.crafting.open(false);
             }
             updateSlotLabel();
-        }));
-        FrameLayout.LayoutParams rightParams = new FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT);
-        rightParams.gravity = Gravity.BOTTOM | Gravity.END;
-        rightParams.setMargins(0, 0, 16, 16);
-        root.addView(rightColumn, rightParams);
+        }), 56, Gravity.BOTTOM | Gravity.END, 94, 96);
+        addControl(rightCluster, tapButton("CMD", view -> showCommandPrompt()), 44,
+                Gravity.TOP | Gravity.END, 20, 20);
+        root.addView(rightCluster, matchParent());
 
-        LinearLayout leftColumn = new LinearLayout(this);
-        leftColumn.setOrientation(LinearLayout.VERTICAL);
-        slotLabel = tapButton("Slot", view -> {
+        // The left hand controls: the slot buttons above the movement stick the HUD draws.
+        FrameLayout leftCluster = new FrameLayout(this);
+        addControl(leftCluster, tapButton("<", view -> {
+            player.inventory.scroll(-1);
+            updateSlotLabel();
+        }), 44, Gravity.BOTTOM | Gravity.START, 24, 24);
+        slotLabel = tapButton("1", view -> {
             player.inventory.selectSlot((player.inventory.selected + 1) % 9);
             updateSlotLabel();
         });
-        leftColumn.addView(tapButton("SLOT <", view -> {
-            player.inventory.scroll(-1);
-            updateSlotLabel();
-        }));
-        leftColumn.addView(slotLabel);
-        leftColumn.addView(tapButton("SLOT >", view -> {
+        addControl(leftCluster, slotLabel, 56, Gravity.BOTTOM | Gravity.START, 76, 70);
+        addControl(leftCluster, tapButton(">", view -> {
             player.inventory.scroll(1);
             updateSlotLabel();
-        }));
-        FrameLayout.LayoutParams leftParams = new FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT);
-        leftParams.gravity = Gravity.BOTTOM | Gravity.START;
-        leftParams.setMargins(16, 0, 0, 16);
-        root.addView(leftColumn, leftParams);
+        }), 44, Gravity.BOTTOM | Gravity.START, 140, 24);
+        root.addView(leftCluster, matchParent());
 
         return root;
     }
 
+    /** Places a control button at a size and an anchored margin inside its cluster. */
+    private void addControl(FrameLayout parent, View view, int sizeDp, int gravity,
+                            int horizontalMargin, int verticalMargin) {
+        int size = dp(sizeDp);
+        FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(size, size);
+        params.gravity = gravity;
+        int h = dp(horizontalMargin);
+        int v = dp(verticalMargin);
+        params.setMargins((gravity & Gravity.START) != 0 ? h : 0,
+                (gravity & Gravity.TOP) != 0 ? v : 0,
+                (gravity & Gravity.END) != 0 ? h : 0,
+                (gravity & Gravity.BOTTOM) != 0 ? v : 0);
+        parent.addView(view, params);
+    }
+
+    private FrameLayout.LayoutParams matchParent() {
+        return new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT);
+    }
+
+    private int dp(float value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
+    }
+
+    /** A round translucent control button, as the reference's touch interface draws them. */
     private Button controlButton(String label) {
         Button button = new Button(this);
         button.setText(label);
-        button.setTextSize(11f);
-        button.setAlpha(0.6f);
+        button.setTextSize(12f);
+        button.setAllCaps(false);
+        button.setTextColor(0xF2FFFFFF);
+        button.setMinWidth(0);
+        button.setMinHeight(0);
         button.setMinimumWidth(0);
-        button.setPadding(10, 0, 10, 0);
+        button.setMinimumHeight(0);
+        button.setPadding(0, 0, 0, 0);
+        button.setStateListAnimator(null);
+        GradientDrawable shape = new GradientDrawable();
+        shape.setShape(GradientDrawable.OVAL);
+        shape.setColor(0x5910181C);
+        shape.setStroke(dp(2), 0x8CFFFFFF);
+        button.setBackground(shape);
         return button;
     }
 
@@ -282,6 +313,12 @@ public final class GameActivity extends Activity {
                         movePointer = event.getPointerId(0);
                         moveOriginX = x;
                         moveOriginY = y;
+                        // The stick is drawn where the finger goes down, as the reference does.
+                        HudRenderer.stickActive = true;
+                        HudRenderer.stickX = (x / view.getWidth()) * 2f - 1f;
+                        HudRenderer.stickY = 1f - (y / view.getHeight()) * 2f;
+                        HudRenderer.knobX = HudRenderer.stickX;
+                        HudRenderer.knobY = HudRenderer.stickY;
                     } else {
                         lookPointer = event.getPointerId(0);
                         lookLastX = x;
@@ -304,6 +341,18 @@ public final class GameActivity extends Activity {
                             player.inputStrafe = clampAxis(dx);
                             player.inputForward = clampAxis(-dy);
                             player.inputSprint = Math.abs(dx) + Math.abs(dy) > 0.98f;
+                            // The stick knob follows the finger, clamped to the ring.
+                            float halfHeight = Math.max(1f, view.getHeight() / 2f);
+                            float limit = 0.085f * halfHeight;
+                            float length = (float) Math.hypot(dx, dy);
+                            float kx = dx;
+                            float ky = dy;
+                            if (length > limit && length > 0f) {
+                                kx = kx / length * limit;
+                                ky = ky / length * limit;
+                            }
+                            HudRenderer.knobX = HudRenderer.stickX + kx / halfHeight;
+                            HudRenderer.knobY = HudRenderer.stickY - ky / halfHeight;
                         } else if (id == lookPointer) {
                             float dx = event.getX(i) - lookLastX;
                             float dy = event.getY(i) - lookLastY;
@@ -353,6 +402,7 @@ public final class GameActivity extends Activity {
             player.inputForward = 0f;
             player.inputStrafe = 0f;
             player.inputSprint = false;
+            HudRenderer.stickActive = false;
         }
     }
 

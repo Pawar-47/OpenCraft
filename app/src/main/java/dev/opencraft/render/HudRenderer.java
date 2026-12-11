@@ -48,6 +48,13 @@ public final class HudRenderer {
     private FloatBuffer buffer;
     private float aspect = 1.75f;
 
+    /** The movement stick: whether it is down, where it went down and where the finger is now. */
+    public static boolean stickActive;
+    public static float stickX;
+    public static float stickY;
+    public static float knobX;
+    public static float knobY;
+
     /**
      * A 3x5 bitmap font, one five character string per glyph. Each character is a row and
      * '0'..'7' is a three bit pattern, so no font asset is needed.
@@ -102,6 +109,9 @@ public final class HudRenderer {
         float thickness = 0.0014f;
         rect(0f, 0f, arm, thickness, 1f, 1f, 1f, 0.85f);
         rect(0f, 0f, thickness, arm, 1f, 1f, 1f, 0.85f);
+
+        // The movement stick, drawn where the finger went down.
+        drawStick();
 
         // hotbar: nine slots across the bottom
         float slot = 0.072f;
@@ -227,6 +237,31 @@ public final class HudRenderer {
         float a = full > 0 ? 0.95f : 0.55f;
         rect(x - s * 0.35f, y + s * 0.30f, s * 0.75f, s * 0.65f, r, g, b, a);
         rect(x + s * 0.65f, y - s * 0.65f, s * 0.42f, s * 0.42f, 0.92f, 0.90f, 0.80f, a);
+    }
+
+    /**
+     * The movement stick: a translucent disc where the finger went down with a lighter knob under
+     * it, which is how the reference's touch interface shows the stick it has no fixed base for.
+     */
+    private void drawStick() {
+        if (!stickActive) return;
+        disc(stickX, stickY, 0.085f / aspect, 0.085f, 0.04f, 0.05f, 0.06f, 0.32f);
+        disc(stickX, stickY, 0.070f / aspect, 0.070f, 0.10f, 0.11f, 0.13f, 0.24f);
+        disc(knobX, knobY, 0.038f / aspect, 0.038f, 0.86f, 0.90f, 0.94f, 0.55f);
+    }
+
+    /** A disc made of stacked bars, because the HUD submits rectangles only. */
+    private void disc(float cx, float cy, float halfWidth, float halfHeight,
+                      float r, float g, float b, float a) {
+        int bands = 11;
+        float barHalfHeight = halfHeight / bands;
+        for (int i = 0; i < bands; i++) {
+            float t = (i + 0.5f) / bands * 2f - 1f;
+            float width = (float) Math.sqrt(Math.max(0f, 1f - t * t)) * halfWidth;
+            if (width <= 0f) continue;
+            rect(cx, cy - t * halfHeight + barHalfHeight * 0.5f, width, barHalfHeight,
+                    r, g, b, a);
+        }
     }
 
     private static int blockIdOf(ItemStack stack) {
