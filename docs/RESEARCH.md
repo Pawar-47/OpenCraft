@@ -160,6 +160,13 @@ standing at its own top (a flame is a rotated, zero thickness element, so one sm
 A candle cake is `template_cake_with_candle`: the cake plate `[1,0,1]..[15,8,15]`, one candle
 `[7,8,7]..[9,14,9]` and the flame at `14..15`.
 
+The torch is measured the same way, and it changed in this version: `blockstates/torch.json` has a
+single `""` variant, so the attachment is no longer a block state property, and the geometry is in
+two templates. Standing, the post is `[7,0,7]..[9,10,9]` (2×10×2 pixels). On a wall the post is
+`[-1,3.5,7]..[1,13.5,9]`, rotated `-22.5` degrees about `z` at origin `(0,3.5,8)`, so it leans
+against the wall; the mesher draws axis aligned boxes only, so that lean is the one thing it cannot
+reproduce as it stands.
+
 ## 7. Deliberate deviations, recorded
 
 - **Seed parity is not a goal.** The reference generates from its own noise stack; reproducing
