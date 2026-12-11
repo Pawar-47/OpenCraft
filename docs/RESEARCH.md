@@ -151,6 +151,15 @@ of the colour over a stick), the loot table drops the block itself and copies it
 components, and both forms are in the `#minecraft:banners` block tag (32 entries). The wall form has
 no item, as in the reference.
 
+Candles are measured and ready for the next change, so the boxes are recorded here: `blockstates/candle.json`
+has `candles=1..4` crossed with `lit=false/true`, eight variants, and four templates hold the boxes in
+16ths — one candle `[7,0,7]..[9,6,9]`; two `[5,0,7]..[7,5,9]` and `[9,0,6]..[11,6,8]`; three
+`[7,0,9]..[9,3,11]`, `[5,0,7]..[7,5,9]` and `[8,0,6]..[10,6,8]`; four `[6,0,8]..[8,3,10]`,
+`[9,0,8]..[11,5,10]`, `[5,0,5]..[7,5,7]` and `[8,0,5]..[10,6,7]`, each with a one pixel flame element
+standing at its own top (a flame is a rotated, zero thickness element, so one small box stands for it).
+A candle cake is `template_cake_with_candle`: the cake plate `[1,0,1]..[15,8,15]`, one candle
+`[7,8,7]..[9,14,9]` and the flame at `14..15`.
+
 ## 7. Deliberate deviations, recorded
 
 - **Seed parity is not a goal.** The reference generates from its own noise stack; reproducing

@@ -193,10 +193,9 @@ public final class Recipes {
                 "white", "orange", "magenta", "light_blue", "yellow", "lime", "pink", "gray",
                 "light_gray", "cyan", "purple", "blue", "brown", "green", "red", "black"
         };
-        int planks = item("oak_planks");
         for (String color : dyeColors) {
             shaped(new String[]{"###", "XXX"},
-                    keys('#', item(color + "_wool"), 'X', planks), item(color + "_bed"), 1);
+                    keys('#', item(color + "_wool"), 'X', anyPlanks), item(color + "_bed"), 1);
         }
 
         // Banners, measured from the reference: six wool of the colour over a stick.
