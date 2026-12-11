@@ -75,7 +75,33 @@ public final class EngineChecks {
                 Blocks.byKey("waxed_oxidized_copper_trapdoor") != Blocks.AIR);
         check("trapdoors and gates have items", Items.byKey("oak_trapdoor") != null
                 && Items.byKey("oak_fence_gate") != null);
+        check("every wood button and plate is registered",
+                Blocks.byKey("oak_button").shape == dev.opencraft.world.BlockShape.BUTTON
+                        && Blocks.byKey("crimson_pressure_plate").shape == dev.opencraft.world.BlockShape.PLATE
+                        && Blocks.byKey("bamboo_button") != Blocks.AIR);
+        check("bamboo planks exist so bamboo switches can be crafted",
+                Items.byKey("bamboo_planks") != null);
+        checkSwitchGeometry();
         checkTrapdoorGeometry();
+    }
+
+    private static void checkSwitchGeometry() {
+        float[] boxes = new float[dev.opencraft.world.BlockGeometry.MAX_BOXES * 6];
+        Block plate = Blocks.byKey("oak_pressure_plate");
+        int count = dev.opencraft.world.BlockGeometry.collisionBoxes(plate, 0, boxes);
+        check("a pressure plate is one pixel high and inset",
+                count == 1 && Math.abs(boxes[4] - 1f / 16f) < 1e-6
+                        && Math.abs(boxes[1]) < 1e-6
+                        && Math.abs(boxes[0] - 1f / 16f) < 1e-6);
+        check("a pressure plate has drawn geometry",
+                dev.opencraft.world.BlockGeometry.boxes(plate.shape, 0, boxes) == 1);
+        Block button = Blocks.byKey("oak_button");
+        count = dev.opencraft.world.BlockGeometry.boxes(button.shape, 0, boxes);
+        check("a floor button is drawn six by two pixels",
+                count == 1 && Math.abs(boxes[4] - 2f / 16f) < 1e-6
+                        && Math.abs(boxes[3] - 11f / 16f) < 1e-6);
+        count = dev.opencraft.world.BlockGeometry.collisionBoxes(button, 0, boxes);
+        check("a button does not collide", count == 0);
     }
 
     private static void checkTrapdoorGeometry() {

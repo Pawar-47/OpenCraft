@@ -31,5 +31,15 @@ public enum BlockShape {
      * A one-block gate. Meta bit 0 is open, bits 2..3 the facing. Closed it is a 1.5 block
      * barrier; open it is walkable and drawn swung aside.
      */
-    FENCE_GATE
+    FENCE_GATE,
+    /**
+     * A small plate on the face it is attached to. Meta bit 0 is pressed, bits 1..2 the
+     * facing, bit 3 a wall attachment (otherwise the floor). Drawn only: never solid.
+     */
+    BUTTON,
+    /**
+     * A flat plate an entity stands on. Meta bit 0 is pressed by a player or mob on it.
+     * Measured from the reference model: 1/16 inset, 1/16 high.
+     */
+    PLATE
 }

@@ -196,6 +196,7 @@ public final class WorldRenderer implements GLSurfaceView.Renderer {
             world.tick();
             player.tick(world);
             world.mobs.tick(world, player);
+            world.tickPressurePlates(player);
             accumulator -= TICK_SECONDS;
             ticks++;
         }

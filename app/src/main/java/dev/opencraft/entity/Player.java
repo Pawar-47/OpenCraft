@@ -282,22 +282,13 @@ public final class Player {
      * sits inside terrain and every surrounding face is culled, which looks like a grey wall.
      */
     private void unstick(World world) {
-        int headY = (int) Math.floor(y + EYE_HEIGHT);
-        int feetY = (int) Math.floor(y + 0.1);
-        for (int by = feetY; by <= headY; by++) {
-            Block atBody = Blocks.get(world.getBlockId((int) Math.floor(x), by, (int) Math.floor(z)));
-            if (!atBody.solid) continue;
-            for (int step = 0; step < 4; step++) {
-                y += 1.0;
-                if (!Blocks.get(world.getBlockId((int) Math.floor(x),
-                        (int) Math.floor(y + 0.1), (int) Math.floor(z))).solid
-                        && !Blocks.get(world.getBlockId((int) Math.floor(x),
-                        (int) Math.floor(y + EYE_HEIGHT), (int) Math.floor(z))).solid) {
-                    vy = 0;
-                    return;
-                }
-            }
+        for (int step = 0; step < 8; step++) {
+            // Ask the collision code instead of a height: a plate, carpet or an open trapdoor
+            // fills part of its cell, so standing on one is not being inside it.
+            if (!collides(world, bounds())) return;
+            y += 1.0;
         }
+        vy = 0;
     }
 
     /** Places the player on the highest solid block in a column. */

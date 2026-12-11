@@ -144,6 +144,32 @@ public final class Recipes {
             }
             shapeless(item("waxed_" + plain), 1, item(plain), Items.HONEYCOMB.id);
         }
+
+        // Switches, as the reference measures them: a button takes one plank, stone or
+        // polished blackstone, a plate two of the same material.
+        String[] switchWoods = {
+                "oak", "spruce", "birch", "jungle", "acacia", "dark_oak", "mangrove", "cherry",
+                "pale_oak", "poplar", "crimson", "warped", "bamboo"
+        };
+        for (String wood : switchWoods) {
+            int material = item(wood + "_planks");
+            shapeless(item(wood + "_button"), 1, material);
+            shaped(new String[]{"##"}, keys('#', material), item(wood + "_pressure_plate"), 1);
+        }
+        shapeless(item("stone_button"), 1, item("stone"));
+        shaped(new String[]{"##"}, keys('#', item("stone")), item("stone_pressure_plate"), 1);
+        // The blackstone family is registered as bricks and chiselled forms, so the plain
+        // polished block is only a recipe ingredient when it exists.
+        Items.Item polishedBlackstone = Items.byKey("polished_blackstone");
+        if (polishedBlackstone != null) {
+            shapeless(item("polished_blackstone_button"), 1, polishedBlackstone.id);
+            shaped(new String[]{"##"}, keys('#', polishedBlackstone.id),
+                    item("polished_blackstone_pressure_plate"), 1);
+        }
+        shaped(new String[]{"##"}, keys('#', Items.GOLD_INGOT.id),
+                item("light_weighted_pressure_plate"), 1);
+        shaped(new String[]{"##"}, keys('#', Items.IRON_INGOT.id),
+                item("heavy_weighted_pressure_plate"), 1);
     }
 
     private Recipes() {

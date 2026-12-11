@@ -8,6 +8,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import dev.opencraft.entity.Mob;
+import dev.opencraft.entity.Player;
 import dev.opencraft.world.gen.ChunkGenerator;
 import dev.opencraft.world.gen.NetherGenerator;
 import dev.opencraft.world.gen.TerrainGenerator;
@@ -284,8 +286,55 @@ public final class World {
         }
     }
 
-    public int getBlockMeta(int x, int y, int z) {
-        if (!Chunk.contains(y)) return 0;
+    // ------------------------------------------------------------------ pressure plates
+
+    /** Plate cells pressed on the previous tick, so a released plate is switched off again. */
+    private final List<int[]> pressedPlates = new ArrayList<>();
+    private final List<int[]> wantedPlates = new ArrayList<>();
+
+    /**
+     * Presses every pressure plate an entity stands on and releases the rest, then updates the
+     * redstone around each change. Entities decide a plate, so this runs with the player.
+     */
+    public void tickPressurePlates(Player player) {
+        wantedPlates.clear();
+        collectPlateUnder(player.x, player.y, player.z);
+        for (Mob mob : mobs.mobs()) collectPlateUnder(mob.x, mob.y, mob.z);
+
+        for (int i = pressedPlates.size() - 1; i >= 0; i--) {
+            int[] cell = pressedPlates.get(i);
+            if (containsCell(wantedPlates, cell[0], cell[1], cell[2])) continue;
+            setBlockMeta(cell[0], cell[1], cell[2], 0);
+            updateRedstone(cell[0], cell[1], cell[2]);
+            pressedPlates.remove(i);
+        }
+        for (int[] cell : wantedPlates) {
+            if (containsCell(pressedPlates, cell[0], cell[1], cell[2])) continue;
+            setBlockMeta(cell[0], cell[1], cell[2], 1);
+            updateRedstone(cell[0], cell[1], cell[2]);
+            pressedPlates.add(cell);
+        }
+    }
+
+    /** Records the plate cell a body at these coordinates stands on, when there is one. */
+    private void collectPlateUnder(double x, double y, double z) {
+        int bx = (int) Math.floor(x);
+        int by = (int) Math.floor(y - 0.02);
+        int bz = (int) Math.floor(z);
+        if (!Chunk.contains(by)) return;
+        if (getBlock(bx, by, bz).shape != BlockShape.PLATE) return;
+        if (containsCell(wantedPlates, bx, by, bz)) return;
+        wantedPlates.add(new int[]{bx, by, bz});
+    }
+
+    private static boolean containsCell(List<int[]> cells, int x, int y, int z) {
+        for (int[] cell : cells) {
+            if (cell[0] == x && cell[1] == y && cell[2] == z) return true;
+        }
+        return false;
+    }
+
+    public int getBlockMeta(int x, int y, int z) {        if (!Chunk.contains(y)) return 0;
         Chunk chunk = getChunk(x >> 4, z >> 4);
         return chunk == null ? 0 : chunk.getMeta(x & 15, y, z & 15);
     }

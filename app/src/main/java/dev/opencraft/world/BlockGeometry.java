@@ -16,6 +16,17 @@ public final class BlockGeometry {
     public static final float FENCE_GATE_HEIGHT = 1.5f;
     /** Half the thickness of a gate panel, so the panel is an eighth of a block thick. */
     private static final float GATE_HALF = 1f / 16f;
+    /** Pressure plate inset and height, measured from the reference model (1 px). */
+    private static final float PLATE_INSET = 1f / 16f;
+    private static final float PLATE_HEIGHT = 1f / 16f;
+    /** Button box in 16ths, measured from the reference model: 5..11, 0..2, 6..10. */
+    private static final float BUTTON_INSET = 5f / 16f;
+    private static final float BUTTON_WIDE = 11f / 16f;
+    private static final float BUTTON_NEAR = 6f / 16f;
+    private static final float BUTTON_FAR = 10f / 16f;
+    private static final float BUTTON_HEIGHT = 2f / 16f;
+    /** A pressed button sinks one pixel, so it reads as pressed. */
+    private static final float BUTTON_PRESSED = 1f / 16f;
     /** Tolerance for overlap, so a box that only touches a face does not count as a hit. */
     private static final double EPS = 1e-6;
 
@@ -35,6 +46,11 @@ public final class BlockGeometry {
                 return trapdoor(meta, out);
             case FENCE_GATE:
                 return fenceGate(meta, out);
+            case BUTTON:
+                return button(meta, out);
+            case PLATE:
+                return put(out, 0, PLATE_INSET, 0f, PLATE_INSET,
+                        1f - PLATE_INSET, PLATE_HEIGHT, 1f - PLATE_INSET);
             default:
                 return 0;
         }
@@ -51,6 +67,9 @@ public final class BlockGeometry {
                 return trapdoor(meta, out);
             case FENCE_GATE:
                 return (meta & 1) == 1 ? 0 : fenceGate(meta, out);
+            case PLATE:
+                return put(out, 0, PLATE_INSET, 0f, PLATE_INSET,
+                        1f - PLATE_INSET, PLATE_HEIGHT, 1f - PLATE_INSET);
             default:
                 return put(out, 0, 0f, 0f, 0f, 1f, block.collisionHeight, 1f);
         }
@@ -92,8 +111,37 @@ public final class BlockGeometry {
         }
     }
 
-    private static int fenceGate(int meta, float[] out) {
-        boolean open = (meta & 1) == 1;
+    /**
+     * A button is drawn only, so the box is cosmetic: it sits on the face it was placed on.
+     * A pressed button sinks one pixel into its face.
+     */
+    private static int button(int meta, float[] out) {
+        boolean pressed = (meta & 1) == 1;
+        int facing = (meta >> 1) & 3;
+        boolean wall = (meta & 8) == 8;
+        float top = pressed ? BUTTON_PRESSED : BUTTON_HEIGHT;
+        if (!wall) {
+            // On the floor, the measured box is 5..11 across and 6..10 deep.
+            if (facing == 0 || facing == 2) {
+                return put(out, 0, BUTTON_INSET, 0f, BUTTON_NEAR, BUTTON_WIDE, top, BUTTON_FAR);
+            }
+            return put(out, 0, BUTTON_NEAR, 0f, BUTTON_INSET, BUTTON_FAR, top, BUTTON_WIDE);
+        }
+        // On a wall the plate stands vertically on the side it faces, six pixels tall.
+        float shallow = 2f / 16f;
+        switch (facing) {
+            case 0:
+                return put(out, 0, BUTTON_INSET, 0f, 1f - shallow, BUTTON_WIDE, 1f, 1f);
+            case 1:
+                return put(out, 0, 1f - shallow, BUTTON_INSET, 0f, 1f, BUTTON_WIDE, 1f);
+            case 2:
+                return put(out, 0, BUTTON_INSET, 0f, 0f, BUTTON_WIDE, 1f, shallow);
+            default:
+                return put(out, 0, 0f, BUTTON_INSET, 0f, shallow, BUTTON_WIDE, 1f);
+        }
+    }
+
+    private static int fenceGate(int meta, float[] out) {        boolean open = (meta & 1) == 1;
         int facing = (meta >> 2) & 3;
         float h = GATE_HALF;
         float height = FENCE_GATE_HEIGHT;

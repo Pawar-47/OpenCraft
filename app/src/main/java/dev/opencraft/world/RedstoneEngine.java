@@ -126,7 +126,8 @@ public final class RedstoneEngine {
         if (block == Blocks.REDSTONE_BLOCK) return 15;
         if (block == Blocks.REDSTONE_TORCH) return 15;
         if (block == Blocks.LEVER) return (meta & 1) == 1 ? 15 : 0;
-        if (block == Blocks.STONE_BUTTON || block == Blocks.STONE_PRESSURE_PLATE) {
+        // Every button and pressure plate is a switch whose pressed state is meta bit 0.
+        if (block.shape == BlockShape.BUTTON || block.shape == BlockShape.PLATE) {
             return (meta & 1) == 1 ? 15 : 0;
         }
         return 0;

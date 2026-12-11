@@ -274,14 +274,12 @@ public final class Blocks {
             .solid(false).opaque(false).cutout().states(16).build();
     public static final Block LEVER = new Block0("lever", 0x8A7A5A, TextureStyle.CRAFTED, 0.5f, 0.5f)
             .solid(false).opaque(false).cutout().states(16).build();
-    public static final Block STONE_BUTTON = new Block0("stone_button", 0x8A8A8A, TextureStyle.CRAFTED, 0.5f, 0.5f)
-            .solid(false).opaque(false).cutout().states(12).build();
-    public static final Block STONE_PRESSURE_PLATE = new Block0("stone_pressure_plate", 0x8A8A8A, TextureStyle.CRAFTED, 0.5f, 0.5f)
-            .solid(false).opaque(false).cutout().states(2).build();
-    public static final Block LIGHT_WEIGHTED_PRESSURE_PLATE = new Block0("light_weighted_pressure_plate", 0xF0D080, TextureStyle.METAL, 0.5f, 0.5f)
-            .solid(false).opaque(false).cutout().states(16).build();
-    public static final Block HEAVY_WEIGHTED_PRESSURE_PLATE = new Block0("heavy_weighted_pressure_plate", 0x8A8A8A, TextureStyle.METAL, 0.5f, 0.5f)
-            .solid(false).opaque(false).cutout().states(16).build();
+    public static final Block STONE_BUTTON = button("stone_button", 0x8A8A8A, TextureStyle.CRAFTED);
+    public static final Block STONE_PRESSURE_PLATE = pressurePlate("stone_pressure_plate", 0x8A8A8A, TextureStyle.CRAFTED);
+    public static final Block LIGHT_WEIGHTED_PRESSURE_PLATE = pressurePlate("light_weighted_pressure_plate", 0xF0D080, TextureStyle.METAL);
+    public static final Block HEAVY_WEIGHTED_PRESSURE_PLATE = pressurePlate("heavy_weighted_pressure_plate", 0x8A8A8A, TextureStyle.METAL);
+    public static final Block POLISHED_BLACKSTONE_BUTTON = button("polished_blackstone_button", 0x3A3A3E, TextureStyle.STONE_BRICK);
+    public static final Block POLISHED_BLACKSTONE_PRESSURE_PLATE = pressurePlate("polished_blackstone_pressure_plate", 0x3A3A3E, TextureStyle.STONE_BRICK);
     public static final Block REDSTONE_LAMP = new Block0("redstone_lamp", 0xA87A3A, TextureStyle.CRAFTED, 0.3f, 0.3f).states(2).build();
     public static final Block TARGET = new Block0("target", 0xE0C8C8, TextureStyle.CRAFTED, 0.5f, 0.5f).states(16).build();
     public static final Block NOTE_BLOCK = new Block0("note_block", 0x7A5A3A, TextureStyle.PLANK, 0.8f, 0.8f).states(16).build();
@@ -320,6 +318,8 @@ public final class Blocks {
     public static final Block POPLAR_LOG = log("poplar_log", 0xC8B48A);
     public static final Block POPLAR_WOOD = log("poplar_wood", 0xBCA87E);
     public static final Block POPLAR_PLANKS = planks("poplar_planks", 0xD8C49A);
+    public static final Block BAMBOO_PLANKS = planks("bamboo_planks", 0xC6B25A);
+    public static final Block BAMBOO_MOSAIC = planks("bamboo_mosaic", 0xCBB86A);
     public static final Block RED_POPLAR_LEAVES = leaves("red_poplar_leaves", 0xB8543A);
     public static final Block ORANGE_POPLAR_LEAVES = leaves("orange_poplar_leaves", 0xD8862A);
     public static final Block YELLOW_POPLAR_LEAVES = leaves("yellow_poplar_leaves", 0xD8C43A);
@@ -467,7 +467,7 @@ public final class Blocks {
         // BlockGeometry. Wood gates and trapdoors share their plank colour.
         String[] woods = {
                 "oak", "spruce", "birch", "jungle", "acacia", "dark_oak", "mangrove", "cherry",
-                "pale_oak", "poplar", "crimson", "warped"
+                "pale_oak", "poplar", "bamboo", "crimson", "warped"
         };
         for (String wood : woods) {
             Block planks = byKey(wood + "_planks");
@@ -475,8 +475,6 @@ public final class Blocks {
             trapdoor(wood + "_trapdoor", planks.color, TextureStyle.PLANK, 3f, 3f);
             fenceGate(wood + "_fence_gate", planks.color);
         }
-        trapdoor("bamboo_trapdoor", 0xC6B25A, TextureStyle.PLANK, 3f, 3f);
-        fenceGate("bamboo_fence_gate", 0xC6B25A);
         trapdoor("iron_trapdoor", 0xB8B8B8, TextureStyle.METAL, 5f, 6f);
         // Copper trapdoors: the unoxidised form and its three oxidation states, each waxed or not.
         String[] copperPrefix = {"", "exposed_", "weathered_", "oxidized_"};
@@ -484,6 +482,14 @@ public final class Blocks {
         for (int i = 0; i < copperPrefix.length; i++) {
             trapdoor(copperPrefix[i] + "copper_trapdoor", copperColor[i], TextureStyle.METAL, 3f, 6f);
             trapdoor("waxed_" + copperPrefix[i] + "copper_trapdoor", copperColor[i], TextureStyle.METAL, 3f, 6f);
+        }
+        // Buttons and pressure plates for every wood type. A button is pressed by a tap; a
+        // plate by standing on it, so it collides. The measured boxes are in BlockGeometry.
+        for (String wood : woods) {
+            Block planks = byKey(wood + "_planks");
+            if (planks == AIR) continue;
+            button(wood + "_button", planks.color, TextureStyle.PLANK);
+            pressurePlate(wood + "_pressure_plate", planks.color, TextureStyle.PLANK);
         }
     }
 
@@ -569,6 +575,21 @@ public final class Blocks {
     private static Block fenceGate(String key, int color) {
         return block(key).color(color).style(TextureStyle.PLANK).hardness(2f).resistance(3f)
                 .opaque(false).cutout().states(16).shape(BlockShape.FENCE_GATE).build();
+    }
+
+    /**
+     * A button: drawn only, never solid, with the pressed bit and its attachment in the meta.
+     * Wood buttons stay pressed 30 ticks, stone and blackstone 20, as the reference does.
+     */
+    private static Block button(String key, int color, TextureStyle style) {
+        return block(key).color(color).style(style).hardness(0.5f).resistance(0.5f)
+                .solid(false).opaque(false).cutout().states(16).shape(BlockShape.BUTTON).build();
+    }
+
+    /** A pressure plate: entities stand on it, so it collides 1/16 of a block high. */
+    private static Block pressurePlate(String key, int color, TextureStyle style) {
+        return block(key).color(color).style(style).hardness(0.5f).resistance(0.5f)
+                .opaque(false).cutout().states(2).shape(BlockShape.PLATE).build();
     }
 
     private static Block pane(String key, int color) {

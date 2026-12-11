@@ -24,6 +24,7 @@ import dev.opencraft.entity.Player;
 import dev.opencraft.item.ItemStack;
 import dev.opencraft.item.Items;
 import dev.opencraft.render.WorldRenderer;
+import dev.opencraft.render.TextureStyle;
 import dev.opencraft.save.LevelStorage;
 import dev.opencraft.world.Block;
 import dev.opencraft.world.BlockShape;
@@ -476,8 +477,10 @@ public final class GameActivity extends Activity {
                 world.setBlockMeta(hit.x, hit.y, hit.z, meta ^ 1);
                 return;
             }
-            if (block == Blocks.STONE_BUTTON) {
-                world.pressButton(hit.x, hit.y, hit.z, 20);
+            if (block.shape == BlockShape.BUTTON) {
+                // A wooden button stays on for 30 ticks, stone and blackstone for 20.
+                world.pressButton(hit.x, hit.y, hit.z,
+                        block.style == TextureStyle.PLANK ? 30 : 20);
                 return;
             }
         }
@@ -567,13 +570,26 @@ public final class GameActivity extends Activity {
         } else if (target.shape == BlockShape.TRAPDOOR) {
             int facing = (Math.round(player.yaw / 90f) & 3);
             meta = (facing << 2) | (player.pitch < -20f ? 2 : 0);
+        } else if (target.shape == BlockShape.BUTTON) {
+            // A button sits on the block it was placed against: on its top it lies on the
+            // floor, on a side it stands on the wall, facing away from that block.
+            if (hit.placeY > hit.y) {
+                meta = (Math.round(player.yaw / 90f) & 3) << 1;
+            } else {
+                int facing;
+                if (hit.placeZ < hit.z) facing = 0;
+                else if (hit.placeX > hit.x) facing = 1;
+                else if (hit.placeZ > hit.z) facing = 2;
+                else facing = 3;
+                meta = (facing << 1) | 8;
+            }
         }
         if (meta != 0) {
             world.setBlockMeta(hit.placeX, hit.placeY, hit.placeZ, meta);
         }
         if (target == Blocks.REDSTONE_WIRE || target == Blocks.REDSTONE_TORCH
                 || target == Blocks.REDSTONE_LAMP || target == Blocks.REDSTONE_BLOCK
-                || target == Blocks.LEVER || target == Blocks.STONE_BUTTON) {
+                || target == Blocks.LEVER || target.shape == BlockShape.BUTTON) {
             world.updateRedstone(hit.placeX, hit.placeY, hit.placeZ);
         }
         player.inventory.consumeSelected(1);
