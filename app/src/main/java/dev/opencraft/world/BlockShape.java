@@ -20,5 +20,16 @@ public enum BlockShape {
     /** A thin layer on top of the block below. */
     CARPET,
     /** Two crossed planes, the plant model. */
-    CROSS
+    CROSS,
+    /**
+     * A thin plate on the bottom or top half of the cell. Meta bit 0 is open, bit 1 the top half,
+     * bits 2..3 the facing (0 north, 1 east, 2 south, 3 west). Open, the plate stands on the side
+     * opposite the facing, where the hinge is.
+     */
+    TRAPDOOR,
+    /**
+     * A one-block gate. Meta bit 0 is open, bits 2..3 the facing. Closed it is a 1.5 block
+     * barrier; open it is walkable and drawn swung aside.
+     */
+    FENCE_GATE
 }

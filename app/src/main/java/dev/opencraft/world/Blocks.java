@@ -461,6 +461,32 @@ public final class Blocks {
         }
     }
 
+    static {
+        // Trapdoors and fence gates for every wood type, plus the iron and copper trapdoors.
+        // Trapdoors and gates use the full 16 meta values: open, half or facing, as in
+        // BlockGeometry. Wood gates and trapdoors share their plank colour.
+        String[] woods = {
+                "oak", "spruce", "birch", "jungle", "acacia", "dark_oak", "mangrove", "cherry",
+                "pale_oak", "poplar", "crimson", "warped"
+        };
+        for (String wood : woods) {
+            Block planks = byKey(wood + "_planks");
+            if (planks == AIR) continue;
+            trapdoor(wood + "_trapdoor", planks.color, TextureStyle.PLANK, 3f, 3f);
+            fenceGate(wood + "_fence_gate", planks.color);
+        }
+        trapdoor("bamboo_trapdoor", 0xC6B25A, TextureStyle.PLANK, 3f, 3f);
+        fenceGate("bamboo_fence_gate", 0xC6B25A);
+        trapdoor("iron_trapdoor", 0xB8B8B8, TextureStyle.METAL, 5f, 6f);
+        // Copper trapdoors: the unoxidised form and its three oxidation states, each waxed or not.
+        String[] copperPrefix = {"", "exposed_", "weathered_", "oxidized_"};
+        int[] copperColor = {0xC07550, 0xA97A5E, 0x8A9A7A, 0x4F8A72};
+        for (int i = 0; i < copperPrefix.length; i++) {
+            trapdoor(copperPrefix[i] + "copper_trapdoor", copperColor[i], TextureStyle.METAL, 3f, 6f);
+            trapdoor("waxed_" + copperPrefix[i] + "copper_trapdoor", copperColor[i], TextureStyle.METAL, 3f, 6f);
+        }
+    }
+
     private Blocks() {
     }
 
@@ -533,6 +559,16 @@ public final class Blocks {
     private static Block fence(String key, int color) {
         return block(key).color(color).style(TextureStyle.PLANK).hardness(2f).resistance(3f)
                 .opaque(false).cutout().shape(BlockShape.FENCE).build();
+    }
+
+    private static Block trapdoor(String key, int color, TextureStyle style, float hardness, float resistance) {
+        return block(key).color(color).style(style).hardness(hardness).resistance(resistance)
+                .opaque(false).cutout().states(16).shape(BlockShape.TRAPDOOR).build();
+    }
+
+    private static Block fenceGate(String key, int color) {
+        return block(key).color(color).style(TextureStyle.PLANK).hardness(2f).resistance(3f)
+                .opaque(false).cutout().states(16).shape(BlockShape.FENCE_GATE).build();
     }
 
     private static Block pane(String key, int color) {

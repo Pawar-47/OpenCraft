@@ -1,0 +1,127 @@
+package dev.opencraft.world;
+
+/**
+ * The boxes a shaped block occupies, computed from its shape and meta value.
+ *
+ * <p>There are two sets. The visible boxes are what the mesher draws, and an open trapdoor or
+ * gate is always visible. The collision boxes are what entities test against: a closed trapdoor
+ * and a closed gate block movement, an open gate does not. Coordinates are block units relative
+ * to the cell's minimum corner. Facing is 0 north, 1 east, 2 south, 3 west.</p>
+ */
+public final class BlockGeometry {
+
+    /** Trapdoor plate thickness, 3/16 of a block. */
+    public static final float TRAPDOOR_THICKNESS = 3f / 16f;
+    /** Height of a fence gate panel, one and a half blocks. */
+    public static final float FENCE_GATE_HEIGHT = 1.5f;
+    /** Half the thickness of a gate panel, so the panel is an eighth of a block thick. */
+    private static final float GATE_HALF = 1f / 16f;
+    /** Tolerance for overlap, so a box that only touches a face does not count as a hit. */
+    private static final double EPS = 1e-6;
+
+    /** Upper bound on the boxes one cell emits, so callers can use a fixed buffer. */
+    public static final int MAX_BOXES = 4;
+
+    private BlockGeometry() {
+    }
+
+    /**
+     * Writes the visible boxes for a shape and meta as {@code minX, minY, minZ, maxX, maxY, maxZ}
+     * groups and returns how many were written. Shapes this class does not describe write nothing.
+     */
+    public static int boxes(BlockShape shape, int meta, float[] out) {
+        switch (shape) {
+            case TRAPDOOR:
+                return trapdoor(meta, out);
+            case FENCE_GATE:
+                return fenceGate(meta, out);
+            default:
+                return 0;
+        }
+    }
+
+    /**
+     * Writes the collision boxes of a block at a meta value and returns how many were written.
+     * A block that is not solid has none; a closed gate has its panel; an open gate has none.
+     */
+    public static int collisionBoxes(Block block, int meta, float[] out) {
+        if (!block.solid) return 0;
+        switch (block.shape) {
+            case TRAPDOOR:
+                return trapdoor(meta, out);
+            case FENCE_GATE:
+                return (meta & 1) == 1 ? 0 : fenceGate(meta, out);
+            default:
+                return put(out, 0, 0f, 0f, 0f, 1f, block.collisionHeight, 1f);
+        }
+    }
+
+    /**
+     * Whether box {@code index} of {@code boxes}, placed in the cell (bx, by, bz), overlaps the
+     * region given by the min and max corners.
+     */
+    public static boolean overlaps(float[] boxes, int index, int bx, int by, int bz,
+                                   double minX, double minY, double minZ,
+                                   double maxX, double maxY, double maxZ) {
+        int o = index * 6;
+        return bx + boxes[o + 3] > minX + EPS && bx + boxes[o] < maxX - EPS
+                && by + boxes[o + 4] > minY + EPS && by + boxes[o + 1] < maxY - EPS
+                && bz + boxes[o + 5] > minZ + EPS && bz + boxes[o + 2] < maxZ - EPS;
+    }
+
+    private static int trapdoor(int meta, float[] out) {
+        boolean open = (meta & 1) == 1;
+        boolean top = (meta & 2) == 2;
+        int facing = (meta >> 2) & 3;
+        float t = TRAPDOOR_THICKNESS;
+        if (!open) {
+            // Flat on the bottom or the top half of the cell.
+            return top ? put(out, 0, 0f, 1f - t, 0f, 1f, 1f, 1f)
+                    : put(out, 0, 0f, 0f, 0f, 1f, t, 1f);
+        }
+        // Open, the plate stands on the side opposite its facing, where the hinge is.
+        switch (facing) {
+            case 0:
+                return put(out, 0, 0f, 0f, 1f - t, 1f, 1f, 1f);
+            case 1:
+                return put(out, 0, 0f, 0f, 0f, t, 1f, 1f);
+            case 2:
+                return put(out, 0, 0f, 0f, 0f, 1f, 1f, t);
+            default:
+                return put(out, 0, 1f - t, 0f, 0f, 1f, 1f, 1f);
+        }
+    }
+
+    private static int fenceGate(int meta, float[] out) {
+        boolean open = (meta & 1) == 1;
+        int facing = (meta >> 2) & 3;
+        float h = GATE_HALF;
+        float height = FENCE_GATE_HEIGHT;
+        // A closed panel is perpendicular to the facing: north or south spans X, east or west Z.
+        boolean spansX = facing == 0 || facing == 2;
+        if (!open) {
+            return spansX ? put(out, 0, 0f, 0f, 0.5f - h, 1f, height, 0.5f + h)
+                    : put(out, 0, 0.5f - h, 0f, 0f, 0.5f + h, height, 1f);
+        }
+        // Open, each half has swung round to lie along one end of the cell.
+        if (spansX) {
+            int n = put(out, 0, 0f, 0f, 0f, 2 * h, height, 1f);
+            return put(out, n, 1f - 2 * h, 0f, 0f, 1f, height, 1f);
+        }
+        int n = put(out, 0, 0f, 0f, 0f, 1f, height, 2 * h);
+        return put(out, n, 0f, 0f, 1f - 2 * h, 1f, height, 1f);
+    }
+
+    /** Writes one box at slot {@code count} and returns the new box count. */
+    private static int put(float[] out, int count, float x0, float y0, float z0,
+                           float x1, float y1, float z1) {
+        int base = count * 6;
+        out[base] = x0;
+        out[base + 1] = y0;
+        out[base + 2] = z0;
+        out[base + 3] = x1;
+        out[base + 4] = y1;
+        out[base + 5] = z1;
+        return count + 1;
+    }
+}

@@ -8,6 +8,7 @@ import java.nio.FloatBuffer;
 import java.util.Arrays;
 
 import dev.opencraft.world.Block;
+import dev.opencraft.world.BlockGeometry;
 import dev.opencraft.world.BlockShape;
 import dev.opencraft.world.Blocks;
 import dev.opencraft.world.Chunk;
@@ -419,6 +420,18 @@ public final class ChunkMeshBuilder {
             }
             case CARPET: {
                 box(out, x, y, z, x + 1, y + 0.0625f, z + 1, u0, v0, u1, v1, tint, sky, light);
+                break;
+            }
+            case TRAPDOOR:
+            case FENCE_GATE: {
+                float[] boxes = new float[BlockGeometry.MAX_BOXES * 6];
+                int count = BlockGeometry.boxes(block.shape, meta, boxes);
+                for (int i = 0; i < count; i++) {
+                    int o = i * 6;
+                    box(out, x + boxes[o], y + boxes[o + 1], z + boxes[o + 2],
+                            x + boxes[o + 3], y + boxes[o + 4], z + boxes[o + 5],
+                            u0, v0, u1, v1, tint, sky, light);
+                }
                 break;
             }
             case CROSS:

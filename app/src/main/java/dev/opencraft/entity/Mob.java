@@ -1,6 +1,7 @@
 package dev.opencraft.entity;
 
 import dev.opencraft.world.Block;
+import dev.opencraft.world.BlockGeometry;
 import dev.opencraft.world.Blocks;
 import dev.opencraft.world.World;
 
@@ -174,6 +175,9 @@ public final class Mob {
         return false;
     }
 
+    /** Reused by {@link #collides} so the physics step does not allocate per block. */
+    private final float[] scratch = new float[BlockGeometry.MAX_BOXES * 6];
+
     private boolean collides(World world, AABB box) {
         int x0 = (int) Math.floor(box.minX + 1e-6);
         int x1 = (int) Math.floor(box.maxX - 1e-6);
@@ -186,10 +190,11 @@ public final class Mob {
                 for (int bz = z0; bz <= z1; bz++) {
                     Block block = Blocks.get(world.getBlockId(bx, by, bz));
                     if (!block.solid) continue;
-                    double top = by + block.collisionHeight;
-                    if (top <= box.minY + 1e-6) continue;
-                    if (by >= box.maxY - 1e-6) continue;
-                    return true;
+                    int count = BlockGeometry.collisionBoxes(block, world.getBlockMeta(bx, by, bz), scratch);
+                    for (int i = 0; i < count; i++) {
+                        if (BlockGeometry.overlaps(scratch, i, bx, by, bz, box.minX, box.minY,
+                                box.minZ, box.maxX, box.maxY, box.maxZ)) return true;
+                    }
                 }
             }
         }

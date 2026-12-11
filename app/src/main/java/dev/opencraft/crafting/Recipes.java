@@ -122,6 +122,28 @@ public final class Recipes {
         shaped(new String[]{"##", "##"}, keys('#', Items.CLAY_BALL.id), item("bricks"), 1);
         shaped(new String[]{"##", "##"}, keys('#', item("stone")), item("stone_bricks"), 4);
         shaped(new String[]{"#", "#"}, keys('#', item("sandstone")), item("sandstone"), 1);
+
+        // doors of the wood and metal families: trapdoors make two, gates one. Bamboo has no
+        // planks in the registry yet, so its trapdoor and gate have no recipe here.
+        String[] trapdoorWoods = {
+                "oak", "spruce", "birch", "jungle", "acacia", "dark_oak", "mangrove", "cherry",
+                "pale_oak", "poplar", "crimson", "warped"
+        };
+        for (String wood : trapdoorWoods) {
+            int plank = item(wood + "_planks");
+            shaped(new String[]{"###", "###"}, keys('#', plank), item(wood + "_trapdoor"), 2);
+            shaped(new String[]{"#W#", "#W#"}, woodGateKeys(plank), item(wood + "_fence_gate"), 1);
+        }
+        shaped(new String[]{"##", "##"}, keys('#', Items.IRON_INGOT.id), item("iron_trapdoor"), 1);
+        // Copper trapdoors oxidise in four stages and each stage can be waxed with honeycomb.
+        String[] copperPrefix = {"", "exposed_", "weathered_", "oxidized_"};
+        for (String prefix : copperPrefix) {
+            String plain = prefix + "copper_trapdoor";
+            if (prefix.isEmpty()) {
+                shaped(new String[]{"##", "##"}, keys('#', Items.COPPER_INGOT.id), item(plain), 1);
+            }
+            shapeless(item("waxed_" + plain), 1, item(plain), Items.HONEYCOMB.id);
+        }
     }
 
     private Recipes() {
@@ -138,6 +160,14 @@ public final class Recipes {
     private static Map<Character, Integer> keys(char symbol, int itemId) {
         Map<Character, Integer> map = new HashMap<>();
         map.put(symbol, itemId);
+        return map;
+    }
+
+    /** The fence gate key: a stick between two planks, as the reference recipe lists it. */
+    private static Map<Character, Integer> woodGateKeys(int plank) {
+        Map<Character, Integer> map = new HashMap<>();
+        map.put('#', item("stick"));
+        map.put('W', plank);
         return map;
     }
 

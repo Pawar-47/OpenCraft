@@ -470,6 +470,12 @@ public final class GameActivity extends Activity {
                 world.updateRedstone(hit.x, hit.y, hit.z);
                 return;
             }
+            if (block.shape == BlockShape.TRAPDOOR || block.shape == BlockShape.FENCE_GATE) {
+                // A trapdoor or gate swings on the open bit; the rest of its meta is kept.
+                int meta = world.getBlockMeta(hit.x, hit.y, hit.z);
+                world.setBlockMeta(hit.x, hit.y, hit.z, meta ^ 1);
+                return;
+            }
             if (block == Blocks.STONE_BUTTON) {
                 world.pressButton(hit.x, hit.y, hit.z, 20);
                 return;
@@ -549,11 +555,18 @@ public final class GameActivity extends Activity {
         if (target.isAir()) return;
         world.setBlockId(hit.placeX, hit.placeY, hit.placeZ, target.id);
         // Stairs face away from the player; a slab goes in the half being looked at.
+        // A gate faces the player. A trapdoor takes the half being looked at, and its facing is
+        // the side it would swing toward, so the hinge is on the side the player stands.
         int meta = 0;
         if (target.shape == BlockShape.STAIRS) {
             meta = (Math.round(player.yaw / 90f) & 3);
         } else if (target.shape == BlockShape.SLAB) {
             meta = player.pitch < -20f ? 1 : 0;
+        } else if (target.shape == BlockShape.FENCE_GATE) {
+            meta = ((Math.round(player.yaw / 90f) & 3) << 2);
+        } else if (target.shape == BlockShape.TRAPDOOR) {
+            int facing = (Math.round(player.yaw / 90f) & 3);
+            meta = (facing << 2) | (player.pitch < -20f ? 2 : 0);
         }
         if (meta != 0) {
             world.setBlockMeta(hit.placeX, hit.placeY, hit.placeZ, meta);

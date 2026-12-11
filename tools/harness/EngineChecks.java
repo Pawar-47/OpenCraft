@@ -65,6 +65,38 @@ public final class EngineChecks {
         check("items are registered", Items.count() > 200);
         check("biomes are registered", Biomes.count() >= 60);
         check("a biome is reachable by key", Biomes.byKey("plains") != null);
+        check("every wood trapdoor is registered",
+                Blocks.byKey("oak_trapdoor").shape == dev.opencraft.world.BlockShape.TRAPDOOR
+                        && Blocks.byKey("warped_trapdoor").shape == dev.opencraft.world.BlockShape.TRAPDOOR);
+        check("every wood fence gate is registered",
+                Blocks.byKey("oak_fence_gate").shape == dev.opencraft.world.BlockShape.FENCE_GATE
+                        && Blocks.byKey("bamboo_fence_gate").shape == dev.opencraft.world.BlockShape.FENCE_GATE);
+        check("copper trapdoors and their waxed forms are registered",
+                Blocks.byKey("waxed_oxidized_copper_trapdoor") != Blocks.AIR);
+        check("trapdoors and gates have items", Items.byKey("oak_trapdoor") != null
+                && Items.byKey("oak_fence_gate") != null);
+        checkTrapdoorGeometry();
+    }
+
+    private static void checkTrapdoorGeometry() {
+        float[] boxes = new float[dev.opencraft.world.BlockGeometry.MAX_BOXES * 6];
+        Block trapdoor = Blocks.byKey("oak_trapdoor");
+        // A closed trapdoor on the bottom half is a plate 3/16 high; on the top half it is at the top.
+        int count = dev.opencraft.world.BlockGeometry.collisionBoxes(trapdoor, 0, boxes);
+        check("a closed bottom trapdoor is one thin plate",
+                count == 1 && Math.abs(boxes[4] - 3f / 16f) < 1e-6 && boxes[1] == 0f);
+        count = dev.opencraft.world.BlockGeometry.collisionBoxes(trapdoor, 2, boxes);
+        check("a closed top trapdoor sits at the top of its cell",
+                count == 1 && Math.abs(boxes[1] - 13f / 16f) < 1e-6 && boxes[4] == 1f);
+        count = dev.opencraft.world.BlockGeometry.collisionBoxes(trapdoor, 1, boxes);
+        check("an open trapdoor is a vertical plate", count == 1
+                && Math.abs(boxes[4] - 1f) < 1e-6 && Math.abs(boxes[1]) < 1e-6);
+        Block gate = Blocks.byKey("oak_fence_gate");
+        count = dev.opencraft.world.BlockGeometry.collisionBoxes(gate, 0, boxes);
+        check("a closed fence gate is a 1.5 block barrier", count == 1
+                && Math.abs(boxes[4] - 1.5f) < 1e-6);
+        count = dev.opencraft.world.BlockGeometry.collisionBoxes(gate, 1, boxes);
+        check("an open fence gate does not block movement", count == 0);
     }
 
     private static void checkMobDrops() {
