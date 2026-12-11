@@ -477,7 +477,7 @@ public final class GameActivity extends Activity {
             if (block.shape == BlockShape.DOOR) {
                 // Tapping a door swings both halves, the way using it with a hand does.
                 world.toggleDoor(hit.x, hit.y, hit.z);
-                return true;
+                return;
             }
             if (block.shape == BlockShape.BUTTON) {
                 // A wooden button stays on for 30 ticks, stone and blackstone for 20.
