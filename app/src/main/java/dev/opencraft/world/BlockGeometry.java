@@ -48,6 +48,8 @@ public final class BlockGeometry {
                 return fenceGate(meta, out);
             case BUTTON:
                 return button(meta, out);
+            case DOOR:
+                return door(meta, out);
             case PLATE:
                 return put(out, 0, PLATE_INSET, 0f, PLATE_INSET,
                         1f - PLATE_INSET, PLATE_HEIGHT, 1f - PLATE_INSET);
@@ -141,7 +143,33 @@ public final class BlockGeometry {
         }
     }
 
-    private static int fenceGate(int meta, float[] out) {        boolean open = (meta & 1) == 1;
+    /**
+     * A door panel: a closed door lies along the side it faces, an open one has swung a quarter
+     * turn to the hinge side. Both cells of the door use this, so the panel is continuous.
+     */
+    private static int door(int meta, float[] out) {
+        boolean open = (meta & 1) == 1;
+        int facing = (meta >> 2) & 3;
+        float t = DOOR_THICKNESS;
+        switch (facing) {
+            case 0:
+                // Closed against the north side; open, it has swung to the west side.
+                return open ? put(out, 0, 0f, 0f, 0f, t, 1f, 1f)
+                        : put(out, 0, 0f, 0f, 0f, 1f, 1f, t);
+            case 1:
+                return open ? put(out, 0, 0f, 0f, 0f, 1f, 1f, t)
+                        : put(out, 0, 1f - t, 0f, 0f, 1f, 1f, 1f);
+            case 2:
+                return open ? put(out, 0, 1f - t, 0f, 0f, 1f, 1f, 1f)
+                        : put(out, 0, 0f, 0f, 1f - t, 1f, 1f, 1f);
+            default:
+                return open ? put(out, 0, 0f, 0f, 1f - t, 1f, 1f, 1f)
+                        : put(out, 0, 0f, 0f, 0f, t, 1f, 1f);
+        }
+    }
+
+    private static int fenceGate(int meta, float[] out) {
+        boolean open = (meta & 1) == 1;
         int facing = (meta >> 2) & 3;
         float h = GATE_HALF;
         float height = FENCE_GATE_HEIGHT;
@@ -159,6 +187,9 @@ public final class BlockGeometry {
         int n = put(out, 0, 0f, 0f, 0f, 1f, height, 2 * h);
         return put(out, n, 0f, 0f, 1f - 2 * h, 1f, height, 1f);
     }
+
+    /** A door panel is three pixels thick, measured from the reference door model. */
+    private static final float DOOR_THICKNESS = 3f / 16f;
 
     /** Writes one box at slot {@code count} and returns the new box count. */
     private static int put(float[] out, int count, float x0, float y0, float z0,

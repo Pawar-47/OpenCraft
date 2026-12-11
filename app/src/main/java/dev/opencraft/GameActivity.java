@@ -477,6 +477,11 @@ public final class GameActivity extends Activity {
                 world.setBlockMeta(hit.x, hit.y, hit.z, meta ^ 1);
                 return;
             }
+            if (block.shape == BlockShape.DOOR) {
+                // Tapping a door swings both halves, the way using it with a hand does.
+                world.toggleDoor(hit.x, hit.y, hit.z);
+                return true;
+            }
             if (block.shape == BlockShape.BUTTON) {
                 // A wooden button stays on for 30 ticks, stone and blackstone for 20.
                 world.pressButton(hit.x, hit.y, hit.z,
@@ -570,6 +575,17 @@ public final class GameActivity extends Activity {
         } else if (target.shape == BlockShape.TRAPDOOR) {
             int facing = (Math.round(player.yaw / 90f) & 3);
             meta = (facing << 2) | (player.pitch < -20f ? 2 : 0);
+        } else if (target.shape == BlockShape.DOOR) {
+            // A door is two cells high: the lower half carries the facing, the upper half only
+            // marks itself as the top.
+            if (!world.getBlock(hit.placeX, hit.placeY + 1, hit.placeZ).replaceable) {
+                world.setBlockId(hit.placeX, hit.placeY, hit.placeZ, Blocks.AIR.id);
+                toast("A door needs two free blocks");
+                return;
+            }
+            meta = (Math.round(player.yaw / 90f) & 3) << 2;
+            world.setBlockId(hit.placeX, hit.placeY + 1, hit.placeZ, target.id);
+            world.setBlockMeta(hit.placeX, hit.placeY + 1, hit.placeZ, meta | 2);
         } else if (target.shape == BlockShape.BUTTON) {
             // A button sits on the block it was placed against: on its top it lies on the
             // floor, on a side it stands on the wall, facing away from that block.

@@ -170,6 +170,23 @@ public final class Recipes {
                 item("light_weighted_pressure_plate"), 1);
         shaped(new String[]{"##"}, keys('#', Items.IRON_INGOT.id),
                 item("heavy_weighted_pressure_plate"), 1);
+
+        // Doors, measured from the reference: a 2x3 of the material gives three doors.
+        for (String wood : switchWoods) {
+            shaped(new String[]{"##", "##", "##"}, keys('#', item(wood + "_planks")),
+                    item(wood + "_door"), 3);
+        }
+        shaped(new String[]{"##", "##", "##"}, keys('#', Items.IRON_INGOT.id), item("iron_door"), 3);
+        shaped(new String[]{"##", "##", "##"}, keys('#', Items.COPPER_INGOT.id),
+                item("copper_door"), 3);
+        String[] copperStates = {"exposed_", "weathered_", "oxidized_"};
+        for (String state : copperStates) {
+            shaped(new String[]{"##", "##", "##"}, keys('#', Items.COPPER_INGOT.id),
+                    item(state + "copper_door"), 3);
+            shapeless(item("waxed_" + state + "copper_door"), 1,
+                    item(state + "copper_door"), Items.HONEYCOMB.id);
+        }
+        shapeless(item("waxed_copper_door"), 1, item("copper_door"), Items.HONEYCOMB.id);
     }
 
     private Recipes() {

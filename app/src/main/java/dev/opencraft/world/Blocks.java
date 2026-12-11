@@ -472,14 +472,18 @@ public final class Blocks {
         for (String wood : woods) {
             Block planks = byKey(wood + "_planks");
             if (planks == AIR) continue;
+            door(wood + "_door", planks.color, TextureStyle.PLANK, 3f, 3f);
             trapdoor(wood + "_trapdoor", planks.color, TextureStyle.PLANK, 3f, 3f);
             fenceGate(wood + "_fence_gate", planks.color);
         }
+        door("iron_door", 0xB8B8B8, TextureStyle.METAL, 5f, 5f);
         trapdoor("iron_trapdoor", 0xB8B8B8, TextureStyle.METAL, 5f, 6f);
         // Copper trapdoors: the unoxidised form and its three oxidation states, each waxed or not.
         String[] copperPrefix = {"", "exposed_", "weathered_", "oxidized_"};
         int[] copperColor = {0xC07550, 0xA97A5E, 0x8A9A7A, 0x4F8A72};
         for (int i = 0; i < copperPrefix.length; i++) {
+            door(copperPrefix[i] + "copper_door", copperColor[i], TextureStyle.METAL, 3f, 6f);
+            door("waxed_" + copperPrefix[i] + "copper_door", copperColor[i], TextureStyle.METAL, 3f, 6f);
             trapdoor(copperPrefix[i] + "copper_trapdoor", copperColor[i], TextureStyle.METAL, 3f, 6f);
             trapdoor("waxed_" + copperPrefix[i] + "copper_trapdoor", copperColor[i], TextureStyle.METAL, 3f, 6f);
         }
@@ -570,6 +574,12 @@ public final class Blocks {
     private static Block trapdoor(String key, int color, TextureStyle style, float hardness, float resistance) {
         return block(key).color(color).style(style).hardness(hardness).resistance(resistance)
                 .opaque(false).cutout().states(16).shape(BlockShape.TRAPDOOR).build();
+    }
+
+    /** A door occupies two cells; its panel is three pixels thick in the reference model. */
+    private static Block door(String key, int color, TextureStyle style, float hardness, float resistance) {
+        return block(key).color(color).style(style).hardness(hardness).resistance(resistance)
+                .opaque(false).cutout().states(16).shape(BlockShape.DOOR).build();
     }
 
     private static Block fenceGate(String key, int color) {

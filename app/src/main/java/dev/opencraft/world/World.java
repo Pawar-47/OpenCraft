@@ -234,6 +234,10 @@ public final class World {
         int lx = x & 15;
         int lz = z & 15;
         Chunk chunk = chunk(x >> 4, z >> 4);
+        // Read the old block before it is replaced: a door owns the cell above or below it,
+        // and breaking one half has to take the other half with it.
+        Block previous = Blocks.get(chunk.getBlockId(lx, y, lz));
+        int previousMeta = chunk.getMeta(lx, y, lz);
         chunk.setBlockId(lx, y, lz, id);
         chunk.dirty = true;
         chunk.lightDirty = true;
@@ -245,6 +249,11 @@ public final class World {
         if (lx == 15) markNeighbourDirty(chunk.x + 1, chunk.z);
         if (lz == 0) markNeighbourDirty(chunk.x, chunk.z - 1);
         if (lz == 15) markNeighbourDirty(chunk.x, chunk.z + 1);
+
+        if (id == Blocks.AIR.id && previous.shape == BlockShape.DOOR) {
+            int otherY = (previousMeta & 2) == 2 ? y - 1 : y + 1;
+            setBlockId(x, otherY, z, id);
+        }
     }
 
     private void markNeighbourDirty(int cx, int cz) {
@@ -332,6 +341,21 @@ public final class World {
             if (cell[0] == x && cell[1] == y && cell[2] == z) return true;
         }
         return false;
+    }
+
+    // ------------------------------------------------------------------ doors
+
+    /** Opens or closes both halves of the door whose cell this is. */
+    public void toggleDoor(int x, int y, int z) {
+        if (getBlock(x, y, z).shape != BlockShape.DOOR) return;
+        int lowerY = (getBlockMeta(x, y, z) & 2) == 2 ? y - 1 : y;
+        int upperY = lowerY + 1;
+        if (!Chunk.contains(upperY)) return;
+        int lower = getBlockMeta(x, lowerY, z);
+        int open = (lower & 1) == 1 ? 0 : 1;
+        setBlockMeta(x, lowerY, z, (lower & ~1) | open);
+        setBlockMeta(x, upperY, z, (getBlockMeta(x, upperY, z) & ~1) | open);
+        updateRedstone(x, y, z);
     }
 
     public int getBlockMeta(int x, int y, int z) {        if (!Chunk.contains(y)) return 0;

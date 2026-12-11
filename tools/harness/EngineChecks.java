@@ -85,6 +85,23 @@ public final class EngineChecks {
         checkTrapdoorGeometry();
     }
 
+    private static void checkDoorGeometry() {
+        float[] boxes = new float[dev.opencraft.world.BlockGeometry.MAX_BOXES * 6];
+        Block door = Blocks.byKey("oak_door");
+        check("a door is registered two cells high",
+                door.shape == dev.opencraft.world.BlockShape.DOOR && door.states == 16);
+        int count = dev.opencraft.world.BlockGeometry.collisionBoxes(door, 0, boxes);
+        check("a closed door is a thin full-height panel",
+                count == 1 && Math.abs(boxes[5] - 3f / 16f) < 1e-6
+                        && Math.abs(boxes[4] - 1f) < 1e-6);
+        count = dev.opencraft.world.BlockGeometry.collisionBoxes(door, 1, boxes);
+        check("an open door swings a quarter turn",
+                count == 1 && Math.abs(boxes[3] - 3f / 16f) < 1e-6);
+        check("doors have recipes", Items.byKey("iron_door") != null
+                && Items.byKey("copper_door") != null
+                && Items.byKey("waxed_oxidized_copper_door") != null);
+    }
+
     private static void checkSwitchGeometry() {
         float[] boxes = new float[dev.opencraft.world.BlockGeometry.MAX_BOXES * 6];
         Block plate = Blocks.byKey("oak_pressure_plate");

@@ -41,5 +41,10 @@ public enum BlockShape {
      * A flat plate an entity stands on. Meta bit 0 is pressed by a player or mob on it.
      * Measured from the reference model: 1/16 inset, 1/16 high.
      */
-    PLATE
+    PLATE,
+    /**
+     * A door panel, three pixels thick and two cells high. Meta bit 0 is open, bit 1 the upper
+     * half and bits 2..3 the facing. The hinge side is fixed rather than left or right.
+     */
+    DOOR
 }

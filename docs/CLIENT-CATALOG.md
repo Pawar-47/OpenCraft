@@ -68,7 +68,7 @@ for the copy on the machine; the names below are the families that list contains
 
 | Family | Reference names | What completing it needs |
 | --- | --- | --- |
-| Doors | `<wood>_door`, `iron_door`, `copper_door` and its three oxidation states with waxed forms | A door shape: two cells high, hinged, open and closed |
+| Doors | `<wood>_door`, `iron_door`, `copper_door` and its three oxidation states with waxed forms | **`PARTIAL`**: all 13 wood doors, iron and copper doors with oxidation and waxing, each two cells high with the measured 3/16 panel, placed with the facing from the player's yaw, tapped to swing and broken as a pair. The hinge side is fixed rather than left or right, and redstone does not open them yet |
 | Trapdoors | `<wood>_trapdoor`, `iron_trapdoor`, `copper_trapdoor` with oxidation and waxed forms | **`PARTIAL`**: registered with the `TRAPDOOR` shape, open and closed geometry, tap to swing, and recipes. Bamboo has no planks in the registry, so bamboo trapdoors have no recipe |
 | Fence gates | `<wood>_fence_gate` | **`PARTIAL`**: registered with the `FENCE_GATE` shape, a 1.5 block barrier when closed, walkable when open, tap to swing. Bamboo as for trapdoors |
 | Buttons and pressure plates | `<wood>_button`, `<wood>_pressure_plate`, polished blackstone variants | **`PARTIAL`**: all 13 wood buttons, stone and polished blackstone buttons, and the wood, stone and weighted plates. A button is drawn from the reference model (5..11, 0..2, 6..10 in 16ths) and stays pressed 30 ticks for wood, 20 for stone; a plate is 1 pixel high and 1/16 inset, pressed by an entity standing on it. Ceiling buttons are not distinguished |
