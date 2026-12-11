@@ -74,7 +74,7 @@ for the copy on the machine; the names below are the families that list contains
 | Buttons and pressure plates | `<wood>_button`, `<wood>_pressure_plate`, polished blackstone variants | **`PARTIAL`**: all 13 wood buttons, stone and polished blackstone buttons, and the wood, stone and weighted plates. A button is drawn from the reference model (5..11, 0..2, 6..10 in 16ths) and stays pressed 30 ticks for wood, 20 for stone; a plate is 1 pixel high and 1/16 inset, pressed by an entity standing on it. Ceiling buttons are not distinguished |
 | Signs | `<wood>_sign`, `<wood>_wall_sign`, `hanging_sign`, `wall_hanging_sign` | A sign plate shape on the ground and on a wall |
 | Shelves | `<wood>_shelf`, `chiseled_bookshelf` | A shelf shape |
-| Beds | `<colour>_bed` | A two-cell bed shape |
+| Beds | `<colour>_bed` | **`PARTIAL`**: all 16 colours, two cells with the measured mattress (3..9 pixels up over the full footprint) and two 3 pixel legs, facing and part in the meta, placed as a foot and head pair and broken as a pair. Sleeping, the occupied state and the pillow part of the head model are not implemented |
 | Banners | `<colour>_banner`, `<colour>_wall_banner` | A hanging cloth plate |
 | Candles | `<colour>_candle`, `<colour>_candle_cake`, `candle`, `candle_cake` | A small candle shape |
 | Coral | `tube`, `brain`, `bubble`, `fire`, `horn` coral, each with block, fan and wall fan, alive and dead | A fan shape, plus waterlogging |

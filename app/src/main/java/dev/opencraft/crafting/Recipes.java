@@ -187,6 +187,17 @@ public final class Recipes {
                     item(state + "copper_door"), Items.HONEYCOMB.id);
         }
         shapeless(item("waxed_copper_door"), 1, item("copper_door"), Items.HONEYCOMB.id);
+
+        // Beds, measured from the reference: three wool of the colour over three planks.
+        String[] bedColors = {
+                "white", "orange", "magenta", "light_blue", "yellow", "lime", "pink", "gray",
+                "light_gray", "cyan", "purple", "blue", "brown", "green", "red", "black"
+        };
+        int planks = item("oak_planks");
+        for (String color : bedColors) {
+            shaped(new String[]{"###", "XXX"},
+                    keys('#', item(color + "_wool"), 'X', planks), item(color + "_bed"), 1);
+        }
     }
 
     private Recipes() {
@@ -198,6 +209,12 @@ public final class Recipes {
 
     private static void shapeless(int resultId, int count, int... ingredients) {
         ALL.add(Recipe.shapeless(resultId, count, ingredients));
+    }
+
+    private static Map<Character, Integer> keys(char symbol, int itemId, char second, int secondId) {
+        Map<Character, Integer> map = keys(symbol, itemId);
+        map.put(second, secondId);
+        return map;
     }
 
     private static Map<Character, Integer> keys(char symbol, int itemId) {

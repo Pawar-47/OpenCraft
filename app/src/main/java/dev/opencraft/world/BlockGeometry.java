@@ -50,6 +50,8 @@ public final class BlockGeometry {
                 return button(meta, out);
             case DOOR:
                 return door(meta, out);
+            case BED:
+                return bed(meta, out);
             case PLATE:
                 return put(out, 0, PLATE_INSET, 0f, PLATE_INSET,
                         1f - PLATE_INSET, PLATE_HEIGHT, 1f - PLATE_INSET);
@@ -69,6 +71,9 @@ public final class BlockGeometry {
                 return trapdoor(meta, out);
             case FENCE_GATE:
                 return (meta & 1) == 1 ? 0 : fenceGate(meta, out);
+            case BED:
+                // Only the mattress collides, so a player or mob walks onto it without climbing.
+                return put(out, 0, 0f, 3f / 16f, 0f, 1f, 9f / 16f, 1f);
             case PLATE:
                 return put(out, 0, PLATE_INSET, 0f, PLATE_INSET,
                         1f - PLATE_INSET, PLATE_HEIGHT, 1f - PLATE_INSET);
@@ -147,6 +152,33 @@ public final class BlockGeometry {
      * A door panel: a closed door lies along the side it faces, an open one has swung a quarter
      * turn to the hinge side. Both cells of the door use this, so the panel is continuous.
      */
+    /**
+     * A bed is two cells long: the mattress fills the footprint from three to nine pixels up, and
+     * two three pixel legs stand at the end each half extends away from its partner.
+     */
+    private static int bed(int meta, float[] out) {
+        boolean head = (meta & 2) == 2;
+        int facing = (meta >> 2) & 3;
+        // The head keeps its legs at the side it faces, the foot at the opposite side.
+        int side = head ? facing : (facing + 2) & 3;
+        int count = put(out, 0, 0f, 3f / 16f, 0f, 1f, 9f / 16f, 1f);
+        float leg = 3f / 16f;
+        switch (side) {
+            case 0:
+                count = put(out, count, 0f, 0f, 0f, leg, 3f / 16f, leg);
+                return put(out, count, 1f - leg, 0f, 0f, 1f, 3f / 16f, leg);
+            case 1:
+                count = put(out, count, 1f - leg, 0f, 0f, 1f, 3f / 16f, leg);
+                return put(out, count, 1f - leg, 0f, 1f - leg, 1f, 3f / 16f, 1f);
+            case 2:
+                count = put(out, count, 0f, 0f, 1f - leg, leg, 3f / 16f, 1f);
+                return put(out, count, 1f - leg, 0f, 1f - leg, 1f, 3f / 16f, 1f);
+            default:
+                count = put(out, count, 0f, 0f, 0f, leg, 3f / 16f, leg);
+                return put(out, count, 0f, 0f, 1f - leg, leg, 3f / 16f, 1f);
+        }
+    }
+
     private static int door(int meta, float[] out) {
         boolean open = (meta & 1) == 1;
         int facing = (meta >> 2) & 3;

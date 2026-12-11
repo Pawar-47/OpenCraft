@@ -46,5 +46,10 @@ public enum BlockShape {
      * A door panel, three pixels thick and two cells high. Meta bit 0 is open, bit 1 the upper
      * half and bits 2..3 the facing. The hinge side is fixed rather than left or right.
      */
-    DOOR
+    /**
+     * A bed, two cells long. Meta bit 0 is occupied, bit 1 the head part and bits 2..3 the
+     * facing. Measured from the reference models: a 3..9 pixel mattress with two 3 pixel legs
+     * at the far end of each half.
+     */
+    BED
 }

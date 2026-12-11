@@ -386,6 +386,7 @@ public final class Blocks {
     public static final Block[] CONCRETE_POWDER = new Block[16];
     public static final Block[] TERRACOTTA = new Block[16];
     public static final Block[] STAINED_GLASS = new Block[16];
+    public static final Block[] BED = new Block[16];
     public static final Block TERRACOTTA_PLAIN = stone("terracotta", 0x8A5A3C, 1.25f, 4.2f);
 
     static {
@@ -398,6 +399,7 @@ public final class Blocks {
             TERRACOTTA[i] = new Block0(color + "_terracotta", rgb, TextureStyle.GRAINY, 1.25f, 4.2f).build();
             STAINED_GLASS[i] = new Block0(color + "_stained_glass", rgb, TextureStyle.GLASS, 0.3f, 0.3f)
                     .opaque(false).cutout().build();
+            BED[i] = bed(color + "_bed", rgb);
         }
     }
 
@@ -600,6 +602,12 @@ public final class Blocks {
     private static Block pressurePlate(String key, int color, TextureStyle style) {
         return block(key).color(color).style(style).hardness(0.5f).resistance(0.5f)
                 .opaque(false).cutout().states(2).shape(BlockShape.PLATE).build();
+    }
+
+    /** A bed is two cells long, so it is placed as a pair and broken as a pair. */
+    private static Block bed(String key, int color) {
+        return block(key).color(color).style(TextureStyle.WOOL).hardness(0.2f).resistance(0.2f)
+                .opaque(false).cutout().states(16).shape(BlockShape.BED).build();
     }
 
     private static Block pane(String key, int color) {

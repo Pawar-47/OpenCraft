@@ -71,12 +71,19 @@ them, then alphabetically:
 9. Mobs, models and animations.
 10. Audio, multiplayer.
 
-## The next slice
+## Where the ledger stands
 
-From the ledger as it stands, the next family is **beds**: 16 colours, each a two-cell block with a
-foot and a head end, measured from the reference's `bed_foot` and `bed_head` models, with its sleeping
-and colour state. After that come banners, candles and candle cakes, then the coral fans and the copper
-fittings, and the same loop continues down the queue.
+Taken so far, in ledger order: the block, item and biome registries; stairs, slabs, walls, fences,
+panes, carpets, trapdoors, gates, buttons, plates and doors, each with measured boxes; the coloured
+carpet and cube families; the full inventory and the reference's click model for the crafting screen;
+and the sky, fog, texture and mob passes. Verified in CI with build and emulator runs, and by the engine
+checks for each shape.
+
+The next family is **banners**: `<colour>_banner` and `<colour>_wall_banner`, a cloth plate on a pole
+or a wall, measured from the reference models. After that come candles and candle cakes, the coral fans,
+the copper bars, chain, grate, lantern and torch set, signs and hanging signs, shelves, and the rest of
+the block catalogue. Then the systems behind them: loot tables, GUI sprites and font metrics, mob models
+and animations, audio and multiplayer.
 
 ## What this strategy does not do
 

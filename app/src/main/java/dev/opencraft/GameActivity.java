@@ -583,6 +583,20 @@ public final class GameActivity extends Activity {
             meta = (Math.round(player.yaw / 90f) & 3) << 2;
             world.setBlockId(hit.placeX, hit.placeY + 1, hit.placeZ, target.id);
             world.setBlockMeta(hit.placeX, hit.placeY + 1, hit.placeZ, meta | 2);
+        } else if (target.shape == BlockShape.BED) {
+            // A bed is two cells long: the foot where it was placed, and the head one cell
+            // further in the direction the player faces.
+            int facing = Math.round(player.yaw / 90f) & 3;
+            int headX = hit.placeX + (facing == 1 ? 1 : facing == 3 ? -1 : 0);
+            int headZ = hit.placeZ + (facing == 0 ? -1 : facing == 2 ? 1 : 0);
+            if (!world.getBlock(headX, hit.placeY, headZ).replaceable) {
+                world.setBlockId(hit.placeX, hit.placeY, hit.placeZ, Blocks.AIR.id);
+                toast("A bed needs two free blocks");
+                return;
+            }
+            meta = facing << 2;
+            world.setBlockId(headX, hit.placeY, headZ, target.id);
+            world.setBlockMeta(headX, hit.placeY, headZ, (facing << 2) | 2);
         } else if (target.shape == BlockShape.BUTTON) {
             // A button sits on the block it was placed against: on its top it lies on the
             // floor, on a side it stands on the wall, facing away from that block.

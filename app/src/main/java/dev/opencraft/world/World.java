@@ -254,7 +254,8 @@ public final class World {
         if (lz == 0) markNeighbourDirty(chunk.x, chunk.z - 1);
         if (lz == 15) markNeighbourDirty(chunk.x, chunk.z + 1);
 
-        if (id == Blocks.AIR.id && previous.shape == BlockShape.DOOR) {
+        if (id == Blocks.AIR.id
+                && (previous.shape == BlockShape.DOOR || previous.shape == BlockShape.BED)) {
             int otherY = (previousMeta & 2) == 2 ? y - 1 : y + 1;
             setBlockId(x, otherY, z, id);
         }

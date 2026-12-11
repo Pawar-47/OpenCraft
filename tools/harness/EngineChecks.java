@@ -83,6 +83,7 @@ public final class EngineChecks {
         check("bamboo planks exist so bamboo switches can be crafted",
                 Items.byKey("bamboo_planks") != null);
         checkSwitchGeometry();
+        checkBedGeometry();
         checkTrapdoorGeometry();
     }
 
@@ -101,6 +102,22 @@ public final class EngineChecks {
         check("doors have recipes", Items.byKey("iron_door") != null
                 && Items.byKey("copper_door") != null
                 && Items.byKey("waxed_oxidized_copper_door") != null);
+    }
+
+    private static void checkBedGeometry() {
+        float[] boxes = new float[dev.opencraft.world.BlockGeometry.MAX_BOXES * 6];
+        Block bed = Blocks.byKey("red_bed");
+        check("a bed is registered two cells high in every colour",
+                bed.shape == dev.opencraft.world.BlockShape.BED && bed.states == 16
+                        && Blocks.BED[0] != Blocks.AIR && Blocks.BED[15] != Blocks.AIR);
+        int count = dev.opencraft.world.BlockGeometry.boxes(bed.shape, 6, boxes);
+        check("a bed is a mattress with two legs",
+                count == 3 && Math.abs(boxes[1] - 3f / 16f) < 1e-6
+                        && Math.abs(boxes[4] - 9f / 16f) < 1e-6);
+        count = dev.opencraft.world.BlockGeometry.collisionBoxes(bed, 0, boxes);
+        check("only the mattress of a bed collides",
+                count == 1 && Math.abs(boxes[4] - 9f / 16f) < 1e-6);
+        check("a bed has a recipe", Items.byKey("black_bed") != null);
     }
 
     private static void checkSwitchGeometry() {
