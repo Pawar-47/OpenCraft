@@ -23,6 +23,7 @@ import dev.opencraft.entity.Mob;
 import dev.opencraft.entity.Player;
 import dev.opencraft.item.ItemStack;
 import dev.opencraft.item.Items;
+import dev.opencraft.render.HudRenderer;
 import dev.opencraft.render.WorldRenderer;
 import dev.opencraft.render.TextureStyle;
 import dev.opencraft.save.LevelStorage;
