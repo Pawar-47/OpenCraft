@@ -40,8 +40,11 @@ public final class World {
     public int weather;
     public int weatherTicks;
 
-    /** Distance fog. {@code /fog} toggles it; on by default like the reference version. */
-    public boolean fog = true;
+    /**
+     * Distance fog, off by default: it tinted the terrain toward the sky colour, which was
+     * reported as distant terrain turning grey. {@code /fog} turns it on for the sky edge.
+     */
+    public boolean fog;
 
     /** Draws a magenta probe cube in front of the camera; {@code /probe} toggles it. */
     public boolean probe;

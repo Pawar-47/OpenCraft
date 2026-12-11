@@ -49,6 +49,11 @@ public final class EntityRenderer {
             int block = world.blockLightAt((int) Math.floor(mob.x),
                     (int) Math.floor(mob.y + 0.1), (int) Math.floor(mob.z));
 
+            if (mob.type.aquatic) {
+                aquatic(mob, u0, v0, u1, v1, sky, block);
+                continue;
+            }
+
             double bodyTop = mob.y + height * 0.62;
             box(mob.x - halfWidth, mob.y, mob.z - halfWidth,
                     mob.x + halfWidth, bodyTop, mob.z + halfWidth,
@@ -127,6 +132,97 @@ public final class EntityRenderer {
         GLES20.glDisableVertexAttribArray(program.aSky);
         GLES20.glDisableVertexAttribArray(program.aBlock);
         GLES20.glDisableVertexAttribArray(program.aTint);
+    }
+
+    /**
+     * Water life: a fish, squid or dolphin built from a body oriented along its facing, a tail and
+     * fins. A single tinted box was what made every mob read as a geometric box.
+     */
+    private void aquatic(Mob mob, float u0, float v0, float u1, float v1, int sky, int block) {
+        double height = Math.max(0.3, mob.type.height);
+        double forwardX = -Math.sin(Math.toRadians(mob.yaw));
+        double forwardZ = -Math.cos(Math.toRadians(mob.yaw));
+        int body = mob.type.bodyColor;
+        int fin = 0xC8C8C8;
+
+        if (mob.type.key.equals("squid")) {
+            double centreY = mob.y + height * 0.55;
+            oriented(mob.x, centreY, mob.z, forwardX, forwardZ,
+                    height * 0.26, height * 0.22, height * 0.34, u0, v0, u1, v1, sky, block, body);
+            for (int i = -1; i <= 1; i += 2) {
+                double sideX = -forwardZ * i;
+                double sideZ = forwardX * i;
+                for (int j = 0; j < 4; j++) {
+                    double offset = (j - 1.5) * height * 0.12;
+                    oriented(mob.x + forwardX * offset + sideX * height * 0.12,
+                            mob.y + height * 0.16,
+                            mob.z + forwardZ * offset + sideZ * height * 0.12,
+                            forwardX, forwardZ, height * 0.05, height * 0.04, height * 0.18,
+                            u0, v0, u1, v1, sky, block, body);
+                }
+            }
+            return;
+        }
+
+        double halfLength = height * 0.85;
+        double cy = mob.y + height * 0.38;
+        double halfHeight = height * 0.26;
+        oriented(mob.x, cy, mob.z, forwardX, forwardZ,
+                halfLength, height * 0.22, halfHeight, u0, v0, u1, v1, sky, block, body);
+
+        // Tail fin behind the body, flat and taller than the body so it reads as a fin.
+        oriented(mob.x - forwardX * (halfLength + height * 0.16), cy,
+                mob.z - forwardZ * (halfLength + height * 0.16), forwardX, forwardZ,
+                height * 0.14, height * 0.04, height * 0.34, u0, v0, u1, v1, sky, block, fin);
+        // Dorsal fin along the top.
+        oriented(mob.x, cy + halfHeight + height * 0.08, mob.z, forwardX, forwardZ,
+                halfLength * 0.5, height * 0.035, height * 0.14, u0, v0, u1, v1, sky, block, fin);
+        // Pectoral fins on both sides.
+        double sideX = -forwardZ;
+        double sideZ = forwardX;
+        for (int i = -1; i <= 1; i += 2) {
+            oriented(mob.x + sideX * height * 0.22 * i + forwardX * height * 0.15,
+                    cy - height * 0.12,
+                    mob.z + sideZ * height * 0.22 * i + forwardZ * height * 0.15,
+                    forwardX, forwardZ, height * 0.22, height * 0.03, height * 0.18,
+                    u0, v0, u1, v1, sky, block, fin);
+        }
+
+        if (mob.type.key.equals("dolphin")) {
+            // A snout in front of the body.
+            oriented(mob.x + forwardX * (halfLength + height * 0.10), cy,
+                    mob.z + forwardZ * (halfLength + height * 0.10), forwardX, forwardZ,
+                    height * 0.18, height * 0.10, height * 0.10, u0, v0, u1, v1, sky, block, fin);
+        }
+    }
+
+    /** A box whose length lies along the facing and whose width lies across it. */
+    private void oriented(double cx, double cy, double cz, double dirX, double dirZ,
+                           double halfLength, double halfWidth, double halfHeight,
+                           float u0, float v0, float u1, float v1,
+                           int skyLight, int blockLight, int color) {
+        double sideX = -dirZ;
+        double sideZ = dirX;
+        double lx = dirX * halfLength;
+        double lz = dirZ * halfLength;
+        double sx = sideX * halfWidth;
+        double sz = sideZ * halfWidth;
+        double y0 = cy - halfHeight;
+        double y1 = cy + halfHeight;
+        double ax = cx - lx - sx;
+        double az = cz - lz - sz;
+        double bx = cx + lx - sx;
+        double bz = cz + lz - sz;
+        double dx = cx + lx + sx;
+        double dz = cz + lz + sz;
+        double ex = cx - lx + sx;
+        double ez = cz - lz + sz;
+        face(ax, y1, az, bx, y1, bz, dx, y1, dz, ex, y1, ez, u0, v0, u1, v1, skyLight, blockLight, color);
+        face(ax, y0, az, ex, y0, ez, dx, y0, dz, bx, y0, bz, u0, v0, u1, v1, skyLight, blockLight, color);
+        face(ax, y0, az, bx, y0, bz, bx, y1, bz, ax, y1, az, u0, v0, u1, v1, skyLight, blockLight, color);
+        face(bx, y0, bz, dx, y0, dz, dx, y1, dz, bx, y1, bz, u0, v0, u1, v1, skyLight, blockLight, color);
+        face(dx, y0, dz, ex, y0, ez, ex, y1, ez, dx, y1, dz, u0, v0, u1, v1, skyLight, blockLight, color);
+        face(ex, y0, ez, ax, y0, az, ax, y1, az, ex, y1, ez, u0, v0, u1, v1, skyLight, blockLight, color);
     }
 
     private void box(double x0, double y0, double z0, double x1, double y1, double z1,

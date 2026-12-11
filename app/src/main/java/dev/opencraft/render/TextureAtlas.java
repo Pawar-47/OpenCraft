@@ -117,73 +117,91 @@ public final class TextureAtlas {
         for (int y = 0; y < TILE_PX; y++) {
             for (int x = 0; x < TILE_PX; x++) {
                 int noise = hash(keyHash, x, y);
-                float shade = 0.94f + (noise & 15) / 15f * 0.12f;
+                // The visible contrast of a real texture: the old 0.94..1.06 range read as a
+                // flat colour on a 16 pixel face, so the surfaces looked untextured.
+                float shade = 0.82f + (noise & 31) / 31f * 0.30f;
                 int alpha = 255;
 
                 switch (block.style) {
+                    case SOLID:
+                        // Concrete: a fine speckle, because a flat fill reads as no texture.
+                        if ((noise & 15) == 0) shade *= 0.86f;
+                        else if ((noise & 15) == 1) shade *= 1.08f;
+                        break;
                     case PLANK:
-                        if (y % 8 == 7) shade = 0.78f;
+                        // Four boards with a dark seam and grain along each board.
+                        if (y % 8 == 7) shade *= 0.60f;
+                        else if (y % 8 == 0) shade *= 0.86f;
+                        else if ((noise & 7) == 0) shade *= 0.82f;
                         break;
                     case LOG_SIDE:
-                        if (x % 5 == 0) shade = 0.8f;
-                        else shade *= 1.02f;
+                        // Vertical bark streaks with deep grooves.
+                        if (x % 4 == 0) shade *= 0.62f;
+                        else if (x % 4 == 1) shade *= 1.10f;
+                        else if ((noise & 7) == 0) shade *= 0.84f;
                         break;
                     case LOG_TOP: {
                         double dx = x - 7.5;
                         double dy = y - 7.5;
                         double d = Math.sqrt(dx * dx + dy * dy);
-                        shade = (d < 2.0 || (d > 3.5 && d < 4.5) || d > 6.5) ? 1.12f : 0.9f;
+                        shade = (d < 2.0 || (d > 3.5 && d < 4.5) || d > 6.5) ? 1.30f : 0.78f;
                         break;
                     }
                     case LEAVES:
                         if ((noise & 7) == 0) alpha = 0;
-                        shade *= 0.92f;
+                        if ((noise & 7) == 1) shade *= 1.22f;
+                        else shade *= 0.82f;
                         break;
                     case PLANT:
                     case FLOWER:
                     case CROP: {
                         alpha = plantAlpha(x, y, noise, block.style == TextureStyle.CROP);
                         if (block.style == TextureStyle.FLOWER && y > 8 && (noise & 3) == 0) {
-                            shade = 1.25f;
+                            shade = 1.35f;
                         }
                         break;
                     }
                     case ORE:
-                        if ((noise & 31) < 6) shade = 1.4f;
+                        if ((noise & 31) < 8) shade = 1.75f;
+                        else if ((noise & 31) < 11) shade = 0.58f;
                         break;
                     case LIQUID:
-                        shade = 0.9f + (y & 3) * 0.03f;
+                        shade = 0.86f + (y & 3) * 0.06f;
                         // Translucent so the transparent pass can blend water over the floor.
                         alpha = 208;
                         break;
                     case BRICK: {
                         boolean mortar = y % 8 == 0 || (x + (y / 8) * 4) % 8 == 0;
-                        if (mortar) shade = 1.22f;
+                        shade = mortar ? 1.45f : (0.86f + ((noise >> 3) & 7) * 0.02f);
                         break;
                     }
                     case GLASS: {
                         boolean border = x == 0 || y == 0 || x == TILE_PX - 1 || y == TILE_PX - 1;
-                        alpha = border ? 220 : 60;
+                        alpha = border ? 225 : 45;
                         break;
                     }
                     case CRAFTED: {
                         boolean border = x == 0 || y == 0 || x == TILE_PX - 1 || y == TILE_PX - 1;
-                        if (border) shade = 0.78f;
+                        if (border) shade *= 0.60f;
+                        else if ((noise & 7) == 0) shade *= 0.88f;
                         break;
                     }
                     case WOOL:
-                        shade = 0.95f + (((x & 1) ^ (y & 1)) * 0.04f);
+                        shade *= 0.88f + (((x & 1) ^ (y & 1)) * 0.14f);
                         break;
                     case METAL:
-                        if ((x + y) % 8 == 0) shade += 0.2f;
+                        if ((x + y) % 6 == 0) shade *= 1.32f;
+                        else if ((x + y) % 6 == 1) shade *= 0.84f;
                         break;
                     case STONE_BRICK: {
                         boolean seam = y % 8 == 0 || ((x + (y / 8) * 8) % 16 == 0);
-                        if (seam) shade = 1.2f;
+                        shade = seam ? 1.40f : (0.84f + ((noise >> 3) & 7) * 0.024f);
                         break;
                     }
                     case GRAINY:
-                        shade += ((noise >> 4) & 7) * 0.012f;
+                        // Stone and dirt: coarse speckles rather than a gentle noise.
+                        if ((noise & 7) == 0) shade = 1.28f;
+                        else if ((noise & 7) == 1) shade *= 0.68f;
                         break;
                     default:
                         break;

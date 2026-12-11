@@ -39,8 +39,10 @@ public final class WorldRenderer implements GLSurfaceView.Renderer {
     private static final int EVICT_BUDGET = 2;
     private static final double TICK_SECONDS = 0.05;
 
-    private static final float FOG_START = 30f;
-    private static final float FOG_END = 46f;
+    // Fog starts near the edge of the visible world, not at 30 blocks: with a 48 block view the
+    // old values turned most of the terrain grey, which is the dense fog reported from the phone.
+    private static final float FOG_START = 44f;
+    private static final float FOG_END = 62f;
 
     private World world;
     private volatile World pendingWorld;
@@ -445,7 +447,7 @@ public final class WorldRenderer implements GLSurfaceView.Renderer {
         GLES20.glDisable(GLES20.GL_BLEND);
 
         hud.draw(player, world, aspect, meshCount, drawnVertices, eyeInsideBlock,
-                performanceLine());
+                underwater, biome.waterTint, performanceLine());
     }
 
     private static float clamp01(float value) {

@@ -85,9 +85,17 @@ public final class HudRenderer {
     }
 
     public void draw(Player player, World world, float aspect, int chunks, int vertices,
-                     boolean insideBlock, String performance) {
+                     boolean insideBlock, boolean underwater, int waterTint, String performance) {
         this.aspect = aspect;
         size = 0;
+
+        // Inside water the whole screen takes a water tint, drawn before the HUD itself.
+        if (underwater) {
+            float r = ((waterTint >> 16) & 0xFF) / 255f;
+            float g = ((waterTint >> 8) & 0xFF) / 255f;
+            float b = (waterTint & 0xFF) / 255f;
+            rect(0f, 0f, 1.05f, 1.05f, r * 0.45f, g * 0.55f, b * 0.75f, 0.55f);
+        }
 
         // crosshair: two thin bars at the centre
         float arm = 0.010f;
@@ -121,18 +129,14 @@ public final class HudRenderer {
             }
         }
 
-        // health (left) and hunger (right) bars
-        float barWidth = 0.17f;
-        float barHeight = 0.008f;
-        float y = -0.80f;
-        rect(-0.72f, y, barWidth, barHeight, 0.1f, 0.1f, 0.1f, 0.5f);
-        rect(-0.72f - barWidth + barWidth * (player.health / Player.MAX_HEALTH),
-                y, barWidth * (player.health / Player.MAX_HEALTH), barHeight,
-                0.85f, 0.15f, 0.15f, 0.95f);
-        rect(0.72f, y, barWidth, barHeight, 0.1f, 0.1f, 0.1f, 0.5f);
-        rect(0.72f + barWidth - barWidth * (player.food / Player.MAX_FOOD),
-                y, barWidth * (player.food / Player.MAX_FOOD), barHeight,
-                0.85f, 0.55f, 0.15f, 0.95f);
+        // Ten hearts on the left and ten hunger icons on the right, as the reference draws them.
+        // A bar here was the red and brown line reported from the phone.
+        int health = Math.round(Math.min(20f, Math.max(0f, player.health)));
+        int food = Math.round(Math.min(20f, Math.max(0f, player.food)));
+        for (int i = 0; i < 10; i++) {
+            heart(-0.74f + i * 0.030f, -0.80f, Math.min(2, Math.max(0, health - i * 2)));
+            hunger(0.74f - i * 0.030f, -0.80f, Math.min(2, Math.max(0, food - i * 2)));
+        }
 
         // flight indicator: a small blue bar under the crosshair
         if (player.flying) {
@@ -190,6 +194,39 @@ public final class HudRenderer {
         GLES20.glDepthMask(true);
         GLES20.glEnable(GLES20.GL_DEPTH_TEST);
         GLES20.glDisable(GLES20.GL_BLEND);
+    }
+
+    /** One heart: two lobes and a point. {@code full} is 2 for a full heart, 1 for a half, 0 empty. */
+    private void heart(float x, float y, int full) {
+        float s = 0.0085f;
+        if (full <= 0) {
+            rect(x - s * 0.58f, y + s * 0.45f, s * 0.52f, s * 0.52f, 0.13f, 0.13f, 0.13f, 0.55f);
+            rect(x + s * 0.58f, y + s * 0.45f, s * 0.52f, s * 0.52f, 0.13f, 0.13f, 0.13f, 0.55f);
+            rect(x, y - s * 0.45f, s * 1.02f, s * 0.52f, 0.13f, 0.13f, 0.13f, 0.55f);
+            return;
+        }
+        float r = 0.82f;
+        float g = 0.14f;
+        float b = 0.14f;
+        if (full > 1) {
+            rect(x - s * 0.58f, y + s * 0.45f, s * 0.52f, s * 0.52f, r, g, b, 0.95f);
+            rect(x, y - s * 0.45f, s * 1.02f, s * 0.52f, r, g, b, 0.95f);
+        } else {
+            rect(x - s * 1.02f, y - s * 0.45f, s * 0.30f, s * 0.52f, r, g, b, 0.95f);
+        }
+        rect(x + s * 0.58f, y + s * 0.45f, s * 0.52f, s * 0.52f, r, g, b, 0.95f);
+        rect(x + s * 0.45f, y - s * 0.45f, s * 0.55f, s * 0.52f, r, g, b, 0.95f);
+    }
+
+    /** One hunger icon: a drumstick with its meat and bone. */
+    private void hunger(float x, float y, int full) {
+        float s = 0.0085f;
+        float r = full > 0 ? 0.74f : 0.13f;
+        float g = full > 0 ? 0.44f : 0.13f;
+        float b = full > 0 ? 0.18f : 0.13f;
+        float a = full > 0 ? 0.95f : 0.55f;
+        rect(x - s * 0.35f, y + s * 0.30f, s * 0.75f, s * 0.65f, r, g, b, a);
+        rect(x + s * 0.65f, y - s * 0.65f, s * 0.42f, s * 0.42f, 0.92f, 0.90f, 0.80f, a);
     }
 
     private static int blockIdOf(ItemStack stack) {
