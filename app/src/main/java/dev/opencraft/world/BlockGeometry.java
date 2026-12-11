@@ -87,7 +87,8 @@ public final class BlockGeometry {
 
     /**
      * Writes the collision boxes of a block at a meta value and returns how many were written.
-     * A block that is not solid has none; a closed gate has its panel; an open gate has none.
+     * A block that is not solid has none; a door collides as its panel, an open gate has none and
+     * a closed one its panel; a plate is one pixel high over the footprint.
      */
     public static int collisionBoxes(Block block, int meta, float[] out) {
         if (!block.solid) return 0;
@@ -96,6 +97,9 @@ public final class BlockGeometry {
                 return trapdoor(meta, out);
             case FENCE_GATE:
                 return (meta & 1) == 1 ? 0 : fenceGate(meta, out);
+            case DOOR:
+                // A door collides as its panel does, so an open door can be walked through.
+                return door(meta, out);
             case BED:
                 // Only the mattress collides, so a player or mob walks onto it without climbing.
                 return put(out, 0, 0f, 3f / 16f, 0f, 1f, 9f / 16f, 1f);
