@@ -152,7 +152,12 @@ public final class WorldRenderer implements GLSurfaceView.Renderer {
     public void onSurfaceChanged(GL10 gl, int width, int height) {
         GLES20.glViewport(0, 0, width, Math.max(1, height));
         aspect = (float) width / (float) Math.max(1, height);
-        Matrix.perspectiveM(projection, 0, 70f, aspect, 0.1f, 400f);
+        // The far plane follows the render distance: a fixed 400 clipped the terrain at 25 chunks
+        // before the fog could hide it, and /view never rebuilt the projection. The far plane
+        // covers the square's diagonal, and the near plane is 0.2 rather than 0.1 so a 16 bit
+        // depth buffer still separates surfaces on a phone.
+        float far = Math.max(96f, (world.viewChunks + 2) * 16f * 1.6f);
+        Matrix.perspectiveM(projection, 0, 70f, aspect, 0.2f, far);
         sky.setAspect(aspect);
     }
 
