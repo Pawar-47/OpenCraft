@@ -27,7 +27,7 @@ font metrics, layout, and control mapping. That is what each row below commits t
 | Block textures | One 16×16 tile per block painted from base colour, style and a hash | `PARTIAL` | Per-block palettes, sub-tile detail, connected and directional textures, and every per-face variant (top/side/bottom) are missing, which is why surfaces still read as a wash compared with the reference |
 | Block models | 12 shapes (cube, slab, stairs, fence, wall, pane, carpet, cross, gate, trapdoor, button, plate, door) | `PARTIAL` | 2953 model files against 12 shapes; every furniture, redstone and plant model is a shape approximation |
 | Block states | 1 meta per cell, `Block.MAX_STATES = 16` | `PARTIAL` | Typed state schema: waterlogging, hinge, axis, distance, charges, age, power, connection sides |
-| GUI art | Drawn from coloured rectangles and a 3×5 font | `PARTIAL` | 478 reference GUI sprites; ours has no sprite art at all |
+| GUI art | Drawn from coloured rectangles and a 3×5 font, in the reference's own GUI pixel layout | `PARTIAL` | 478 reference GUI sprites; ours has none, so the container panel, slots, bevels and durability bar are drawn from rectangles at the reference's coordinates and colours (176×166 panel, 18×18 slots, 16×16 items) |
 | Font | 3×5 bitmap, uppercase only | `PARTIAL` | Reference bitmap + unifont: 8 px line height, lowercase, per-glyph widths, accents |
 | Sky | Procedural gradient, sun, moon, stars | `PARTIAL` | Horizon and ground meet at a hard line: fog was off after the grey report, so the terrain edge cuts against the sky |
 | Water | 14/16 surface, translucent pass, underwater HUD tint | `PARTIAL` | Flowing heights per level, corner heights, fog under water matches the reference only approximately |
