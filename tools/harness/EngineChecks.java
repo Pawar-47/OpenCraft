@@ -42,6 +42,9 @@ public final class EngineChecks {
         checkGuiLayout();
         checkGenerationIsDeterministic();
         checkWaterExists();
+        checkBiomeWidth();
+        checkHeightSpan();
+        checkBorderTrees();
         checkLight();
         checkSaveRoundTrip();
         checkEvictionKeepsEdits();
@@ -471,6 +474,109 @@ public final class EngineChecks {
             if (chunk.getBlockId(lx, y, lz) == Blocks.WATER.id) water = true;
         }
         check("a column below sea level is filled with water", water);
+    }
+
+    /**
+     * A biome has to be wide enough to read as a region. At the old climate scale a biome lasted
+     * thirty or forty blocks, so a short walk crossed several and none of them looked like a
+     * forest, a desert or a taiga.
+     */
+    private static void checkBiomeWidth() {
+        TerrainGenerator generator = new TerrainGenerator(4242L);
+        int samples = 0;
+        int runs = 0;
+        String previous = null;
+        for (int x = 0; x < 4096; x += 4) {
+            String key = generator.biomeAt(x, 0).key;
+            samples++;
+            if (!key.equals(previous)) {
+                runs++;
+                previous = key;
+            }
+        }
+        double mean = 4.0 * samples / Math.max(1, runs);
+        System.out.println("biome width: mean run " + Math.round(mean) + " blocks, " + runs
+                + " biomes over 4096 blocks");
+        check("a biome lasts more than four chunks along a line", mean >= 64);
+    }
+
+    /** The height field has to reach both a sea floor and real hills, not one flat plateau. */
+    private static void checkHeightSpan() {
+        TerrainGenerator generator = new TerrainGenerator(4242L);
+        int lowest = Integer.MAX_VALUE;
+        int highest = Integer.MIN_VALUE;
+        for (int x = -512; x <= 512; x += 16) {
+            for (int z = -512; z <= 512; z += 16) {
+                int height = generator.surfaceHeight(x, z);
+                if (height < lowest) lowest = height;
+                if (height > highest) highest = height;
+            }
+        }
+        System.out.println("height span: " + lowest + " to " + highest);
+        check("the height field spans sixty blocks", highest - lowest >= 60);
+    }
+
+    /**
+     * A tree whose trunk stands in the next chunk has to leave its canopy in this one.
+     *
+     * <p>The check compares the leaf density in the two columns nearest the chunk border with
+     * the density four blocks inside it. With the canopy of a neighbouring tree drawn, the outer
+     * columns fill up; before that pass they were left empty, and every border tree was cut in
+     * half with a straight wall of leaves at the chunk edge.</p>
+     */
+    private static void checkBorderTrees() {
+        TerrainGenerator generator = new TerrainGenerator(4242L);
+        int centerX = 0;
+        int centerZ = 0;
+        boolean found = false;
+        for (int ring = 0; ring <= 24 && !found; ring++) {
+            for (int dx = -ring; dx <= ring && !found; dx++) {
+                for (int dz = -ring; dz <= ring && !found; dz++) {
+                    if (Math.max(Math.abs(dx), Math.abs(dz)) != ring) continue;
+                    if (generator.biomeAt(dx * 16, dz * 16).treeChance >= 0.04f) {
+                        centerX = dx;
+                        centerZ = dz;
+                        found = true;
+                    }
+                }
+            }
+        }
+        check("a forest is reachable within a few hundred blocks", found);
+        if (!found) return;
+
+        Chunk chunk = new Chunk(centerX, centerZ);
+        generator.generate(chunk);
+
+        int borderLeaves = 0;
+        int innerLeaves = 0;
+        for (int lx = 0; lx < 16; lx++) {
+            for (int lz = 0; lz < 16; lz++) {
+                boolean border = lx <= 1 || lx >= 14 || lz <= 1 || lz >= 14;
+                boolean inner = lx >= 6 && lx <= 9 && lz >= 6 && lz <= 9;
+                if (!border && !inner) continue;
+                int leaves = 0;
+                for (int y = TerrainGenerator.SEA_LEVEL; y < Chunk.MAX_Y; y++) {
+                    if (Blocks.get(chunk.getBlockId(lx, y, lz)).style
+                            == dev.opencraft.render.TextureStyle.LEAVES) {
+                        leaves++;
+                    }
+                }
+                if (border) {
+                    borderLeaves += leaves;
+                } else {
+                    innerLeaves += leaves;
+                }
+            }
+        }
+        // 112 border columns (the two nearest each edge) against 16 inner ones, so the ratio is
+        // per column.
+        double borderPerColumn = borderLeaves / 112.0;
+        double innerPerColumn = innerLeaves / 16.0;
+        System.out.println("border trees: " + String.format(java.util.Locale.US, "%.1f",
+                borderPerColumn) + " leaf blocks per border column against "
+                + String.format(java.util.Locale.US, "%.1f", innerPerColumn) + " inside");
+        check("a border column carries at least a third of the leaves of an inner one",
+                innerPerColumn <= 0.0 || borderPerColumn >= innerPerColumn / 3.0);
     }
 
     private static void checkLight() {

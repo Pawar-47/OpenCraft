@@ -19,6 +19,15 @@ public final class TerrainGenerator implements ChunkGenerator {
     public static final int SEA_LEVEL = 63;
     private static final int MIN_Y = Chunk.MIN_Y;
 
+    /**
+     * How far a canopy can reach past its trunk, so a tree whose trunk stands in the next chunk
+     * still puts leaves into this one. The widest canopy the generator grows has radius three.
+     */
+    private static final int TREE_REACH = 3;
+
+    /** The densest tree placement any biome asks for, to skip columns before sampling noise. */
+    private static final float MAX_TREE_CHANCE = maxTreeChance();
+
     private final long seed;
     private final Noise continents;
     private final Noise erosion;
@@ -43,15 +52,45 @@ public final class TerrainGenerator implements ChunkGenerator {
         this.oreNoise = new Noise(seed * 601 + 31);
     }
 
+    private static float maxTreeChance() {
+        float max = 0f;
+        for (Biome biome : Biomes.all()) {
+            if (biome.treeChance > max) max = biome.treeChance;
+        }
+        return max;
+    }
+
+    /**
+     * The random sequence of one column's tree, derived from the seed and the column position.
+     *
+     * <p>A tree is therefore a property of its ground column and not of the chunk that happens to
+     * generate it: the chunk next door grows the same tree from the same sequence, so the half of
+     * a canopy that crosses a chunk border matches the half on the other side. The generator used
+     * to roll one random sequence per chunk, which left every border tree cut in half.</p>
+     */
+    private Random treeRandomAt(int x, int z) {
+        long h = seed ^ (x * 0x9E3779B97F4A7C15L) ^ (z * 0xC2B2AE3D27D4EB4FL);
+        h ^= h >>> 33;
+        h *= 0xFF51AFD7ED558CCDL;
+        h ^= h >>> 33;
+        h *= 0xC4CEB9FE1A85EC53L;
+        h ^= h >>> 33;
+        return new Random(h);
+    }
+
     // ------------------------------------------------------------------ climate
 
+    // Climate is sampled at a few hundred blocks per cycle, the scale the reference's own
+    // temperature and humidity noise use. The earlier 0.011 and 0.014 put a biome every thirty
+    // or forty blocks, so a walk crossed several of them and no forest, desert or taiga was ever
+    // wide enough to read as one.
     public double temperatureAt(int x, int z) {
-        double t = temperature.fbm2(x * 0.011, z * 0.011, 3, 2.0, 0.5) * 1.8;
+        double t = temperature.fbm2(x * 0.0025, z * 0.0025, 3, 2.0, 0.5) * 1.8;
         return Math.max(-1.0, Math.min(1.0, t));
     }
 
     public double humidityAt(int x, int z) {
-        double h = humidity.fbm2(x * 0.014, z * 0.014, 3, 2.0, 0.5) * 1.9;
+        double h = humidity.fbm2(x * 0.0030, z * 0.0030, 3, 2.0, 0.5) * 1.9;
         return Math.max(-1.0, Math.min(1.0, h));
     }
 
@@ -258,13 +297,16 @@ public final class TerrainGenerator implements ChunkGenerator {
                 Biome biome = biomes[lx * 16 + lz];
 
                 if (height <= SEA_LEVEL) continue;
+
+                // The tree is planted before anything reads the surface, because its column
+                // alone decides it: a test against this chunk's blocks would make the next
+                // chunk disagree and leave a canopy without its trunk.
+                plantTree(chunk, worldX, height, worldZ, biome);
+
                 int groundId = chunk.getBlockId(lx, height, lz);
                 if (groundId != biome.surface) continue;
                 if (chunk.getBlockId(lx, height + 1, lz) != Blocks.AIR.id) continue;
 
-                if (biome.treeChance > 0 && random.nextFloat() < biome.treeChance) {
-                    growTree(chunk, worldX, height + 1, worldZ, biome, random);
-                }
                 boolean surfaceStillEmpty = chunk.getBlockId(lx, height + 1, lz) == Blocks.AIR.id;
                 if (surfaceStillEmpty && random.nextFloat() < biome.flowerChance) {
                     chunk.setBlockId(lx, height + 1, lz, randomFlower(random).id);
@@ -276,6 +318,50 @@ public final class TerrainGenerator implements ChunkGenerator {
                         && random.nextFloat() < 0.004f) {
                     chunk.setBlockId(lx, height + 1, lz, biome.extraPlant);
                 }
+            }
+        }
+
+        // Trees whose trunk stands in a neighbouring chunk and whose canopy reaches in.
+        growBorderTrees(chunk);
+    }
+
+    /** Plants the tree of one ground column, if that column has one and this chunk holds it. */
+    private void plantTree(Chunk chunk, int worldX, int height, int worldZ, Biome biome) {
+        if (biome.treeChance <= 0f || height <= SEA_LEVEL) return;
+        Random treeRandom = treeRandomAt(worldX, worldZ);
+        if (treeRandom.nextFloat() >= biome.treeChance) return;
+        growTree(chunk, worldX, height + 1, worldZ, biome, treeRandom);
+    }
+
+    /**
+     * Grows the part of every neighbouring tree that reaches into this chunk.
+     *
+     * <p>Only the three block band outside each edge is walked, and a column is dropped before its
+     * height and biome are sampled unless its tree roll is dense enough for the densest biome in
+     * the registry, so the pass costs about one noise sample per twelve border columns.</p>
+     */
+    private void growBorderTrees(Chunk chunk) {
+        int baseX = chunk.x << 4;
+        int baseZ = chunk.z << 4;
+        for (int gx = -TREE_REACH; gx < 16 + TREE_REACH; gx++) {
+            boolean outsideX = gx < 0 || gx > 15;
+            for (int gz = -TREE_REACH; gz < 16 + TREE_REACH; gz++) {
+                // The chunk's own columns are already done, so only the band outside it runs.
+                if (!outsideX && gz >= 0 && gz <= 15) continue;
+
+                int worldX = baseX + gx;
+                int worldZ = baseZ + gz;
+                Random treeRandom = treeRandomAt(worldX, worldZ);
+                float chance = treeRandom.nextFloat();
+                if (chance >= MAX_TREE_CHANCE) continue;
+
+                double river = riverValue(worldX, worldZ);
+                int height = heightAt(worldX, worldZ, river);
+                if (height <= SEA_LEVEL) continue;
+                Biome biome = biomeFor(worldX, worldZ, height, river);
+                if (chance >= biome.treeChance) continue;
+
+                growTree(chunk, worldX, height + 1, worldZ, biome, treeRandom);
             }
         }
     }
