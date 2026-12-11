@@ -103,7 +103,20 @@ public final class CraftingScreen {
      * @param right true for the half-stack click
      */
     public void click(int index, Inventory inventory, boolean right) {
+        click(index, inventory, right, false);
+    }
+
+    /**
+     * One click on a slot, with the reference's shift click as {@code shift}: a shift click on the
+     * output crafts as many as the inventory holds, one on a grid slot empties that slot into the
+     * inventory, and one on a hotbar or inventory slot moves the stack to the other of the two.
+     */
+    public void click(int index, Inventory inventory, boolean right, boolean shift) {
         if (index == NONE) return;
+        if (shift) {
+            quickMove(index, inventory);
+            return;
+        }
         if (index == OUTPUT) {
             craftOutput(inventory);
             return;
@@ -135,23 +148,88 @@ public final class CraftingScreen {
         if (cursor.count <= 0) cursor = null;
     }
 
-    /** Takes the crafted stack onto the cursor, or into the inventory when the cursor is full. */
-    public void craftOutput(Inventory inventory) {
-        ItemStack result = Recipes.craft(grid);
-        if (result == null) return;
-        if (cursor == null) {
-            cursor = result;
-        } else if (cursor.itemId == result.itemId && cursor.count + result.count <= cursor.maxStack()) {
-            cursor.count += result.count;
-        } else {
-            if (!inventory.add(result)) return;
+    /**
+     * The shift click. The reference never leaves a stack half moved: a grid slot goes back to the
+     * inventory, a hotbar stack to the inventory rows, an inventory stack to the hotbar, and the
+     * output crafts into the inventory until the recipe no longer matches or it is full.
+     */
+    private void quickMove(int index, Inventory inventory) {
+        if (index == OUTPUT) {
+            craftAll(inventory);
+            return;
         }
+        if (index < OUTPUT) {
+            if (index >= gridSlots()) return;
+            int slot = gridIndex(index);
+            if (grid[slot] != null) {
+                inventory.add(grid[slot]);
+                grid[slot] = null;
+            }
+            return;
+        }
+        int slot = index - FIRST_INVENTORY;
+        ItemStack stack = inventory.get(slot);
+        if (stack == null) return;
+        // Slots 0..8 are the hotbar and 9..35 the three rows above it: move into the other of
+        // the two, merging into matching stacks first and then filling empty slots.
+        int from = slot < 9 ? 9 : 0;
+        int to = slot < 9 ? INVENTORY_SLOTS : 9;
+        for (int i = from; i < to && stack.count > 0; i++) {
+            ItemStack target = inventory.get(i);
+            if (target == null || target.itemId != stack.itemId || target.damage != stack.damage) {
+                continue;
+            }
+            int room = target.maxStack() - target.count;
+            if (room <= 0) continue;
+            int moved = Math.min(room, stack.count);
+            target.count += moved;
+            stack.count -= moved;
+        }
+        for (int i = from; i < to && stack.count > 0; i++) {
+            if (inventory.get(i) != null) continue;
+            inventory.set(i, copyOf(stack, stack.count));
+            stack.count = 0;
+        }
+        if (stack.count <= 0) inventory.set(slot, null);
+    }
+
+    /** Crafts as many as the inventory has room for, as the reference's shift click does. */
+    public void craftAll(Inventory inventory) {
+        for (int guard = 0; guard < 64; guard++) {
+            ItemStack result = Recipes.craft(grid);
+            if (result == null) return;
+            if (!inventory.add(result)) return;
+            consumeIngredients();
+        }
+    }
+
+    /** Takes one of each ingredient, clearing the slot when it runs out. */
+    private void consumeIngredients() {
         for (int i = 0; i < grid.length; i++) {
             ItemStack stack = grid[i];
             if (stack == null) continue;
             stack.count--;
             if (stack.count <= 0) grid[i] = null;
         }
+    }
+
+    /**
+     * Takes the crafted stack onto the cursor. As in the reference, nothing happens when the cursor
+     * already holds a different item or the two stacks do not fit together; the shift click is what
+     * crafts into the inventory.
+     */
+    public void craftOutput(Inventory inventory) {
+        ItemStack result = Recipes.craft(grid);
+        if (result == null) return;
+        if (cursor == null) {
+            cursor = result;
+        } else if (cursor.itemId == result.itemId
+                && cursor.count + result.count <= cursor.maxStack()) {
+            cursor.count += result.count;
+        } else {
+            return;
+        }
+        consumeIngredients();
     }
 
     /** Returns the cursor and every ingredient to the inventory, as closing the screen does. */

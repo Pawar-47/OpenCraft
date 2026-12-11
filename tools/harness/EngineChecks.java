@@ -38,6 +38,7 @@ public final class EngineChecks {
         checkMobDrops();
         checkRecipes();
         checkCraftingClicks();
+        checkCraftingQuickMove();
         checkGuiLayout();
         checkGenerationIsDeterministic();
         checkWaterExists();
@@ -289,6 +290,41 @@ public final class EngineChecks {
         check("closing the screen returns the items",
                 screen.cursor == null && screen.grid[0] == null
                         && returned != null && returned.count == 3);
+    }
+
+    /** The reference's shift click: craft into the inventory and move a stack between the rows. */
+    private static void checkCraftingQuickMove() {
+        World world = new World(0L);
+        Player player = new Player(0, 70, 0, 0f);
+        dev.opencraft.crafting.CraftingScreen screen = world.crafting;
+        screen.open(true);
+        int log = Items.byKey("oak_log").id;
+        int planks = Items.byKey("oak_planks").id;
+
+        // A shift click on the output crafts into the inventory and leaves the cursor empty.
+        screen.grid[0] = new ItemStack(log, 1);
+        screen.click(dev.opencraft.crafting.CraftingScreen.OUTPUT, player.inventory, false, true);
+        ItemStack crafted = player.inventory.get(0);
+        check("a shift click on the output crafts into the inventory",
+                screen.cursor == null && screen.grid[0] == null
+                        && crafted != null && crafted.itemId == planks && crafted.count == 4);
+
+        // The output does nothing while the cursor holds a different item, as the reference does.
+        screen.cursor = new ItemStack(Items.byKey("stick").id, 1);
+        screen.grid[0] = new ItemStack(log, 1);
+        screen.click(dev.opencraft.crafting.CraftingScreen.OUTPUT, player.inventory, false);
+        check("the output does nothing when the cursor holds another item",
+                screen.cursor != null && screen.grid[0] != null && screen.grid[0].count == 1);
+        screen.cursor = null;
+        screen.grid[0] = null;
+
+        // A shift click moves a hotbar stack into the three inventory rows.
+        player.inventory.set(0, new ItemStack(log, 3));
+        screen.click(dev.opencraft.crafting.CraftingScreen.FIRST_INVENTORY,
+                player.inventory, false, true);
+        ItemStack moved = player.inventory.get(9);
+        check("a shift click moves a hotbar stack into the inventory rows",
+                player.inventory.get(0) == null && moved != null && moved.count == 3);
     }
 
     /** The reference's own container layout, in GUI pixels, shared by drawing and clicking. */

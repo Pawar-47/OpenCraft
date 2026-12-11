@@ -259,13 +259,18 @@ public final class GameActivity extends Activity {
         private float lookLastX;
         private float lookLastY;
         private long lookDownTime;
+        private long craftDownTime;
         private boolean lookMoved;
 
         @Override
         public boolean onTouch(View view, MotionEvent event) {
             if (world.crafting.open) {
-                if (event.getActionMasked() == MotionEvent.ACTION_UP) {
-                    handleCraftTap(event.getX(), event.getY(), view);
+                if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
+                    craftDownTime = System.currentTimeMillis();
+                } else if (event.getActionMasked() == MotionEvent.ACTION_UP) {
+                    // A tap is the reference's left click; holding it is its shift click.
+                    boolean shift = System.currentTimeMillis() - craftDownTime > 500L;
+                    handleCraftTap(event.getX(), event.getY(), view, shift);
                 }
                 return true;
             }
@@ -409,8 +414,8 @@ public final class GameActivity extends Activity {
 
     // ------------------------------------------------------------------ crafting
 
-    /** Maps a tap on the crafting panel to a slot and acts on it. */
-    private void handleCraftTap(float px, float py, View view) {
+    /** Maps a tap on the container screen to a slot and acts on it, as a click does. */
+    private void handleCraftTap(float px, float py, View view, boolean shift) {
         float width = Math.max(1f, view.getWidth());
         float height = Math.max(1f, view.getHeight());
         float aspect = width / height;
@@ -424,8 +429,8 @@ public final class GameActivity extends Activity {
 
         ItemStack before = slot == CraftingScreen.OUTPUT ? world.crafting.preview() : null;
         // One click picks a stack up or puts it down, and the output crafts one set of ingredients.
-        world.crafting.click(slot, player.inventory, false);
-        if (before != null) toast("Crafted " + before.name());
+        world.crafting.click(slot, player.inventory, false, shift);
+        if (before != null) toast(shift ? "Crafted into the inventory" : "Crafted " + before.name());
         updateSlotLabel();
     }
 
