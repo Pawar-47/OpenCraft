@@ -262,6 +262,12 @@ public final class HudRenderer {
         if (gui.table) {
             text("CRAFTING", gui.screenX(28f, aspect), gui.screenY(10f), 0.011f,
                     0.25f, 0.25f, 0.25f, 1f);
+            // The arrow between the grid and the output, at the reference's own position.
+            float arrowY = gui.screenY(43f);
+            rect(gui.screenX(100f, aspect), arrowY, 10f * CraftingScreen.UNIT / aspect,
+                    3f * CraftingScreen.UNIT, 0.45f, 0.45f, 0.45f, 1f);
+            rect(gui.screenX(111f, aspect), arrowY, 3f * CraftingScreen.UNIT / aspect,
+                    6f * CraftingScreen.UNIT, 0.45f, 0.45f, 0.45f, 1f);
         } else {
             // The player model area: the reference draws the player in it, this build has no
             // player model in the interface yet, so the frame is drawn and left empty.
