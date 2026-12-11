@@ -88,7 +88,7 @@ What runs today:
   player changes are written when they leave the view distance and read back when the player
   returns, so memory stays flat while exploring.
 - **Commands**: `/help /seed /stats /selftest /time /weather /gamerule /tp /setblock /fill
-  /give /clear /gamemode /fly /biome /locate /difficulty /kill /fog /probe /version`.
+  /give /clear /gamemode /fly /biome /locate /difficulty /kill /view /fog /probe /version`.
 - **Android UI**: touch movement stick, look drag, tap to break, hold or second finger to place,
   jump/sneak/flight buttons, hotbar slot switcher, command prompt.
 
