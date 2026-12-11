@@ -189,14 +189,21 @@ public final class Recipes {
         shapeless(item("waxed_copper_door"), 1, item("copper_door"), Items.HONEYCOMB.id);
 
         // Beds, measured from the reference: three wool of the colour over three planks.
-        String[] bedColors = {
+        String[] dyeColors = {
                 "white", "orange", "magenta", "light_blue", "yellow", "lime", "pink", "gray",
                 "light_gray", "cyan", "purple", "blue", "brown", "green", "red", "black"
         };
         int planks = item("oak_planks");
-        for (String color : bedColors) {
+        for (String color : dyeColors) {
             shaped(new String[]{"###", "XXX"},
                     keys('#', item(color + "_wool"), 'X', planks), item(color + "_bed"), 1);
+        }
+
+        // Banners, measured from the reference: six wool of the colour over a stick.
+        int stick = item("stick");
+        for (String color : dyeColors) {
+            shaped(new String[]{"###", "###", " | "},
+                    keys('#', item(color + "_wool"), '|', stick), item(color + "_banner"), 1);
         }
     }
 

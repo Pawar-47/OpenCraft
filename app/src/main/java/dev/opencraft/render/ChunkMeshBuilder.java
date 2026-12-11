@@ -338,7 +338,11 @@ public final class ChunkMeshBuilder {
         }
     }
 
-    /** Geometry for the non-cube shapes: slabs, stairs, fences, panes and carpets. */
+    /**
+     * Geometry for the shapes that are not a plain cube: slabs, stairs, fences, walls and panes are
+     * built here, and every family the geometry table measures (doors, trapdoors, gates, buttons,
+     * plates, beds and banners) is drawn from its boxes.
+     */
     private static void emitShape(Sink out, Chunk chunk, Block block, int lx, int y, int lz,
                                   int x, int z, float u0, float v0, float u1, float v1, int tint) {
         int sky = chunk.getSkyLight(lx, y, lz);
@@ -422,8 +426,9 @@ public final class ChunkMeshBuilder {
                 box(out, x, y, z, x + 1, y + 0.0625f, z + 1, u0, v0, u1, v1, tint, sky, light);
                 break;
             }
-            case TRAPDOOR:
-            case FENCE_GATE: {
+            default: {
+                // Every remaining shape draws the boxes the geometry table measures, so a family
+                // becomes visible as soon as its boxes exist instead of needing a case here.
                 float[] boxes = new float[BlockGeometry.MAX_BOXES * 6];
                 int count = BlockGeometry.boxes(block.shape, meta, boxes);
                 for (int i = 0; i < count; i++) {
@@ -434,10 +439,6 @@ public final class ChunkMeshBuilder {
                 }
                 break;
             }
-            case CROSS:
-            case CUBE:
-            default:
-                break;
         }
     }
 

@@ -84,7 +84,63 @@ public final class EngineChecks {
                 Items.byKey("bamboo_planks") != null);
         checkSwitchGeometry();
         checkBedGeometry();
+        checkBannerGeometry();
         checkTrapdoorGeometry();
+        checkShapedBlocksHaveGeometry();
+        checkDoorGeometry();
+    }
+
+    /**
+     * Every shape the geometry table measures needs boxes for each meta value it can hold, or the
+     * mesher draws nothing for that block at all.
+     */
+    private static void checkShapedBlocksHaveGeometry() {
+        float[] boxes = new float[dev.opencraft.world.BlockGeometry.MAX_BOXES * 6];
+        int missing = 0;
+        String first = null;
+        for (Block block : Blocks.all()) {
+            if (!dev.opencraft.world.BlockGeometry.measured(block.shape)) continue;
+            for (int meta = 0; meta < dev.opencraft.world.Block.MAX_STATES; meta++) {
+                if (dev.opencraft.world.BlockGeometry.boxes(block.shape, meta, boxes) == 0) {
+                    missing++;
+                    if (first == null) first = block.key + " at meta " + meta;
+                    break;
+                }
+            }
+        }
+        check("every measured shape has boxes for every meta"
+                        + (first == null ? "" : " (first without: " + first + ")"),
+                missing == 0);
+    }
+
+    private static void checkBannerGeometry() {
+        float[] boxes = new float[dev.opencraft.world.BlockGeometry.MAX_BOXES * 6];
+        Block banner = Blocks.byKey("red_banner");
+        check("a banner is registered standing in every colour",
+                banner.shape == dev.opencraft.world.BlockShape.BANNER
+                        && Blocks.BANNER[0] != Blocks.AIR && Blocks.BANNER[15] != Blocks.AIR);
+        check("a wall banner is registered in every colour",
+                Blocks.byKey("white_wall_banner").shape
+                        == dev.opencraft.world.BlockShape.WALL_BANNER
+                        && Blocks.WALL_BANNER[15] != Blocks.AIR);
+        int count = dev.opencraft.world.BlockGeometry.boxes(banner.shape, 0, boxes);
+        check("a banner is a pole one and a half blocks high with a cloth plate",
+                count == 2 && Math.abs(boxes[4] - 1.5f) < 1e-6
+                        && Math.abs(boxes[8] - 6f / 16f) < 1e-6
+                        && Math.abs(boxes[11] - 7f / 16f) < 1e-6);
+        check("a banner does not collide",
+                dev.opencraft.world.BlockGeometry.collisionBoxes(banner, 0, boxes) == 0);
+        count = dev.opencraft.world.BlockGeometry.boxes(
+                Blocks.byKey("red_wall_banner").shape, 0, boxes);
+        check("a wall banner is the cloth alone, against the wall it hangs on",
+                count == 1 && Math.abs(boxes[2] - 15f / 16f) < 1e-6
+                        && Math.abs(boxes[5] - 1f) < 1e-6);
+        check("banners have items and wall banners do not",
+                Items.byKey("red_banner") != null && Items.byKey("red_wall_banner") == null);
+        check("a broken wall banner drops the standing banner",
+                Items.dropFor("red_wall_banner") != null
+                        && "red_banner".equals(Items.dropFor("red_wall_banner").key));
+        check("a banner has a recipe", Items.byKey("black_banner") != null);
     }
 
     private static void checkDoorGeometry() {

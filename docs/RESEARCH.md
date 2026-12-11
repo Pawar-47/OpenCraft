@@ -139,6 +139,18 @@ by geometry family: doors, trapdoors, fence gates, buttons, pressure plates, sig
 shelves, beds, banners, candles, coral fans, the copper fittings and the coloured cube families. The
 coloured carpets, glazed terracotta and shulker boxes are filled in this change.
 
+A family's model file can also hold no geometry at all, and banners are the first one measured that
+way. In 26.4.1-rc-1 each `<colour>_banner` and `<colour>_wall_banner` blockstate has a single empty
+variant (`""`) and points at `block/banner`, whose model is `{ "textures": { "particle":
+"block/oak_planks" } }` with no `elements` key: a banner is drawn from its block entity, so the
+reference has no model for either form to measure. What it does have is the item's special model
+(`items/<colour>_banner.json`: base `item/template_banner`, translation `0.5, 0, 0.5`, scale
+`0.6666667, -0.6666667, -0.6666667`), which is where the one and a half block height and the two
+thirds scale of the standing boxes come from. The recipe is measured (`###` / `###` / ` | `, six wool
+of the colour over a stick), the loot table drops the block itself and copies its block entity
+components, and both forms are in the `#minecraft:banners` block tag (32 entries). The wall form has
+no item, as in the reference.
+
 ## 7. Deliberate deviations, recorded
 
 - **Seed parity is not a goal.** The reference generates from its own noise stack; reproducing

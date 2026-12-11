@@ -500,8 +500,8 @@ public final class World {
     }
 
     /**
-     * Walks the ray cell by cell (the Amanatides and Woo traversal) and returns the first solid
-     * block it enters, together with the previous cell for block placement.
+     * Walks the ray cell by cell (the Amanatides and Woo traversal) and returns the first block
+     * the ray stops in, together with the previous cell for block placement.
      *
      * <p>A ray is a read: it never generates a chunk. If it reaches a column that is not loaded
      * it reports no hit and leaves that chunk to the streaming queue, so a tap cannot run terrain
@@ -541,7 +541,7 @@ public final class World {
         while (travelled <= maxDistance) {
             if (!isLoaded(x, z)) return null;
             Block block = Blocks.get(getBlockId(x, y, z));
-            if ((block.solid || block.plant) && !block.liquid) {
+            if (targetable(block)) {
                 return new Hit(x, y, z, previousX, previousY, previousZ);
             }
             previousX = x;
@@ -563,5 +563,15 @@ public final class World {
             }
         }
         return null;
+    }
+
+    /**
+     * Whether a ray stops in this block. It stops in anything solid and in anything drawn as a
+     * shape of its own, which is how a button, a plate, a door or a banner can be hit although
+     * it has no collision. Air and liquids are passed through.
+     */
+    private static boolean targetable(Block block) {
+        if (block.isAir() || block.liquid) return false;
+        return block.solid || block.plant || block.shape != BlockShape.CUBE;
     }
 }

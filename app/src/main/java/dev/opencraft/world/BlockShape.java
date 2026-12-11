@@ -46,10 +46,23 @@ public enum BlockShape {
      * A door panel, three pixels thick and two cells high. Meta bit 0 is open, bit 1 the upper
      * half and bits 2..3 the facing. The hinge side is fixed rather than left or right.
      */
+    DOOR,
     /**
      * A bed, two cells long. Meta bit 0 is occupied, bit 1 the head part and bits 2..3 the
      * facing. Measured from the reference models: a 3..9 pixel mattress with two 3 pixel legs
      * at the far end of each half.
      */
-    BED
+    BED,
+    /**
+     * A standing banner: a pole one and a half blocks high with the cloth hanging on the side
+     * given by the meta (0 north, 1 east, 2 south, 3 west). The reference draws it from the block
+     * entity, so it has no model to measure; the boxes are proportioned to the 1.5 block height
+     * its item transformation declares.
+     */
+    BANNER,
+    /**
+     * A wall banner: the same cloth without the pole, lying flat against the wall behind it. The
+     * meta is the side the cloth faces, so the wall is the opposite side.
+     */
+    WALL_BANNER
 }

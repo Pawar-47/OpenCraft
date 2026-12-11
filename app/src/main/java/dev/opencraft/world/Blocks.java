@@ -387,6 +387,8 @@ public final class Blocks {
     public static final Block[] TERRACOTTA = new Block[16];
     public static final Block[] STAINED_GLASS = new Block[16];
     public static final Block[] BED = new Block[16];
+    public static final Block[] BANNER = new Block[16];
+    public static final Block[] WALL_BANNER = new Block[16];
     public static final Block TERRACOTTA_PLAIN = stone("terracotta", 0x8A5A3C, 1.25f, 4.2f);
 
     static {
@@ -400,6 +402,8 @@ public final class Blocks {
             STAINED_GLASS[i] = new Block0(color + "_stained_glass", rgb, TextureStyle.GLASS, 0.3f, 0.3f)
                     .opaque(false).cutout().build();
             BED[i] = bed(color + "_bed", rgb);
+            BANNER[i] = banner(color + "_banner", rgb, BlockShape.BANNER);
+            WALL_BANNER[i] = banner(color + "_wall_banner", rgb, BlockShape.WALL_BANNER);
         }
     }
 
@@ -608,6 +612,17 @@ public final class Blocks {
     private static Block bed(String key, int color) {
         return block(key).color(color).style(TextureStyle.WOOL).hardness(0.2f).resistance(0.2f)
                 .opaque(false).cutout().states(16).shape(BlockShape.BED).build();
+    }
+
+    /**
+     * A banner in one of the two forms the reference has: standing on the floor with its pole, or
+     * hanging flat against a wall. Both are drawn only, never solid, and both take the colour of
+     * their wool. The reference measures no model for either, because a banner is drawn from its
+     * block entity, so the shape is built from the geometry table instead.
+     */
+    private static Block banner(String key, int color, BlockShape shape) {
+        return block(key).color(color).style(TextureStyle.WOOL).hardness(1f).resistance(1f)
+                .solid(false).opaque(false).cutout().states(4).shape(shape).build();
     }
 
     private static Block pane(String key, int color) {

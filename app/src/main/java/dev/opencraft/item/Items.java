@@ -298,11 +298,15 @@ public final class Items {
         register(material + "_boots", 1, (int) (base * factor * 1.1f), null, 0, 1f, 0f, 0, 0, 3, tier == 1 ? 1 : 2, enchantability);
     }
 
-    /** Registers a placeable item for every block that has a full cube or plant model. */
+    /**
+     * Registers a placeable item for every block the reference has an item for. A wall banner is
+     * the one form without one: the reference places it by hanging a banner on a wall.
+     */
     private static void blockItems() {
         for (int i = 1; i < Blocks.count(); i++) {
             dev.opencraft.world.Block block = Blocks.get(i);
             if (BY_KEY.containsKey(block.key)) continue;
+            if (block.shape == dev.opencraft.world.BlockShape.WALL_BANNER) continue;
             register(block.key, 64, 0, null, 0, 1f, 0f, 0, block.id, -1, 0, 0);
         }
     }
@@ -319,6 +323,18 @@ public final class Items {
 
     public static Item byKey(String key) {
         return BY_KEY.get(key);
+    }
+
+    /**
+     * The item a broken block drops. It is the block's own item, except for the wall banner: the
+     * reference has no item for it and drops the standing banner the wall form was made from.
+     */
+    public static Item dropFor(String blockKey) {
+        Item item = BY_KEY.get(blockKey);
+        if (item == null && blockKey.endsWith("_wall_banner")) {
+            item = BY_KEY.get(blockKey.replace("_wall_banner", "_banner"));
+        }
+        return item;
     }
 
     public static List<Item> all() {

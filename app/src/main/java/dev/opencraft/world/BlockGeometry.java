@@ -38,7 +38,8 @@ public final class BlockGeometry {
 
     /**
      * Writes the visible boxes for a shape and meta as {@code minX, minY, minZ, maxX, maxY, maxZ}
-     * groups and returns how many were written. Shapes this class does not describe write nothing.
+     * groups and returns how many were written. Shapes this class does not describe write nothing;
+     * {@link #measured(BlockShape)} says which ones it does. A new family belongs in both places.
      */
     public static int boxes(BlockShape shape, int meta, float[] out) {
         switch (shape) {
@@ -52,11 +53,35 @@ public final class BlockGeometry {
                 return door(meta, out);
             case BED:
                 return bed(meta, out);
+            case BANNER:
+                return banner(meta, out);
+            case WALL_BANNER:
+                return wallBanner(meta, out);
             case PLATE:
                 return put(out, 0, PLATE_INSET, 0f, PLATE_INSET,
                         1f - PLATE_INSET, PLATE_HEIGHT, 1f - PLATE_INSET);
             default:
                 return 0;
+        }
+    }
+
+    /**
+     * Whether this shape takes its boxes from this table. Slabs, stairs, fences, walls, panes and
+     * carpets are built by the mesher itself, so they are not measured here.
+     */
+    public static boolean measured(BlockShape shape) {
+        switch (shape) {
+            case TRAPDOOR:
+            case FENCE_GATE:
+            case BUTTON:
+            case PLATE:
+            case DOOR:
+            case BED:
+            case BANNER:
+            case WALL_BANNER:
+                return true;
+            default:
+                return false;
         }
     }
 
@@ -149,10 +174,6 @@ public final class BlockGeometry {
     }
 
     /**
-     * A door panel: a closed door lies along the side it faces, an open one has swung a quarter
-     * turn to the hinge side. Both cells of the door use this, so the panel is continuous.
-     */
-    /**
      * A bed is two cells long: the mattress fills the footprint from three to nine pixels up, and
      * two three pixel legs stand at the end each half extends away from its partner.
      */
@@ -179,6 +200,10 @@ public final class BlockGeometry {
         }
     }
 
+    /**
+     * A door panel: a closed door lies along the side it faces, an open one has swung a quarter
+     * turn to the hinge side. Both cells of the door use this, so the panel is continuous.
+     */
     private static int door(int meta, float[] out) {
         boolean open = (meta & 1) == 1;
         int facing = (meta >> 2) & 3;
@@ -199,6 +224,66 @@ public final class BlockGeometry {
                         : put(out, 0, 0f, 0f, 0f, t, 1f, 1f);
         }
     }
+
+    /**
+     * A standing banner: a two pixel pole in the middle of the cell, one and a half blocks high,
+     * with the cloth hanging from the pole on the side its facing names. The cloth is one pixel
+     * thick, the full width of the cell and twenty pixels tall. The reference has no model for it
+     * (a banner is drawn from its block entity), so the proportions come from the 1.5 block
+     * height and the two thirds scale its item transformation declares.
+     */
+    private static int banner(int meta, float[] out) {
+        int facing = meta & 3;
+        int count = put(out, 0, BANNER_POLE_LOW, 0f, BANNER_POLE_LOW,
+                BANNER_POLE_HIGH, BANNER_POLE_TOP, BANNER_POLE_HIGH);
+        return cloth(out, count, facing, BANNER_CLOTH_BOTTOM, BANNER_CLOTH_TOP);
+    }
+
+    /**
+     * A wall banner: the cloth alone, lying against the wall on the side opposite its facing,
+     * one pixel thick from the floor to the top of its cell.
+     */
+    private static int wallBanner(int meta, float[] out) {
+        // The wall is on the side the banner faces away from, so the cloth sits at that edge.
+        float t = 1f / 16f;
+        switch (meta & 3) {
+            case 0:
+                return put(out, 0, 0f, 0f, 1f - t, 1f, 1f, 1f);
+            case 1:
+                return put(out, 0, 0f, 0f, 0f, t, 1f, 1f);
+            case 2:
+                return put(out, 0, 0f, 0f, 0f, 1f, 1f, t);
+            default:
+                return put(out, 0, 1f - t, 0f, 0f, 1f, 1f, 1f);
+        }
+    }
+
+    /** Writes the cloth plate on the side {@code facing} names, one pixel off the pole. */
+    private static int cloth(float[] out, int count, int facing, float bottom, float top) {
+        float low = BANNER_CLOTH_LOW;
+        float high = BANNER_CLOTH_HIGH;
+        switch (facing) {
+            case 0:
+                return put(out, count, 0f, bottom, low, 1f, top, high);
+            case 1:
+                return put(out, count, 1f - high, bottom, 0f, 1f - low, top, 1f);
+            case 2:
+                return put(out, count, 0f, bottom, 1f - high, 1f, top, 1f - low);
+            default:
+                return put(out, count, low, bottom, 0f, high, top, 1f);
+        }
+    }
+
+    /** The banner pole: two pixels across, from the floor to 24 pixels up. */
+    private static final float BANNER_POLE_LOW = 7f / 16f;
+    private static final float BANNER_POLE_HIGH = 9f / 16f;
+    private static final float BANNER_POLE_TOP = 24f / 16f;
+    /** The smallest gaps between the cloth plate and the pole beside it. */
+    private static final float BANNER_CLOTH_LOW = 6f / 16f;
+    private static final float BANNER_CLOTH_HIGH = 7f / 16f;
+    /** A standing banner's cloth starts three pixels up and ends one pixel under the pole top. */
+    private static final float BANNER_CLOTH_BOTTOM = 3f / 16f;
+    private static final float BANNER_CLOTH_TOP = 23f / 16f;
 
     private static int fenceGate(int meta, float[] out) {
         boolean open = (meta & 1) == 1;

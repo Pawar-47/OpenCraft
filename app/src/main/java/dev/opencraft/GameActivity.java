@@ -539,7 +539,7 @@ public final class GameActivity extends Activity {
         }
         world.setBlockId(hit.x, hit.y, hit.z, Blocks.AIR.id);
         world.updateRedstone(hit.x, hit.y, hit.z);
-        Items.Item drop = Items.byKey(block.key);
+        Items.Item drop = Items.dropFor(block.key);
         if (drop != null) {
             // The drop pops out of the block and is picked up by walking over it.
             world.mobs.spawnItem(new ItemStack(drop.id, 1),
@@ -597,6 +597,9 @@ public final class GameActivity extends Activity {
             meta = facing << 2;
             world.setBlockId(headX, hit.placeY, headZ, target.id);
             world.setBlockMeta(headX, hit.placeY, headZ, (facing << 2) | 2);
+        } else if (target.shape == BlockShape.BANNER) {
+            // A standing banner shows its cloth to the player, so it faces the player.
+            meta = Math.round(player.yaw / 90f) & 3;
         } else if (target.shape == BlockShape.BUTTON) {
             // A button sits on the block it was placed against: on its top it lies on the
             // floor, on a side it stands on the wall, facing away from that block.
