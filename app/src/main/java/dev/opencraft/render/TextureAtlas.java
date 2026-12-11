@@ -18,24 +18,44 @@ import dev.opencraft.world.Blocks;
 public final class TextureAtlas {
 
     public static final int TILE_PX = 16;
-    public static final int GRID = 32;
-    public static final int SIZE = TILE_PX * GRID;
+    /**
+     * The grid is sized from the registry instead of being fixed at 32 by 32 tiles.
+     *
+     * <p>The tile index was {@code i % (32 * 32)}, so the 1025th block would have been painted
+     * over the first block's tile and the two would have shared a texture without any error. The
+     * grid is now the smallest power of two that holds every block plus one neutral tile, and the
+     * atlas refuses to start instead of wrapping if that would need more than 128 tiles a side,
+     * which is 2048 pixels: the smallest maximum texture size a GLES2 device may report.</p>
+     */
+    private static final int MIN_GRID = 32;
+    private static final int MAX_GRID = 128;
 
+    private final int grid;
+    private final int size;
     private final int[] tileOf;
     private final int entityTile;
     private int textureId;
 
     public TextureAtlas() {
+        int needed = Blocks.count() + 1;
+        int side = MIN_GRID;
+        while (side * side < needed) side *= 2;
+        if (side > MAX_GRID) {
+            throw new IllegalStateException("the atlas needs " + needed + " tiles, more than the "
+                    + (MAX_GRID * MAX_GRID) + " a " + MAX_GRID + " by " + MAX_GRID
+                    + " tile grid holds");
+        }
+        grid = side;
+        size = side * TILE_PX;
+
         tileOf = new int[Math.max(1, Blocks.count())];
-        byte[] pixels = new byte[SIZE * SIZE * 4];
-        int capacity = GRID * GRID;
+        byte[] pixels = new byte[size * size * 4];
         for (int i = 0; i < Blocks.count(); i++) {
-            int tile = i % capacity;
-            tileOf[i] = tile;
-            paintTile(pixels, tile, Blocks.get(i));
+            tileOf[i] = i;
+            paintTile(pixels, i, Blocks.get(i));
         }
         // One neutral tile for entity boxes; the mob's colour is applied as a vertex tint.
-        entityTile = Math.min(capacity - 1, Blocks.count());
+        entityTile = Blocks.count();
         paintPlainTile(pixels, entityTile, 0xFFFFFF);
         textureId = upload(pixels);
     }
@@ -45,31 +65,31 @@ public final class TextureAtlas {
     }
 
     public float u0(int tile) {
-        return (tile % GRID + 0.02f) / GRID;
+        return (tile % grid + 0.02f) / grid;
     }
 
     public float u1(int tile) {
-        return (tile % GRID + 0.98f) / GRID;
+        return (tile % grid + 0.98f) / grid;
     }
 
     public float v0(int tile) {
-        return (tile / GRID + 0.02f) / GRID;
+        return (tile / grid + 0.02f) / grid;
     }
 
     public float v1(int tile) {
-        return (tile / GRID + 0.98f) / GRID;
+        return (tile / grid + 0.98f) / grid;
     }
 
-    private static void paintPlainTile(byte[] pixels, int tile, int argb) {
-        int col = tile % GRID;
-        int row = tile / GRID;
+    private void paintPlainTile(byte[] pixels, int tile, int argb) {
+        int col = tile % grid;
+        int row = tile / grid;
         int r = (argb >> 16) & 0xFF;
         int g = (argb >> 8) & 0xFF;
         int b = argb & 0xFF;
         for (int y = 0; y < TILE_PX; y++) {
             for (int x = 0; x < TILE_PX; x++) {
                 int shade = 235 + ((hash(argb, x, y) & 15) * 2) / 3;
-                int index = ((row * TILE_PX + y) * SIZE + (col * TILE_PX + x)) * 4;
+                int index = ((row * TILE_PX + y) * size + (col * TILE_PX + x)) * 4;
                 pixels[index] = (byte) Math.min(255, r * shade / 240);
                 pixels[index + 1] = (byte) Math.min(255, g * shade / 240);
                 pixels[index + 2] = (byte) Math.min(255, b * shade / 240);
@@ -87,28 +107,24 @@ public final class TextureAtlas {
     }
 
     public float u0(Block block) {
-        int tile = tileOf(block);
-        return (tile % GRID + 0.02f) / GRID;
+        return u0(tileOf(block));
     }
 
     public float u1(Block block) {
-        int tile = tileOf(block);
-        return (tile % GRID + 0.98f) / GRID;
+        return u1(tileOf(block));
     }
 
     public float v0(Block block) {
-        int tile = tileOf(block);
-        return (tile / GRID + 0.02f) / GRID;
+        return v0(tileOf(block));
     }
 
     public float v1(Block block) {
-        int tile = tileOf(block);
-        return (tile / GRID + 0.98f) / GRID;
+        return v1(tileOf(block));
     }
 
-    private static void paintTile(byte[] pixels, int tile, Block block) {
-        int col = tile % GRID;
-        int row = tile / GRID;
+    private void paintTile(byte[] pixels, int tile, Block block) {
+        int col = tile % grid;
+        int row = tile / grid;
         int baseR = (block.color >> 16) & 0xFF;
         int baseG = (block.color >> 8) & 0xFF;
         int baseB = block.color & 0xFF;
@@ -210,7 +226,7 @@ public final class TextureAtlas {
                 int r = clamp(baseR * shade);
                 int g = clamp(baseG * shade);
                 int b = clamp(baseB * shade);
-                int index = ((row * TILE_PX + y) * SIZE + (col * TILE_PX + x)) * 4;
+                int index = ((row * TILE_PX + y) * size + (col * TILE_PX + x)) * 4;
                 pixels[index] = (byte) r;
                 pixels[index + 1] = (byte) g;
                 pixels[index + 2] = (byte) b;
@@ -244,7 +260,7 @@ public final class TextureAtlas {
         return h ^ (h >>> 16);
     }
 
-    private static int upload(byte[] pixels) {
+    private int upload(byte[] pixels) {
         int[] handle = new int[1];
         GLES20.glGenTextures(1, handle, 0);
         GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, handle[0]);
@@ -255,7 +271,7 @@ public final class TextureAtlas {
         ByteBuffer buffer = ByteBuffer.allocateDirect(pixels.length).order(ByteOrder.nativeOrder());
         buffer.put(pixels);
         buffer.position(0);
-        GLES20.glTexImage2D(GLES20.GL_TEXTURE_2D, 0, GLES20.GL_RGBA, SIZE, SIZE, 0,
+        GLES20.glTexImage2D(GLES20.GL_TEXTURE_2D, 0, GLES20.GL_RGBA, size, size, 0,
                 GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, buffer);
         return handle[0];
     }
