@@ -81,6 +81,7 @@ public final class WorldRenderer implements GLSurfaceView.Renderer {
     private float framesPerSecond;
     private long fpsWindowNanos;
     private int meshCount;
+    private int projectedViewChunks = -1;
     private int drawnChunks;
     private int drawnVertices;
     private boolean eyeInsideBlock;
@@ -160,13 +161,22 @@ public final class WorldRenderer implements GLSurfaceView.Renderer {
     public void onSurfaceChanged(GL10 gl, int width, int height) {
         GLES20.glViewport(0, 0, width, Math.max(1, height));
         aspect = (float) width / (float) Math.max(1, height);
-        // The far plane follows the render distance: a fixed 400 clipped the terrain at 25 chunks
-        // before the fog could hide it, and /view never rebuilt the projection. The far plane
-        // covers the square's diagonal, and the near plane is 0.2 rather than 0.1 so a 16 bit
-        // depth buffer still separates surfaces on a phone.
+        sky.setAspect(aspect);
+        updateProjection();
+    }
+
+    /**
+     * Rebuilds the projection for the current render distance.
+     *
+     * <p>The far plane follows the render distance, and it used to be computed only when the
+     * surface changed, so `/view` changed the fog and the chunks the renderer kept but not the
+     * plane the terrain is clipped by: raising the distance either clipped nothing more or the
+     * terrain still ended at the old plane.</p>
+     */
+    private void updateProjection() {
+        projectedViewChunks = world.viewChunks;
         float far = Math.max(96f, (world.viewChunks + 2) * 16f * 1.6f);
         Matrix.perspectiveM(projection, 0, 70f, aspect, 0.2f, far);
-        sky.setAspect(aspect);
     }
 
     @Override
@@ -368,6 +378,9 @@ public final class WorldRenderer implements GLSurfaceView.Renderer {
 
     private void render() {
         GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT | GLES20.GL_DEPTH_BUFFER_BIT);
+        // /view and a dimension change both move the render distance, and the far plane follows
+        // it, so it is rebuilt here rather than only when the surface changes.
+        if (projectedViewChunks != world.viewChunks) updateProjection();
 
         // Interpolate between the previous and the current simulation state for rendering only.
         // Without this the camera holds one 20 Hz position for several 60 Hz frames and then

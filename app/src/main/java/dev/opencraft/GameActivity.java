@@ -419,6 +419,9 @@ public final class GameActivity extends Activity {
     /** Moves the player between the Overworld and the Nether, one eighth of the distance. */
     private void travel() {
         player.portalTicks = 0;
+        // The render distance is a setting of the game, not of one level: it used to fall back to
+        // six chunks on arrival in the other dimension, because each level kept its own value.
+        int viewChunks = world.viewChunks;
         if (world.dimension == World.Dimension.OVERWORLD) {
             world = nether;
             arrive((int) Math.floor(player.x) / 8, (int) Math.floor(player.z) / 8);
@@ -428,6 +431,7 @@ public final class GameActivity extends Activity {
             arrive((int) Math.floor(player.x) * 8, (int) Math.floor(player.z) * 8);
             toast("Back in the Overworld");
         }
+        world.setViewChunks(viewChunks);
         renderer.setWorld(world);
         updateSlotLabel();
     }
