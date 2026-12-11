@@ -174,6 +174,13 @@ four sides when whole). Its loot table is empty, so a broken cake drops nothing,
 three milk buckets over two sugar around an egg (`#minecraft:eggs`) over three wheat. A candle cake
 has no bites at all: its blockstate is `lit=false/true` only.
 
+Coral fans are the first family measured that the box mesher cannot draw as it stands. A floor fan
+(`coral_fan.json`) is four elements without thickness, each tilted 22.5 degrees: two rays crossing on
+the ground plane and two crossing on the vertical plane, so it is a pair of crossed planes rather than a
+box. The wall fan (`coral_wall_fan.json`) is two crossed planes tilted 22.5 degrees about `x` at
+`(8,8,14)`, hanging from the wall. Drawing them needs a plane primitive with a two sided quad in the
+mesher; approximating them with boxes would show as solid wedges, so the family waits for that.
+
 ## 7. Deliberate deviations, recorded
 
 - **Seed parity is not a goal.** The reference generates from its own noise stack; reproducing
