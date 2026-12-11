@@ -197,6 +197,9 @@ public final class Recipes {
         cakeKeys.put('E', Items.EGG.id);
         shaped(new String[]{"AAA", "BEB", "CCC"}, cakeKeys, item("cake"), 1);
 
+        // Bars, measured from the reference: two rows of three iron ingots make sixteen bars.
+        shaped(new String[]{"###", "###"}, keys('#', Items.IRON_INGOT.id), item("iron_bars"), 16);
+
         // Candles, measured from the reference: a string over a honeycomb makes one candle.
         shaped(new String[]{"S", "H"},
                 keys('S', Items.STRING.id, 'H', Items.HONEYCOMB.id), item("candle"), 1);

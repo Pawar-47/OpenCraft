@@ -394,6 +394,29 @@ public final class ChunkMeshBuilder {
                 }
                 break;
             }
+            case BARS: {
+                // The measured bars model: a two pixel post in the middle and a two pixel arm
+                // running to each side that has a block to connect to, all of it full height.
+                box(out, x + 0.4375f, y, z + 0.4375f, x + 0.5625f, y + 1f, z + 0.5625f,
+                        u0, v0, u1, v1, tint, sky, light);
+                if (barsConnects(chunk, lx + 1, y, lz)) {
+                    box(out, x + 0.5625f, y, z + 0.4375f, x + 1f, y + 1f, z + 0.5625f,
+                            u0, v0, u1, v1, tint, sky, light);
+                }
+                if (barsConnects(chunk, lx - 1, y, lz)) {
+                    box(out, x, y, z + 0.4375f, x + 0.4375f, y + 1f, z + 0.5625f,
+                            u0, v0, u1, v1, tint, sky, light);
+                }
+                if (barsConnects(chunk, lx, y, lz + 1)) {
+                    box(out, x + 0.4375f, y, z + 0.5625f, x + 0.5625f, y + 1f, z + 1f,
+                            u0, v0, u1, v1, tint, sky, light);
+                }
+                if (barsConnects(chunk, lx, y, lz - 1)) {
+                    box(out, x + 0.4375f, y, z, x + 0.5625f, y + 1f, z + 0.4375f,
+                            u0, v0, u1, v1, tint, sky, light);
+                }
+                break;
+            }
             case WALL: {
                 box(out, x + 0.25f, y, z + 0.25f, x + 0.75f, y + 1f, z + 0.75f,
                         u0, v0, u1, v1, tint, sky, light);
@@ -440,6 +463,16 @@ public final class ChunkMeshBuilder {
                 break;
             }
         }
+    }
+
+    /**
+     * Whether a bars cell connects to the neighbour at (lx, y, lz). Bars reach another bars block
+     * or anything solid, as in the reference, and not across a chunk edge.
+     */
+    private static boolean barsConnects(Chunk chunk, int lx, int y, int lz) {
+        if (lx < 0 || lx > 15 || lz < 0 || lz > 15) return false;
+        Block neighbour = Blocks.get(chunk.getBlockId(lx, y, lz));
+        return neighbour.solid || neighbour.shape == BlockShape.BARS;
     }
 
     /** Emits all six faces of a box, used by the shaped blocks. */

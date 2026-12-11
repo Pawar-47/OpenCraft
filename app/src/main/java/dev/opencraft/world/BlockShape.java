@@ -81,5 +81,11 @@ public enum BlockShape {
      * the last slice. Measured from the reference models: a plate 1..15 across, 8 pixels high,
      * whose left edge moves in two pixels per bite.
      */
-    CAKE
+    CAKE,
+    /**
+     * A bars block: a two pixel post crossed in the middle of the cell with a two pixel arm to
+     * every side that has a block to connect to, all of it full height. Measured from the
+     * reference templates: an arm is seven pixels long and two wide, and the post is two pixels.
+     */
+    BARS
 }

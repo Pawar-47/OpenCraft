@@ -82,6 +82,12 @@ public final class EngineChecks {
                         && Blocks.byKey("bamboo_button") != Blocks.AIR);
         check("bamboo planks exist so bamboo switches can be crafted",
                 Items.byKey("bamboo_planks") != null);
+        check("iron, copper, oxidized and waxed bars are registered",
+                Blocks.byKey("iron_bars").shape == dev.opencraft.world.BlockShape.BARS
+                        && Blocks.byKey("oxidized_copper_bars") != Blocks.AIR
+                        && Blocks.byKey("waxed_exposed_copper_bars") != Blocks.AIR);
+        check("bars have items", Items.byKey("iron_bars") != null
+                && Items.byKey("oxidized_copper_bars") != null);
         checkSwitchGeometry();
         checkBedGeometry();
         checkBannerGeometry();

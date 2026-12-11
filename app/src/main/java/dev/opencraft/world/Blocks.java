@@ -502,7 +502,10 @@ public final class Blocks {
             door("waxed_" + copperPrefix[i] + "copper_door", copperColor[i], TextureStyle.METAL, 3f, 6f);
             trapdoor(copperPrefix[i] + "copper_trapdoor", copperColor[i], TextureStyle.METAL, 3f, 6f);
             trapdoor("waxed_" + copperPrefix[i] + "copper_trapdoor", copperColor[i], TextureStyle.METAL, 3f, 6f);
+            bars(copperPrefix[i] + "copper_bars", copperColor[i]);
+            bars("waxed_" + copperPrefix[i] + "copper_bars", copperColor[i]);
         }
+        bars("iron_bars", 0x8A8A8E);
         // Buttons and pressure plates for every wood type. A button is pressed by a tap; a
         // plate by standing on it, so it collides. The measured boxes are in BlockGeometry.
         for (String wood : woods) {
@@ -648,6 +651,16 @@ public final class Blocks {
     private static Block cakeCandleBlock(String key, int color) {
         return block(key).color(color).style(TextureStyle.GRAINY).hardness(0.5f).resistance(0.5f)
                 .opaque(false).cutout().states(2).shape(BlockShape.CANDLE_CAKE).build();
+    }
+
+    /**
+     * A bars block: two pixels thick and full height, connecting to its neighbours. Measured from
+     * the reference templates, and solid so nothing walks through it; the reference collides as
+     * the post and its arms rather than as a whole cell.
+     */
+    private static Block bars(String key, int color) {
+        return block(key).color(color).style(TextureStyle.METAL).hardness(5f).resistance(6f)
+                .opaque(false).cutout().shape(BlockShape.BARS).build();
     }
 
     private static Block pane(String key, int color) {

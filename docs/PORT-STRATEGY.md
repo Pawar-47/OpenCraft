@@ -74,16 +74,18 @@ them, then alphabetically:
 ## Where the ledger stands
 
 Taken so far, in ledger order: the block, item and biome registries; stairs, slabs, walls, fences,
-panes, carpets, trapdoors, gates, buttons, plates, doors, beds, banners, candles and cake, each with
-measured boxes; the coloured carpet and cube families; the full inventory and the reference's click model
-for the crafting screen; and the sky, fog, texture and mob passes. Verified in CI with build and emulator
-runs, and by the engine checks for each shape.
+panes, carpets, trapdoors, gates, buttons, plates, doors, beds, banners, candles, cake and bars, each
+with measured boxes; the coloured carpet and cube families; the full inventory and the reference's click
+model for the crafting screen; and the sky, fog, texture and mob passes. Verified in CI with build and
+emulator runs, and by the engine checks for each shape.
 
-The next family is the **coral fans**: `tube`, `brain`, `bubble`, `fire` and `horn` coral, each with a
-fan and a wall fan, alive and dead, measured from their models. After that come the copper bars, chain,
-grate, lantern and torch set, signs and hanging signs, shelves, and the rest of the block catalogue.
-Then the systems behind them: loot tables, GUI sprites and font metrics, mob models and animations,
-audio and multiplayer.
+The next family is the **torch set**: `torch`, `soul_torch` and `redstone_torch` with their wall forms,
+a two pixel post ten pixels tall measured from `template_torch`, plus the measured wall form that leans
+22.5 degrees — the lean is the part the box mesher cannot draw, so it has to be decided rather than
+approximated silently. After that come the chain, grate and lantern, the coral fans (which need a plane
+primitive), signs and hanging signs, shelves, and the rest of the block catalogue. Then the systems
+behind them: loot tables, GUI sprites and font metrics, mob models and animations, audio and
+multiplayer.
 
 ## What this strategy does not do
 
