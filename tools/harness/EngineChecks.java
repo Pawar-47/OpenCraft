@@ -175,14 +175,14 @@ public final class EngineChecks {
         check("only the cake plate of a candle cake collides",
                 count == 1 && Math.abs(boxes[4] - 8f / 16f) < 1e-6);
         check("a candle has a recipe", Items.byKey("candle") != null);
-        Block cake = Blocks.byKey("cake");
+        Block cakeBlock = Blocks.byKey("cake");
         check("a cake is registered with its seven bite states",
-                cake.shape == dev.opencraft.world.BlockShape.CAKE && cake.states == 7);
-        count = dev.opencraft.world.BlockGeometry.boxes(cake.shape, 0, boxes);
+                cakeBlock.shape == dev.opencraft.world.BlockShape.CAKE && cakeBlock.states == 7);
+        count = dev.opencraft.world.BlockGeometry.boxes(cakeBlock.shape, 0, boxes);
         check("a whole cake is a plate one pixel in from every side",
                 count == 1 && Math.abs(boxes[0] - 1f / 16f) < 1e-6
                         && Math.abs(boxes[4] - 8f / 16f) < 1e-6);
-        count = dev.opencraft.world.BlockGeometry.collisionBoxes(cake, 6, boxes);
+        count = dev.opencraft.world.BlockGeometry.collisionBoxes(cakeBlock, 6, boxes);
         check("a cake eaten down to the last slice is two pixels wide",
                 count == 1 && Math.abs(boxes[0] - 13f / 16f) < 1e-6);
         check("a cake has a recipe", Items.byKey("cake") != null);
