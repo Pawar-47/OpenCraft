@@ -203,7 +203,9 @@ public final class CraftingScreen {
         if (index < OUTPUT) {
             return table ? TABLE_GRID[index][1] : INVENTORY_GRID[index][1];
         }
-        return 84 + SLOT_SIZE * ((index - FIRST_INVENTORY) / 9);
+        // Three inventory rows at 84, 102 and 120, then a four pixel gap and the hotbar at 142.
+        int row = (index - FIRST_INVENTORY) / 9;
+        return row < 3 ? 84 + SLOT_SIZE * row : 142;
     }
 
     /** The armour slot's left edge, in GUI pixels, for slot 0..3. */

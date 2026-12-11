@@ -36,9 +36,13 @@ What runs today:
   and the families still missing here.
 - **Items**: materials, food, tools and armour families generated from material tables, and one
   block item per placeable block.
-- **Crafting**: shaped (mirrored accepted) and shapeless recipes over a 3x3 grid, with a
-  crafting screen: tap an inventory slot to place an ingredient, tap a grid slot to take it back,
-  tap the output to craft, and closing the screen returns the ingredients.
+- **Crafting**: shaped (mirrored accepted) and shapeless recipes over a 3x3 grid, with the two
+  container screens of the reference: `CRAFT` opens the inventory screen, with its 2x2 grid, output,
+  four armour slots, off hand slot and the 27 inventory slots and hotbar, and using a crafting table
+  opens the 3x3 grid with its arrow. Both are laid out in the reference's own GUI pixels (a 176 by
+  166 panel, 18 by 18 slots with 16 by 16 items, the 3x3 at 30,17 with its output at 124,35 and the
+  2x2 at 98,18 with its output at 154,28), tapped to place an ingredient, take it back or craft, and
+  closing the screen returns the ingredients.
 - **Player**: 20 tick simulation, AABB collision, gravity, jumping, swimming, sneaking,
   sprinting, creative flight, eye height.
 - **Rendering**: GLES2 with a procedurally painted 512x512 atlas, exposed-face chunk meshing,
@@ -128,6 +132,7 @@ instead of taking the process down.
 | `FLY` | Toggle creative flight |
 | `SLOT <` / `SLOT >` | Change hotbar slot |
 | `CMD` | Open the command prompt |
+| `CRAFT` | Open the inventory screen, or use a crafting table |
 
 ## Layout
 
