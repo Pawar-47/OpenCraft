@@ -462,6 +462,19 @@ public final class GameActivity extends Activity {
                         ? "Portal lit" : "That frame is not valid");
                 return;
             }
+            if (held != null && held.item() != null
+                    && "flint_and_steel".equals(held.item().key)
+                    && (block.shape == BlockShape.CANDLE
+                    || block.shape == BlockShape.CANDLE_CAKE)) {
+                // A candle is lit with flint and steel; the count and the block stay as they are.
+                int lit = block.shape == BlockShape.CANDLE ? 4 : 1;
+                int meta = world.getBlockMeta(hit.x, hit.y, hit.z);
+                if ((meta & lit) == 0) {
+                    world.setBlockMeta(hit.x, hit.y, hit.z, meta | lit);
+                    toast("Candle lit");
+                    return;
+                }
+            }
             if (block == Blocks.LEVER) {
                 int meta = world.getBlockMeta(hit.x, hit.y, hit.z);
                 world.setBlockMeta(hit.x, hit.y, hit.z, (meta & 1) == 1 ? 0 : 1);
@@ -537,12 +550,15 @@ public final class GameActivity extends Activity {
             toast("That block cannot be broken");
             return;
         }
+        int meta = world.getBlockMeta(hit.x, hit.y, hit.z);
         world.setBlockId(hit.x, hit.y, hit.z, Blocks.AIR.id);
         world.updateRedstone(hit.x, hit.y, hit.z);
         Items.Item drop = Items.dropFor(block.key);
+        // A candle block drops one candle per candle it holds, as its loot table does.
+        int count = block.shape == BlockShape.CANDLE ? (meta & 3) + 1 : 1;
         if (drop != null) {
             // The drop pops out of the block and is picked up by walking over it.
-            world.mobs.spawnItem(new ItemStack(drop.id, 1),
+            world.mobs.spawnItem(new ItemStack(drop.id, count),
                     hit.x + 0.5, hit.y + 0.3, hit.z + 0.5);
         }
         updateSlotLabel();
@@ -558,6 +574,30 @@ public final class GameActivity extends Activity {
         if (!world.getBlock(hit.placeX, hit.placeY, hit.placeZ).replaceable) return;
         Block target = Blocks.get(item.blockId);
         if (target.isAir()) return;
+        if (target.shape == BlockShape.CANDLE) {
+            // A candle placed against candles of the same colour adds one, up to four in a cell.
+            int x = hit.placeX;
+            int y = hit.placeY;
+            int z = hit.placeZ;
+            int candles = -1;
+            if (world.getBlock(x, y, z) == target) {
+                candles = world.getBlockMeta(x, y, z) & 3;
+            } else if (world.getBlock(hit.x, hit.y, hit.z) == target) {
+                x = hit.x;
+                y = hit.y;
+                z = hit.z;
+                candles = world.getBlockMeta(x, y, z) & 3;
+            }
+            if (candles == 3) {
+                toast("Four candles is as many as go in a block");
+                return;
+            }
+            world.setBlockId(x, y, z, target.id);
+            world.setBlockMeta(x, y, z, candles + 1);
+            player.inventory.consumeSelected(1);
+            updateSlotLabel();
+            return;
+        }
         world.setBlockId(hit.placeX, hit.placeY, hit.placeZ, target.id);
         // Stairs face away from the player; a slab goes in the half being looked at.
         // A gate faces the player. A trapdoor takes the half being looked at, and its facing is

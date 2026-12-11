@@ -85,6 +85,7 @@ public final class EngineChecks {
         checkSwitchGeometry();
         checkBedGeometry();
         checkBannerGeometry();
+        checkCandleGeometry();
         checkTrapdoorGeometry();
         checkShapedBlocksHaveGeometry();
         checkDoorGeometry();
@@ -141,6 +142,39 @@ public final class EngineChecks {
                 Items.dropFor("red_wall_banner") != null
                         && "red_banner".equals(Items.dropFor("red_wall_banner").key));
         check("a banner has a recipe", Items.byKey("black_banner") != null);
+    }
+
+    private static void checkCandleGeometry() {
+        float[] boxes = new float[dev.opencraft.world.BlockGeometry.MAX_BOXES * 6];
+        Block candle = Blocks.byKey("red_candle");
+        check("a candle is registered in every colour and in its plain form",
+                candle.shape == dev.opencraft.world.BlockShape.CANDLE && candle.states == 8
+                        && Blocks.CANDLE[15] != Blocks.AIR && Blocks.PLAIN_CANDLE != Blocks.AIR);
+        int count = dev.opencraft.world.BlockGeometry.boxes(candle.shape, 0, boxes);
+        check("one candle is a two by six pixel post",
+                count == 1 && Math.abs(boxes[4] - 6f / 16f) < 1e-6
+                        && Math.abs(boxes[3] - 9f / 16f) < 1e-6);
+        count = dev.opencraft.world.BlockGeometry.boxes(candle.shape, 3, boxes);
+        check("four candles use the measured three, five, five and six pixel heights",
+                count == 4 && Math.abs(boxes[4] - 3f / 16f) < 1e-6
+                        && Math.abs(boxes[22] - 6f / 16f) < 1e-6);
+        count = dev.opencraft.world.BlockGeometry.boxes(candle.shape, 4, boxes);
+        check("a lit candle adds a flame above its candle",
+                count == 2 && Math.abs(boxes[4] - 6f / 16f) < 1e-6
+                        && Math.abs(boxes[10] - 7f / 16f) < 1e-6);
+        check("a candle does not collide",
+                dev.opencraft.world.BlockGeometry.collisionBoxes(candle, 0, boxes) == 0);
+        Block cake = Blocks.byKey("red_candle_cake");
+        count = dev.opencraft.world.BlockGeometry.boxes(cake.shape, 0, boxes);
+        check("a candle cake is a cake plate with one candle on it",
+                count == 2 && Math.abs(boxes[4] - 8f / 16f) < 1e-6
+                        && Math.abs(boxes[10] - 14f / 16f) < 1e-6);
+        count = dev.opencraft.world.BlockGeometry.boxes(cake.shape, 1, boxes);
+        check("a lit candle cake adds the flame", count == 3);
+        count = dev.opencraft.world.BlockGeometry.collisionBoxes(cake, 0, boxes);
+        check("only the cake plate of a candle cake collides",
+                count == 1 && Math.abs(boxes[4] - 8f / 16f) < 1e-6);
+        check("a candle has a recipe", Items.byKey("candle") != null);
     }
 
     private static void checkDoorGeometry() {

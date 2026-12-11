@@ -64,5 +64,16 @@ public enum BlockShape {
      * A wall banner: the same cloth without the pole, lying flat against the wall behind it. The
      * meta is the side the cloth faces, so the wall is the opposite side.
      */
-    WALL_BANNER
+    WALL_BANNER,
+    /**
+     * A candle block, one to four candles. Meta bits 0..1 are the count minus one and bit 2 the
+     * lit state. Measured from the reference templates: the candle boxes are two pixels square and
+     * three, five or six pixels tall, each with a one pixel flame standing at its top.
+     */
+    CANDLE,
+    /**
+     * A candle on a cake. Meta bit 0 is the lit state. Measured from the reference template: a
+     * cake plate 1..15 across and 8 pixels high, with one six pixel candle on it and its flame.
+     */
+    CANDLE_CAKE
 }

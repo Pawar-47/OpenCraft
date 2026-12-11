@@ -31,7 +31,7 @@ public final class BlockGeometry {
     private static final double EPS = 1e-6;
 
     /** Upper bound on the boxes one cell emits, so callers can use a fixed buffer. */
-    public static final int MAX_BOXES = 4;
+    public static final int MAX_BOXES = 8;
 
     private BlockGeometry() {
     }
@@ -57,6 +57,10 @@ public final class BlockGeometry {
                 return banner(meta, out);
             case WALL_BANNER:
                 return wallBanner(meta, out);
+            case CANDLE:
+                return candle(meta, out);
+            case CANDLE_CAKE:
+                return candleCake(meta, out);
             case PLATE:
                 return put(out, 0, PLATE_INSET, 0f, PLATE_INSET,
                         1f - PLATE_INSET, PLATE_HEIGHT, 1f - PLATE_INSET);
@@ -79,6 +83,8 @@ public final class BlockGeometry {
             case BED:
             case BANNER:
             case WALL_BANNER:
+            case CANDLE:
+            case CANDLE_CAKE:
                 return true;
             default:
                 return false;
@@ -103,6 +109,9 @@ public final class BlockGeometry {
             case BED:
                 // Only the mattress collides, so a player or mob walks onto it without climbing.
                 return put(out, 0, 0f, 3f / 16f, 0f, 1f, 9f / 16f, 1f);
+            case CANDLE_CAKE:
+                // Only the cake plate collides; the candle standing on it does not.
+                return put(out, 0, 1f / 16f, 0f, 1f / 16f, 15f / 16f, 8f / 16f, 15f / 16f);
             case PLATE:
                 return put(out, 0, PLATE_INSET, 0f, PLATE_INSET,
                         1f - PLATE_INSET, PLATE_HEIGHT, 1f - PLATE_INSET);
@@ -276,6 +285,60 @@ public final class BlockGeometry {
             default:
                 return put(out, count, low, bottom, 0f, high, top, 1f);
         }
+    }
+
+    /**
+     * Candles, measured from the reference templates: every candle is two pixels square and three,
+     * five or six pixels tall, depending on the count and on the candle's place in the group. A lit
+     * candle also draws a one pixel flame at the top of each of its candles; the reference flame is
+     * a rotated element without thickness, so one small box stands for it here.
+     */
+    private static int candle(int meta, float[] out) {
+        int count;
+        switch ((meta & 3) + 1) {
+            case 1:
+                count = put(out, 0, 7f / 16f, 0f, 7f / 16f, 9f / 16f, 6f / 16f, 9f / 16f);
+                break;
+            case 2:
+                count = put(out, 0, 5f / 16f, 0f, 7f / 16f, 7f / 16f, 5f / 16f, 9f / 16f);
+                count = put(out, count, 9f / 16f, 0f, 6f / 16f, 11f / 16f, 6f / 16f, 8f / 16f);
+                break;
+            case 3:
+                count = put(out, 0, 7f / 16f, 0f, 9f / 16f, 9f / 16f, 3f / 16f, 11f / 16f);
+                count = put(out, count, 5f / 16f, 0f, 7f / 16f, 7f / 16f, 5f / 16f, 9f / 16f);
+                count = put(out, count, 8f / 16f, 0f, 6f / 16f, 10f / 16f, 6f / 16f, 8f / 16f);
+                break;
+            default:
+                count = put(out, 0, 6f / 16f, 0f, 8f / 16f, 8f / 16f, 3f / 16f, 10f / 16f);
+                count = put(out, count, 9f / 16f, 0f, 8f / 16f, 11f / 16f, 5f / 16f, 10f / 16f);
+                count = put(out, count, 5f / 16f, 0f, 5f / 16f, 7f / 16f, 5f / 16f, 7f / 16f);
+                count = put(out, count, 8f / 16f, 0f, 5f / 16f, 10f / 16f, 6f / 16f, 7f / 16f);
+                break;
+        }
+        return (meta & 4) == 4 ? flames(out, count) : count;
+    }
+
+    /** A candle cake, measured: the cake plate, the candle standing on it and its flame when lit. */
+    private static int candleCake(int meta, float[] out) {
+        int count = put(out, 0, 1f / 16f, 0f, 1f / 16f, 15f / 16f, 8f / 16f, 15f / 16f);
+        count = put(out, count, 7f / 16f, 8f / 16f, 7f / 16f, 9f / 16f, 14f / 16f, 9f / 16f);
+        if ((meta & 1) == 0) return count;
+        return put(out, count, 7.5f / 16f, 15f / 16f, 7.5f / 16f,
+                8.5f / 16f, 1f, 8.5f / 16f);
+    }
+
+    /** Draws a flame box at the top centre of each of the {@code candles} boxes already written. */
+    private static int flames(float[] out, int candles) {
+        int count = candles;
+        for (int i = 0; i < candles; i++) {
+            int o = i * 6;
+            float centreX = (out[o] + out[o + 3]) / 2f;
+            float centreZ = (out[o + 2] + out[o + 5]) / 2f;
+            float top = out[o + 4];
+            count = put(out, count, centreX - 1f / 32f, top, centreZ - 1f / 32f,
+                    centreX + 1f / 32f, top + 1f / 16f, centreZ + 1f / 32f);
+        }
+        return count;
     }
 
     /** The banner pole: two pixels across, from the floor to 24 pixels up. */

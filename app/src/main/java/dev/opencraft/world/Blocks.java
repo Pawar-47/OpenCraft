@@ -389,6 +389,10 @@ public final class Blocks {
     public static final Block[] BED = new Block[16];
     public static final Block[] BANNER = new Block[16];
     public static final Block[] WALL_BANNER = new Block[16];
+    public static final Block[] CANDLE = new Block[16];
+    public static final Block[] CANDLE_CAKE = new Block[16];
+    public static final Block PLAIN_CANDLE = candleBlock("candle", 0xF0E8DC);
+    public static final Block PLAIN_CANDLE_CAKE = cakeCandleBlock("candle_cake", 0xF0E8DC);
     public static final Block TERRACOTTA_PLAIN = stone("terracotta", 0x8A5A3C, 1.25f, 4.2f);
 
     static {
@@ -404,6 +408,8 @@ public final class Blocks {
             BED[i] = bed(color + "_bed", rgb);
             BANNER[i] = banner(color + "_banner", rgb, BlockShape.BANNER);
             WALL_BANNER[i] = banner(color + "_wall_banner", rgb, BlockShape.WALL_BANNER);
+            CANDLE[i] = candleBlock(color + "_candle", rgb);
+            CANDLE_CAKE[i] = cakeCandleBlock(color + "_candle_cake", rgb);
         }
     }
 
@@ -623,6 +629,21 @@ public final class Blocks {
     private static Block banner(String key, int color, BlockShape shape) {
         return block(key).color(color).style(TextureStyle.WOOL).hardness(1f).resistance(1f)
                 .solid(false).opaque(false).cutout().states(4).shape(shape).build();
+    }
+
+    /**
+     * A candle: one to four of them in a cell, lit or not. Measured from the reference: two pixels
+     * square, three, five or six pixels tall, with a flame at the top of each when lit.
+     */
+    private static Block candleBlock(String key, int color) {
+        return block(key).color(color).style(TextureStyle.GRAINY).hardness(0.1f).resistance(0.1f)
+                .solid(false).opaque(false).cutout().states(8).shape(BlockShape.CANDLE).build();
+    }
+
+    /** A candle on a cake: the cake plate collides, the candle above it does not. */
+    private static Block cakeCandleBlock(String key, int color) {
+        return block(key).color(color).style(TextureStyle.GRAINY).hardness(0.5f).resistance(0.5f)
+                .opaque(false).cutout().states(2).shape(BlockShape.CANDLE_CAKE).build();
     }
 
     private static Block pane(String key, int color) {

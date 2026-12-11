@@ -188,6 +188,10 @@ public final class Recipes {
         }
         shapeless(item("waxed_copper_door"), 1, item("copper_door"), Items.HONEYCOMB.id);
 
+        // Candles, measured from the reference: a string over a honeycomb makes one candle.
+        shaped(new String[]{"S", "H"},
+                keys('S', Items.STRING.id, 'H', Items.HONEYCOMB.id), item("candle"), 1);
+
         // Beds, measured from the reference: three wool of the colour over three planks.
         String[] dyeColors = {
                 "white", "orange", "magenta", "light_blue", "yellow", "lime", "pink", "gray",

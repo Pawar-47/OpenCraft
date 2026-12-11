@@ -56,9 +56,15 @@ public final class LightEngine {
                 for (int y = Chunk.MIN_Y; y < Chunk.MAX_Y; y++) {
                     Block block = Blocks.get(chunk.getBlockId(lx, y, lz));
                     int emission = block.light;
+                    int meta = chunk.getMeta(lx, y, lz);
                     // A lamp only emits while it is powered; its meta carries that state.
                     if (block == Blocks.REDSTONE_LAMP) {
-                        emission = (chunk.getMeta(lx, y, lz) & 1) == 1 ? MAX_LEVEL : 0;
+                        emission = (meta & 1) == 1 ? MAX_LEVEL : 0;
+                    } else if (block.shape == BlockShape.CANDLE) {
+                        // A candle emits three levels while it is lit and nothing while it is not.
+                        emission = (meta & 4) == 4 ? 3 : 0;
+                    } else if (block.shape == BlockShape.CANDLE_CAKE) {
+                        emission = (meta & 1) == 1 ? 3 : 0;
                     }
                     if (emission <= 0) continue;
                     chunk.setBlockLight(lx, y, lz, emission);
