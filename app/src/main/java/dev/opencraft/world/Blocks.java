@@ -654,9 +654,9 @@ public final class Blocks {
     }
 
     /**
-     * A bars block: two pixels thick and full height, connecting to its neighbours. Measured from
-     * the reference templates, and solid so nothing walks through it; the reference collides as
-     * the post and its arms rather than as a whole cell.
+     * A bars block: a two pixel post and a two pixel arm toward each neighbour, full height, all
+     * measured from the reference templates. It is solid so nothing walks through it, while the
+     * reference collides as the post and its arms rather than as a whole cell.
      */
     private static Block bars(String key, int color) {
         return block(key).color(color).style(TextureStyle.METAL).hardness(5f).resistance(6f)
