@@ -415,17 +415,14 @@ public final class GameActivity extends Activity {
         float ndcY = 1f - (py / height) * 2f;
 
         int slot = CraftingScreen.hitTest(ndcX, ndcY, aspect);
+        world.crafting.cursorX = ndcX;
+        world.crafting.cursorY = ndcY;
         if (slot == CraftingScreen.NONE) return;
 
-        if (slot < 9) {
-            world.crafting.takeFromGrid(player.inventory, slot);
-        } else if (slot == CraftingScreen.OUTPUT) {
-            ItemStack result = world.crafting.craft(player.inventory);
-            if (result != null) toast("Crafted " + result.name());
-        } else {
-            int inventorySlot = slot - CraftingScreen.FIRST_INVENTORY + 9;
-            world.crafting.putIntoGrid(player.inventory, inventorySlot);
-        }
+        ItemStack before = slot == CraftingScreen.OUTPUT ? world.crafting.preview() : null;
+        // One click picks a stack up or puts it down, and the output crafts one set of ingredients.
+        world.crafting.click(slot, player.inventory, false);
+        if (before != null) toast("Crafted " + before.name());
         updateSlotLabel();
     }
 

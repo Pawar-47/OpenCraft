@@ -234,19 +234,36 @@ public final class HudRenderer {
         return stack.item().blockId;
     }
 
-    /** The crafting panel: a 3x3 grid, the output slot and the main inventory. */
+    /** The crafting panel: a 3x3 grid, the output slot, then the 27 inventory slots and hotbar. */
     private void drawCrafting(World world, Player player) {
-        rect(0f, 0f, 0.70f, 0.60f, 0.07f, 0.08f, 0.10f, 0.94f);
-        text("CRAFTING", -0.64f, 0.55f, 0.014f, 1f, 1f, 1f, 0.95f);
-        text("TAP ITEM - TAP GRID - TAP OUTPUT", -0.64f, 0.47f, 0.010f,
-                0.8f, 0.9f, 0.8f, 0.85f);
-
+        rect(0f, 0f, 0.72f, 0.63f, 0.06f, 0.07f, 0.09f, 0.96f);
+        text("CRAFTING", -0.66f, 0.59f, 0.013f, 1f, 1f, 1f, 0.95f);
         for (int i = 0; i < 9; i++) {
             drawSlot(i, world.crafting.grid[i], false);
         }
         drawSlot(CraftingScreen.OUTPUT, world.crafting.preview(), true);
         for (int i = 0; i < CraftingScreen.INVENTORY_SLOTS; i++) {
-            drawSlot(CraftingScreen.FIRST_INVENTORY + i, player.inventory.get(i + 9), false);
+            drawSlot(CraftingScreen.FIRST_INVENTORY + i, player.inventory.get(i), false);
+        }
+        ItemStack cursor = world.crafting.cursor;
+        if (cursor != null) {
+            float halfWidth = CraftingScreen.halfWidth(aspect);
+            float halfHeight = CraftingScreen.halfHeight();
+            rect(world.crafting.cursorX, world.crafting.cursorY, halfWidth, halfHeight,
+                    0.3f, 0.3f, 0.34f, 0.9f);
+            int color = 0xBFBFBF;
+            if (cursor.item() != null && cursor.item().blockId != 0) {
+                color = Blocks.get(cursor.item().blockId).color;
+            }
+            rect(world.crafting.cursorX, world.crafting.cursorY,
+                    halfWidth * 0.78f, halfHeight * 0.78f,
+                    ((color >> 16) & 0xFF) / 255f,
+                    ((color >> 8) & 0xFF) / 255f,
+                    (color & 0xFF) / 255f, 0.96f);
+            if (cursor.count > 1) {
+                text("" + cursor.count, world.crafting.cursorX + halfWidth * 0.2f,
+                        world.crafting.cursorY + halfHeight * 0.8f, 0.010f, 1f, 1f, 1f, 0.95f);
+            }
         }
     }
 
@@ -266,6 +283,11 @@ public final class HudRenderer {
                 ((color >> 16) & 0xFF) / 255f,
                 ((color >> 8) & 0xFF) / 255f,
                 (color & 0xFF) / 255f, 0.96f);
+        // The stack size, bottom right of the slot as the reference draws it.
+        if (stack.count > 1) {
+            text("" + stack.count, cx + halfWidth * 0.15f, cy + halfHeight * 0.85f,
+                    0.010f, 1f, 1f, 1f, 0.95f);
+        }
     }
 
     /** Draws text with the 3x5 font, one quad per lit glyph pixel. */

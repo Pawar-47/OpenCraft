@@ -37,6 +37,7 @@ public final class EngineChecks {
         checkRegistries();
         checkMobDrops();
         checkRecipes();
+        checkCraftingClicks();
         checkGenerationIsDeterministic();
         checkWaterExists();
         checkLight();
@@ -119,6 +120,38 @@ public final class EngineChecks {
                         && Math.abs(boxes[3] - 11f / 16f) < 1e-6);
         count = dev.opencraft.world.BlockGeometry.collisionBoxes(button, 0, boxes);
         check("a button does not collide", count == 0);
+    }
+
+    private static void checkCraftingClicks() {
+        World world = new World(0L);
+        Player player = new Player(0, 70, 0, 0f);
+        dev.opencraft.crafting.CraftingScreen screen = world.crafting;
+        Items.Item log = Items.byKey("oak_log");
+        player.inventory.set(0, new ItemStack(log.id, 3));
+
+        // A click takes the whole stack onto the cursor and empties the slot.
+        screen.click(dev.opencraft.crafting.CraftingScreen.FIRST_INVENTORY, player.inventory, false);
+        check("a click picks a stack up onto the cursor",
+                screen.cursor != null && screen.cursor.count == 3
+                        && player.inventory.get(0) == null);
+        // A right click puts one item into an empty grid slot.
+        screen.click(0, player.inventory, true);
+        check("a right click places one item in the grid",
+                screen.grid[0] != null && screen.grid[0].count == 1 && screen.cursor.count == 2);
+        // A left click places the rest onto the same grid slot.
+        screen.click(0, player.inventory, false);
+        check("a left click places the rest of the stack",
+                screen.grid[0].count == 3 && screen.cursor == null);
+        // Clicking the grid slot with an empty cursor takes it back.
+        screen.click(0, player.inventory, false);
+        check("a click takes a grid stack back onto the cursor",
+                screen.grid[0] == null && screen.cursor != null && screen.cursor.count == 3);
+        // Clearing the screen returns everything to the inventory.
+        screen.returnAll(player.inventory);
+        ItemStack returned = player.inventory.get(0);
+        check("closing the screen returns the items",
+                screen.cursor == null && screen.grid[0] == null
+                        && returned != null && returned.count == 3);
     }
 
     private static void checkTrapdoorGeometry() {
