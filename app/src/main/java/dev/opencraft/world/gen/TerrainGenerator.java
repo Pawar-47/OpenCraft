@@ -184,7 +184,7 @@ public final class TerrainGenerator implements ChunkGenerator {
                 for (int y = MIN_Y + 3; y <= top; y += 2) {
                     double a = caveA.noise3(worldX * 0.028, y * 0.055, worldZ * 0.028);
                     double b = caveB.noise3(worldX * 0.021, y * 0.048, worldZ * 0.021);
-                    boolean tunnel = Math.abs(a) < 0.055 || Math.abs(b) < 0.05;
+                    boolean tunnel = Math.abs(a) < 0.07 && Math.abs(b) < 0.07;
                     boolean chamber = a > 0.58 && y < 40;
                     if (!tunnel && !chamber) continue;
                     if (ocean && y > height - 6) continue;

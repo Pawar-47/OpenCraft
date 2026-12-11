@@ -41,9 +41,9 @@ public final class World {
     public int weatherTicks;
 
     /**
-     * Distance fog, off by default while the distant-terrain fault is being traced: with it on, the
-     * renderer fades the terrain into the sky over the last 24 blocks of the view distance, which
-     * hid the real edge of the rendered world. {@code /fog} turns it on again.
+     * Fog, off by default while the distant-terrain fault is being traced. When it is on, the
+     * renderer fades the terrain into the sky over the last part of the view distance.
+     * {@code /fog} turns it on.
      */
     public boolean fog = false;
 
@@ -59,10 +59,15 @@ public final class World {
     /** The crafting screen state: its grid and whether it is open. */
     public final dev.opencraft.crafting.CraftingScreen crafting = new dev.opencraft.crafting.CraftingScreen();
 
-    /** Render distance in chunks, 1 to 64: how far the renderer keeps chunks loaded and drawn. */
+    /**
+     * Render distance in chunks, 1 to 32. The cap is a memory budget, not a rendering limit: one
+     * chunk holds 16x384x16 block ids, meta and two light arrays, about 1 MB of Java heap, so 12
+     * chunks of radius (625 chunks, about 620 MB) ran the 512 MB heap out after 1,466 frames. The
+     * default of 6 chunks is 169 chunks, about 170 MB, which leaves room for the meshes.
+     */
     public static final int MIN_VIEW_CHUNKS = 1;
-    public static final int MAX_VIEW_CHUNKS = 64;
-    public int viewChunks = 12;
+    public static final int MAX_VIEW_CHUNKS = 32;
+    public int viewChunks = 6;
 
     /** Sets the render distance, clamped to the range the setting offers. */
     public void setViewChunks(int chunks) {
