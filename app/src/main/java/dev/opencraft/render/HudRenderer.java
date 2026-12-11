@@ -357,6 +357,17 @@ public final class HudRenderer {
             text("" + stack.count, cx + halfWidth * 0.15f, cy - halfHeight * 0.15f,
                     0.010f, 1f, 1f, 1f, 0.95f);
         }
+        // The durability bar under a damaged item, thirteen pixels long and two high.
+        if (stack.item() != null && stack.item().durability > 0 && stack.damage > 0) {
+            float fraction = 1f - Math.min(1f, (float) stack.damage / stack.item().durability);
+            float barHalfWidth = 6.5f * CraftingScreen.UNIT / aspect;
+            float barHalfHeight = 1f * CraftingScreen.UNIT;
+            float barY = cy - CraftingScreen.itemHalfHeight() * 0.75f;
+            rect(cx, barY, barHalfWidth, barHalfHeight, 0f, 0f, 0f, 0.85f);
+            rect(cx - barHalfWidth + barHalfWidth * fraction, barY,
+                    barHalfWidth * fraction, barHalfHeight,
+                    1f - fraction, fraction, 0f, 1f);
+        }
     }
 
     /** Draws text with the 3x5 font, one quad per lit glyph pixel. */
