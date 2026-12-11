@@ -393,6 +393,10 @@ public final class Blocks {
     public static final Block[] CANDLE_CAKE = new Block[16];
     public static final Block PLAIN_CANDLE = candleBlock("candle", 0xF0E8DC);
     public static final Block PLAIN_CANDLE_CAKE = cakeCandleBlock("candle_cake", 0xF0E8DC);
+    /** A cake, eaten a slice at a time; its meta is the bite count, measured from its models. */
+    public static final Block CAKE = block("cake").color(0xE8D6B0).style(TextureStyle.GRAINY)
+            .hardness(0.5f).resistance(0.5f).opaque(false).cutout().states(7)
+            .shape(BlockShape.CAKE).build();
     public static final Block TERRACOTTA_PLAIN = stone("terracotta", 0x8A5A3C, 1.25f, 4.2f);
 
     static {

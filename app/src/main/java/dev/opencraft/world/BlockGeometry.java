@@ -61,6 +61,8 @@ public final class BlockGeometry {
                 return candle(meta, out);
             case CANDLE_CAKE:
                 return candleCake(meta, out);
+            case CAKE:
+                return cake(meta, out);
             case PLATE:
                 return put(out, 0, PLATE_INSET, 0f, PLATE_INSET,
                         1f - PLATE_INSET, PLATE_HEIGHT, 1f - PLATE_INSET);
@@ -85,6 +87,7 @@ public final class BlockGeometry {
             case WALL_BANNER:
             case CANDLE:
             case CANDLE_CAKE:
+            case CAKE:
                 return true;
             default:
                 return false;
@@ -112,6 +115,8 @@ public final class BlockGeometry {
             case CANDLE_CAKE:
                 // Only the cake plate collides; the candle standing on it does not.
                 return put(out, 0, 1f / 16f, 0f, 1f / 16f, 15f / 16f, 8f / 16f, 15f / 16f);
+            case CAKE:
+                return cake(meta, out);
             case PLATE:
                 return put(out, 0, PLATE_INSET, 0f, PLATE_INSET,
                         1f - PLATE_INSET, PLATE_HEIGHT, 1f - PLATE_INSET);
@@ -316,6 +321,15 @@ public final class BlockGeometry {
                 break;
         }
         return (meta & 4) == 4 ? flames(out, count) : count;
+    }
+
+    /**
+     * A cake, measured from the reference slice models: one plate eight pixels high, inset a pixel
+     * on every side, whose left edge moves in by two pixels for each slice eaten.
+     */
+    private static int cake(int meta, float[] out) {
+        float left = (1f + 2f * (meta & 7)) / 16f;
+        return put(out, 0, left, 0f, 1f / 16f, 15f / 16f, 8f / 16f, 15f / 16f);
     }
 
     /** A candle cake, measured: the cake plate, the candle standing on it and its flame when lit. */

@@ -75,5 +75,11 @@ public enum BlockShape {
      * A candle on a cake. Meta bit 0 is the lit state. Measured from the reference template: a
      * cake plate 1..15 across and 8 pixels high, with one six pixel candle on it and its flame.
      */
-    CANDLE_CAKE
+    CANDLE_CAKE,
+    /**
+     * A cake, eaten a slice at a time. The meta is the bite count, 0 for a whole cake and 6 for
+     * the last slice. Measured from the reference models: a plate 1..15 across, 8 pixels high,
+     * whose left edge moves in two pixels per bite.
+     */
+    CAKE
 }

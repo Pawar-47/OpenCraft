@@ -167,6 +167,13 @@ two templates. Standing, the post is `[7,0,7]..[9,10,9]` (2×10×2 pixels). On a
 against the wall; the mesher draws axis aligned boxes only, so that lean is the one thing it cannot
 reproduce as it stands.
 
+The cake is measured for the slice after candles: `blockstates/cake.json` has `bites=0..6`, seven
+states, and every slice model is the same plate with its left edge moved in by two pixels per bite,
+so bites `n` is `[1+2n, 0, 1]..[15, 8, 15]` (the plate is 8 pixels high and inset one pixel on all
+four sides when whole). Its loot table is empty, so a broken cake drops nothing, and the recipe is
+three milk buckets over two sugar around an egg (`#minecraft:eggs`) over three wheat. A candle cake
+has no bites at all: its blockstate is `lit=false/true` only.
+
 ## 7. Deliberate deviations, recorded
 
 - **Seed parity is not a goal.** The reference generates from its own noise stack; reproducing

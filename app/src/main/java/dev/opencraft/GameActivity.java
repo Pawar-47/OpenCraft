@@ -492,6 +492,19 @@ public final class GameActivity extends Activity {
                 world.toggleDoor(hit.x, hit.y, hit.z);
                 return;
             }
+            if (block.shape == BlockShape.CAKE) {
+                // Using a cake eats one slice: two food, and the seventh slice finishes it. The
+                // reference cake drops nothing, so this tap never leaves an item behind.
+                int bites = world.getBlockMeta(hit.x, hit.y, hit.z) & 7;
+                player.food = Math.min(Player.MAX_FOOD, player.food + 2);
+                if (bites >= 6) {
+                    world.setBlockId(hit.x, hit.y, hit.z, Blocks.AIR.id);
+                    toast("Cake finished");
+                } else {
+                    world.setBlockMeta(hit.x, hit.y, hit.z, bites + 1);
+                }
+                return;
+            }
             if (block.shape == BlockShape.BUTTON) {
                 // A wooden button stays on for 30 ticks, stone and blackstone for 20.
                 world.pressButton(hit.x, hit.y, hit.z,
@@ -553,7 +566,7 @@ public final class GameActivity extends Activity {
         int meta = world.getBlockMeta(hit.x, hit.y, hit.z);
         world.setBlockId(hit.x, hit.y, hit.z, Blocks.AIR.id);
         world.updateRedstone(hit.x, hit.y, hit.z);
-        Items.Item drop = Items.dropFor(block.key);
+        Items.Item drop = block.shape == BlockShape.CAKE ? null : Items.dropFor(block.key);
         // A candle block drops one candle per candle it holds, as its loot table does.
         int count = block.shape == BlockShape.CANDLE ? (meta & 3) + 1 : 1;
         if (drop != null) {
@@ -575,6 +588,17 @@ public final class GameActivity extends Activity {
         Block target = Blocks.get(item.blockId);
         if (target.isAir()) return;
         if (target.shape == BlockShape.CANDLE) {
+            // A candle put on a cake makes the candle cake of its own colour.
+            if (world.getBlock(hit.x, hit.y, hit.z).shape == BlockShape.CAKE) {
+                Block cake = Blocks.byKey(target.key.replace("_candle", "_candle_cake"));
+                if (cake != Blocks.AIR) {
+                    world.setBlockId(hit.x, hit.y, hit.z, cake.id);
+                    world.setBlockMeta(hit.x, hit.y, hit.z, 0);
+                    player.inventory.consumeSelected(1);
+                    updateSlotLabel();
+                    return;
+                }
+            }
             // A candle placed against candles of the same colour adds one, up to four in a cell.
             int x = hit.placeX;
             int y = hit.placeY;

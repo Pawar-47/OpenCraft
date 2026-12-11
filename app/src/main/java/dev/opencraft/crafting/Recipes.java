@@ -188,6 +188,15 @@ public final class Recipes {
         }
         shapeless(item("waxed_copper_door"), 1, item("copper_door"), Items.HONEYCOMB.id);
 
+        // A cake, measured from the reference: three milk buckets over sugar, an egg and sugar,
+        // over three wheat.
+        Map<Character, Integer> cakeKeys = new HashMap<>();
+        cakeKeys.put('A', Items.MILK_BUCKET.id);
+        cakeKeys.put('B', Items.SUGAR.id);
+        cakeKeys.put('C', Items.WHEAT.id);
+        cakeKeys.put('E', Items.EGG.id);
+        shaped(new String[]{"AAA", "BEB", "CCC"}, cakeKeys, item("cake"), 1);
+
         // Candles, measured from the reference: a string over a honeycomb makes one candle.
         shaped(new String[]{"S", "H"},
                 keys('S', Items.STRING.id, 'H', Items.HONEYCOMB.id), item("candle"), 1);
