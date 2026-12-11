@@ -173,12 +173,17 @@ public final class ChunkMeshBuilder {
         Chunk west = world.getChunk(chunk.x - 1, chunk.z);
         Chunk east = world.getChunk(chunk.x + 1, chunk.z);
 
+        // Three biome tints, sampled one per 4x4 cell: grass gets its own grass colour, leaves
+        // the foliage colour, water the water colour. Grass used to be handed the foliage tint on
+        // top of an already green texture, which is what made it dark and olive.
         int[] grassTint = new int[16];
+        int[] foliageTint = new int[16];
         int[] waterTint = new int[16];
         for (int gx = 0; gx < 4; gx++) {
             for (int gz = 0; gz < 4; gz++) {
                 Biome biome = world.generator().biomeAt(baseX + gx * 4 + 2, baseZ + gz * 4 + 2);
-                grassTint[gx * 4 + gz] = biome.foliageTint;
+                grassTint[gx * 4 + gz] = biome.grassTint;
+                foliageTint[gx * 4 + gz] = biome.foliageTint;
                 waterTint[gx * 4 + gz] = biome.waterTint;
             }
         }
@@ -198,7 +203,8 @@ public final class ChunkMeshBuilder {
                         float v0 = atlas.v0(block);
                         float v1 = atlas.v1(block);
                         int column = (lx / 4) * 4 + (lz / 4);
-                        int tint = tintOf(block, grassTint[column], waterTint[column]);
+                        int tint = tintOf(block, grassTint[column], foliageTint[column],
+                                waterTint[column]);
 
                         if (block.plant) {
                             emitCross(opaque, chunk, north, south, west, east,
@@ -221,11 +227,17 @@ public final class ChunkMeshBuilder {
         return new ChunkMeshes(opaque.toMesh(), liquid.toMesh());
     }
 
-    private static int tintOf(Block block, int grassTint, int waterTint) {
-        if (block.style == TextureStyle.LEAVES || block.style == TextureStyle.PLANT
-                || block.style == TextureStyle.FLOWER || block.style == TextureStyle.CROP
-                || block == Blocks.GRASS_BLOCK) {
+    /**
+     * The biome tint a block takes: grass and grass plants the grass colour, leaves the foliage
+     * colour, water the water colour and everything else none. Flowers and crops used to be handed
+     * the green tint as well, which turned a poppy brown-olive.
+     */
+    private static int tintOf(Block block, int grassTint, int foliageTint, int waterTint) {
+        if (block == Blocks.GRASS_BLOCK || block.style == TextureStyle.PLANT) {
             return grassTint;
+        }
+        if (block.style == TextureStyle.LEAVES) {
+            return foliageTint;
         }
         if (block == Blocks.WATER) {
             return waterTint;
