@@ -27,7 +27,15 @@ jobs:
         run: python3 tools/parity/check_registry.py
 
       - name: Run engine checks on the JVM
-        run: bash tools/harness/run.sh
+        # The log is truncated from the top, so the measured figures are printed again at the
+        # very end: a number printed mid-run is not readable after the run.
+        run: |
+          bash tools/harness/run.sh 2>&1 | tee engine-checks.log
+          status=${PIPESTATUS[0]}
+          echo "=== measured figures ==="
+          grep '^measure: ' engine-checks.log || true
+          echo "=== end of measured figures ==="
+          exit $status
 
       - name: Validate GLSL shaders
         run: |
