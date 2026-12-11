@@ -4,7 +4,13 @@ import dev.opencraft.item.Inventory;
 import dev.opencraft.item.ItemStack;
 
 /**
- * The crafting screen: a 3x3 grid, an output slot and the player's 36 inventory slots.
+ * The two container screens of the reference, drawn and clicked from one layout table.
+ *
+ * <p>The metrics are the reference's own, in GUI pixels: a 176 by 166 panel, an 18 by 18 slot with a
+ * 16 by 16 item in it, a 2x2 grid at (98,18) with its output at (154,28) for the inventory screen,
+ * and a 3x3 grid at (30,17) with its output at (124,35) for the crafting table. Both screens carry
+ * the three inventory rows at y 84, 102 and 120 and the hotbar at y 142; the inventory screen also
+ * has four armour slots down its left edge and an off hand slot.</p>
  *
  * <p>Interaction follows the reference: a click picks a stack up onto a cursor, the next click
  * places it again, a right click takes or places half, and the output slot crafts once per click.
@@ -20,8 +26,38 @@ public final class CraftingScreen {
     public static final int FIRST_INVENTORY = 10;
     public static final int INVENTORY_SLOTS = 36;
 
-    /** Half size of a slot in normalised device coordinates (height). */
-    public static final float SLOT = 0.049f;
+    /** The reference container panel, in GUI pixels. */
+    public static final int PANEL_WIDTH = 176;
+    public static final int PANEL_HEIGHT = 166;
+    /** A slot is 18 by 18 GUI pixels and holds a 16 by 16 item. */
+    public static final int SLOT_SIZE = 18;
+    public static final int ITEM_SIZE = 16;
+    /**
+     * One GUI pixel as a fraction of the half height of the screen: the panel takes 92 percent of
+     * the screen height, so the reference layout keeps its proportions at any size.
+     */
+    public static final float UNIT = 0.46f / (PANEL_HEIGHT / 2f);
+
+    /** The 3x3 grid and its output, as top left corners in GUI pixels. */
+    private static final int[][] TABLE_GRID = {
+            {30, 17}, {48, 17}, {66, 17},
+            {30, 35}, {48, 35}, {66, 35},
+            {30, 53}, {48, 53}, {66, 53}
+    };
+    private static final int TABLE_OUTPUT_X = 124;
+    private static final int TABLE_OUTPUT_Y = 35;
+    /** The 2x2 grid and its output on the inventory screen. */
+    private static final int[][] INVENTORY_GRID = {{98, 18}, {116, 18}, {98, 36}, {116, 36}};
+    private static final int INVENTORY_OUTPUT_X = 154;
+    private static final int INVENTORY_OUTPUT_Y = 28;
+    /** The four armour slots and the off hand slot of the inventory screen. */
+    private static final int[][] ARMOUR = {{8, 8}, {8, 26}, {8, 44}, {8, 62}};
+    private static final int OFFHAND_X = 77;
+    private static final int OFFHAND_Y = 62;
+    /** The player model area of the inventory screen, which the reference fills with the player. */
+    public static final int PLAYER_X = 26;
+    public static final int PLAYER_Y = 8;
+    public static final int PLAYER_SIZE = 50;
 
     public final ItemStack[] grid = new ItemStack[9];
     /** The stack held on the cursor, as the reference holds one while the screen is open. */
@@ -30,14 +66,35 @@ public final class CraftingScreen {
     public float cursorX = -0.22f;
     public float cursorY;
     public boolean open;
+    /** True for the crafting table's 3x3 grid, false for the inventory's 2x2 grid. */
+    public boolean table;
 
-    public void toggle() {
-        open = !open;
+    /** Opens the inventory screen, or the crafting table screen when a table is used. */
+    public void open(boolean table) {
+        this.open = true;
+        this.table = table;
+    }
+
+    /** Closes the screen, returning the cursor and the ingredients to the inventory. */
+    public void close(Inventory inventory) {
+        returnAll(inventory);
+        open = false;
     }
 
     /** The stack the current grid would craft, shown in the output slot. */
     public ItemStack preview() {
         return Recipes.craft(grid);
+    }
+
+    /** How many grid slots the open screen has: nine on a table, four in the inventory. */
+    public int gridSlots() {
+        return table ? 9 : 4;
+    }
+
+    /** The grid cell behind a visible 2x2 slot, so a compact grid still matches recipes. */
+    private int gridIndex(int slot) {
+        if (table) return slot;
+        return (slot / 2) * 3 + slot % 2;
     }
 
     /**
@@ -51,19 +108,20 @@ public final class CraftingScreen {
             craftOutput(inventory);
             return;
         }
-        boolean inGrid = index < 9;
-        ItemStack stack = inGrid ? grid[index] : inventory.get(index - FIRST_INVENTORY);
+        boolean inGrid = index < OUTPUT && index < gridSlots();
+        int slot = inGrid ? gridIndex(index) : index - FIRST_INVENTORY;
+        ItemStack stack = inGrid ? grid[slot] : inventory.get(slot);
         if (cursor == null) {
             if (stack == null) return;
             int take = right ? (stack.count + 1) / 2 : stack.count;
             cursor = copyOf(stack, take);
             stack.count -= take;
-            if (stack.count <= 0) set(inventory, index, inGrid, null);
+            if (stack.count <= 0) set(inventory, slot, inGrid, null);
             return;
         }
         if (stack == null) {
             int place = right ? 1 : cursor.count;
-            set(inventory, index, inGrid, copyOf(cursor, place));
+            set(inventory, slot, inGrid, copyOf(cursor, place));
             cursor.count -= place;
             if (cursor.count <= 0) cursor = null;
             return;
@@ -110,11 +168,11 @@ public final class CraftingScreen {
         }
     }
 
-    private void set(Inventory inventory, int index, boolean inGrid, ItemStack stack) {
+    private void set(Inventory inventory, int slot, boolean inGrid, ItemStack stack) {
         if (inGrid) {
-            grid[index] = stack;
+            grid[slot] = stack;
         } else {
-            inventory.set(index - FIRST_INVENTORY, stack);
+            inventory.set(slot, stack);
         }
     }
 
@@ -126,44 +184,104 @@ public final class CraftingScreen {
 
     // ------------------------------------------------------------------ layout
 
-    /** A 3x3 grid on the left, the output to its right, then three inventory rows and the hotbar. */
-    public static float slotCenterX(int index, float aspect) {
-        if (index < 9) {
-            return -0.52f + (index % 3) * 0.075f;
-        }
+    /** The left edge of a slot in GUI pixels, counted from the panel's top left corner. */
+    public static int slotX(int index, boolean table) {
         if (index == OUTPUT) {
-            return -0.22f;
+            return table ? TABLE_OUTPUT_X : INVENTORY_OUTPUT_X;
         }
-        int slot = index - FIRST_INVENTORY;
-        return -0.62f + (slot % 9) * 0.072f;
+        if (index < OUTPUT) {
+            return table ? TABLE_GRID[index][0] : INVENTORY_GRID[index][0];
+        }
+        return 8 + SLOT_SIZE * ((index - FIRST_INVENTORY) % 9);
     }
 
-    public static float slotCenterY(int index) {
-        if (index < 9) {
-            return 0.40f - (index / 3) * 0.075f;
-        }
+    /** The top edge of a slot in GUI pixels, counted from the panel's top left corner. */
+    public static int slotY(int index, boolean table) {
         if (index == OUTPUT) {
-            return 0.325f;
+            return table ? TABLE_OUTPUT_Y : INVENTORY_OUTPUT_Y;
         }
-        int slot = index - FIRST_INVENTORY;
-        return 0.05f - (slot / 9) * 0.12f;
+        if (index < OUTPUT) {
+            return table ? TABLE_GRID[index][1] : INVENTORY_GRID[index][1];
+        }
+        return 84 + SLOT_SIZE * ((index - FIRST_INVENTORY) / 9);
     }
 
-    public static float halfWidth(float aspect) {
-        return SLOT / aspect;
+    /** The armour slot's left edge, in GUI pixels, for slot 0..3. */
+    public static int armourX(int slot) {
+        return ARMOUR[slot][0];
     }
 
-    public static float halfHeight() {
-        return SLOT;
+    public static int armourY(int slot) {
+        return ARMOUR[slot][1];
+    }
+
+    public static int offhandX() {
+        return OFFHAND_X;
+    }
+
+    public static int offhandY() {
+        return OFFHAND_Y;
+    }
+
+    /** Screen x of a GUI pixel column counted from the panel's left edge. */
+    public float screenX(float guiX, float aspect) {
+        return (guiX - PANEL_WIDTH / 2f) * UNIT / aspect;
+    }
+
+    /** Screen y of a GUI pixel row counted from the panel's top edge. */
+    public float screenY(float guiY) {
+        return (PANEL_HEIGHT / 2f - guiY) * UNIT;
+    }
+
+    public float panelHalfWidth(float aspect) {
+        return (PANEL_WIDTH / 2f) * UNIT / aspect;
+    }
+
+    public float panelHalfHeight() {
+        return (PANEL_HEIGHT / 2f) * UNIT;
+    }
+
+    /** Half a slot in screen units, so a slot is 18 GUI pixels square. */
+    public float slotHalfWidth(float aspect) {
+        return (SLOT_SIZE / 2f) * UNIT / aspect;
+    }
+
+    public float slotHalfHeight() {
+        return (SLOT_SIZE / 2f) * UNIT;
+    }
+
+    /** Half an item in screen units, so an item is 16 GUI pixels square inside its slot. */
+    public static float itemHalfWidth(float aspect) {
+        return (ITEM_SIZE / 2f) * UNIT / aspect;
+    }
+
+    public static float itemHalfHeight() {
+        return (ITEM_SIZE / 2f) * UNIT;
+    }
+
+    /** One GUI pixel in screen units, for the panel bevels and the slot frames. */
+    public static float pixelWidth(float aspect) {
+        return UNIT / aspect;
+    }
+
+    public static float pixelHeight() {
+        return UNIT;
     }
 
     /** @return the slot index under a normalised device coordinate, or {@link #NONE} */
-    public static int hitTest(float x, float y, float aspect) {
-        float halfX = halfWidth(aspect);
-        float halfY = halfHeight();
-        for (int index = 0; index < FIRST_INVENTORY + INVENTORY_SLOTS; index++) {
-            if (Math.abs(x - slotCenterX(index, aspect)) <= halfX
-                    && Math.abs(y - slotCenterY(index)) <= halfY) {
+    public int hitTest(float x, float y, float aspect) {
+        float guiX = x * aspect / UNIT + PANEL_WIDTH / 2f;
+        float guiY = PANEL_HEIGHT / 2f - y / UNIT;
+        if (guiX < 0f || guiX >= PANEL_WIDTH || guiY < 0f || guiY >= PANEL_HEIGHT) {
+            return NONE;
+        }
+        int last = FIRST_INVENTORY + INVENTORY_SLOTS;
+        for (int index = 0; index < last; index++) {
+            if (index < OUTPUT && index >= gridSlots()) continue;
+            float left = slotX(index, table);
+            float top = slotY(index, table);
+            if (guiX >= left && guiX < left + SLOT_SIZE
+                    && guiY >= top && guiY < top + SLOT_SIZE) {
                 return index;
             }
         }

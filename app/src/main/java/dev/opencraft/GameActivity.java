@@ -164,9 +164,12 @@ public final class GameActivity extends Activity {
         }));
         rightColumn.addView(tapButton("CMD", view -> showCommandPrompt()));
         rightColumn.addView(tapButton("CRAFT", view -> {
-            world.crafting.toggle();
-            if (!world.crafting.open) {
-                world.crafting.returnAll(player.inventory);
+            // The button is the reference's inventory key: it opens the inventory screen, and
+            // closes whatever container screen is open.
+            if (world.crafting.open) {
+                world.crafting.close(player.inventory);
+            } else {
+                world.crafting.open(false);
             }
             updateSlotLabel();
         }));
@@ -414,7 +417,7 @@ public final class GameActivity extends Activity {
         float ndcX = (px / width) * 2f - 1f;
         float ndcY = 1f - (py / height) * 2f;
 
-        int slot = CraftingScreen.hitTest(ndcX, ndcY, aspect);
+        int slot = world.crafting.hitTest(ndcX, ndcY, aspect);
         world.crafting.cursorX = ndcX;
         world.crafting.cursorY = ndcY;
         if (slot == CraftingScreen.NONE) return;
@@ -429,8 +432,7 @@ public final class GameActivity extends Activity {
     @Override
     public void onBackPressed() {
         if (world.crafting.open) {
-            world.crafting.returnAll(player.inventory);
-            world.crafting.toggle();
+            world.crafting.close(player.inventory);
             updateSlotLabel();
             return;
         }
@@ -474,6 +476,11 @@ public final class GameActivity extends Activity {
                     toast("Candle lit");
                     return;
                 }
+            }
+            if (block == Blocks.CRAFTING_TABLE) {
+                // Using a crafting table opens the reference's 3x3 container screen.
+                world.crafting.open(true);
+                return;
             }
             if (block == Blocks.LEVER) {
                 int meta = world.getBlockMeta(hit.x, hit.y, hit.z);

@@ -38,6 +38,7 @@ public final class EngineChecks {
         checkMobDrops();
         checkRecipes();
         checkCraftingClicks();
+        checkGuiLayout();
         checkGenerationIsDeterministic();
         checkWaterExists();
         checkLight();
@@ -288,6 +289,48 @@ public final class EngineChecks {
         check("closing the screen returns the items",
                 screen.cursor == null && screen.grid[0] == null
                         && returned != null && returned.count == 3);
+    }
+
+    /** The reference's own container layout, in GUI pixels, shared by drawing and clicking. */
+    private static void checkGuiLayout() {
+        check("the container panel is 176 by 166 GUI pixels",
+                dev.opencraft.crafting.CraftingScreen.PANEL_WIDTH == 176
+                        && dev.opencraft.crafting.CraftingScreen.PANEL_HEIGHT == 166);
+        check("a slot is 18 pixels and holds a 16 pixel item",
+                dev.opencraft.crafting.CraftingScreen.SLOT_SIZE == 18
+                        && dev.opencraft.crafting.CraftingScreen.ITEM_SIZE == 16);
+        check("the crafting table grid starts at 30,17 and its output sits at 124,35",
+                dev.opencraft.crafting.CraftingScreen.slotX(0, true) == 30
+                        && dev.opencraft.crafting.CraftingScreen.slotY(0, true) == 17
+                        && dev.opencraft.crafting.CraftingScreen.slotX(
+                        dev.opencraft.crafting.CraftingScreen.OUTPUT, true) == 124
+                        && dev.opencraft.crafting.CraftingScreen.slotY(
+                        dev.opencraft.crafting.CraftingScreen.OUTPUT, true) == 35);
+        check("the inventory 2x2 grid starts at 98,18 and its output sits at 154,28",
+                dev.opencraft.crafting.CraftingScreen.slotX(0, false) == 98
+                        && dev.opencraft.crafting.CraftingScreen.slotY(0, false) == 18
+                        && dev.opencraft.crafting.CraftingScreen.slotX(
+                        dev.opencraft.crafting.CraftingScreen.OUTPUT, false) == 154
+                        && dev.opencraft.crafting.CraftingScreen.slotY(
+                        dev.opencraft.crafting.CraftingScreen.OUTPUT, false) == 28);
+        check("the inventory rows sit at 84, 102 and 120 and the hotbar at 142",
+                dev.opencraft.crafting.CraftingScreen.slotY(
+                        dev.opencraft.crafting.CraftingScreen.FIRST_INVENTORY, false) == 84
+                        && dev.opencraft.crafting.CraftingScreen.slotY(
+                        dev.opencraft.crafting.CraftingScreen.FIRST_INVENTORY + 9, false) == 102
+                        && dev.opencraft.crafting.CraftingScreen.slotY(
+                        dev.opencraft.crafting.CraftingScreen.FIRST_INVENTORY + 18, false) == 120
+                        && dev.opencraft.crafting.CraftingScreen.slotY(
+                        dev.opencraft.crafting.CraftingScreen.FIRST_INVENTORY + 27, false) == 142);
+        check("the armour slots run down the left edge and the off hand slot sits at 77,62",
+                dev.opencraft.crafting.CraftingScreen.armourX(0) == 8
+                        && dev.opencraft.crafting.CraftingScreen.armourY(3) == 62
+                        && dev.opencraft.crafting.CraftingScreen.offhandX() == 77);
+        World world = new World(0L);
+        world.crafting.open(false);
+        check("the inventory screen has a 2x2 grid", world.crafting.gridSlots() == 4);
+        world.crafting.open(true);
+        check("the crafting table screen has a 3x3 grid", world.crafting.gridSlots() == 9);
     }
 
     private static void checkTrapdoorGeometry() {

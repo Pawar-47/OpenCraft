@@ -234,58 +234,121 @@ public final class HudRenderer {
         return stack.item().blockId;
     }
 
-    /** The crafting panel: a 3x3 grid, the output slot, then the 27 inventory slots and hotbar. */
+    /**
+     * The reference container screen: a 176 by 166 panel of #C6C6C6 with a white top left edge
+     * and a dark bottom right one, a slot of 18 pixels for every cell, and the cursor stack. The
+     * inventory screen carries the 2x2 grid, the armour slots, the off hand slot and the player
+     * model area; the crafting table carries the 3x3 grid and its arrow.
+     */
     private void drawCrafting(World world, Player player) {
-        rect(0f, 0f, 0.72f, 0.63f, 0.06f, 0.07f, 0.09f, 0.96f);
-        text("CRAFTING", -0.66f, 0.59f, 0.013f, 1f, 1f, 1f, 0.95f);
-        for (int i = 0; i < 9; i++) {
-            drawSlot(i, world.crafting.grid[i], false);
+        CraftingScreen gui = world.crafting;
+        float halfWidth = gui.panelHalfWidth(aspect);
+        float halfHeight = gui.panelHalfHeight();
+        float pixelX = CraftingScreen.pixelWidth(aspect);
+        float pixelY = CraftingScreen.pixelHeight();
+        // The world behind the screen is dimmed, as the reference dims it.
+        rect(0f, 0f, 1f, 1f, 0f, 0f, 0f, 0.55f);
+        // The panel: light grey with a white top left bevel and a dark bottom right one.
+        rect(0f, 0f, halfWidth, halfHeight, 0.776f, 0.776f, 0.776f, 1f);
+        rect(0f, halfHeight - pixelY * 0.5f, halfWidth - pixelX, pixelY * 0.5f,
+                1f, 1f, 1f, 1f);
+        rect(-halfWidth + pixelX * 0.5f, 0f, pixelX * 0.5f, halfHeight - pixelY,
+                1f, 1f, 1f, 1f);
+        rect(0f, -halfHeight + pixelY * 0.5f, halfWidth - pixelX, pixelY * 0.5f,
+                0.333f, 0.333f, 0.333f, 1f);
+        rect(halfWidth - pixelX * 0.5f, 0f, pixelX * 0.5f, halfHeight - pixelY,
+                0.333f, 0.333f, 0.333f, 1f);
+
+        if (gui.table) {
+            text("CRAFTING", gui.screenX(28f, aspect), gui.screenY(10f), 0.011f,
+                    0.25f, 0.25f, 0.25f, 1f);
+        } else {
+            // The player model area: the reference draws the player in it, this build has no
+            // player model in the interface yet, so the frame is drawn and left empty.
+            drawPlayerArea(gui, pixelX, pixelY);
+            for (int slot = 0; slot < 4; slot++) {
+                drawSlotAt(gui.screenX(CraftingScreen.armourX(slot) + 9f, aspect),
+                        gui.screenY(CraftingScreen.armourY(slot) + 9f), null);
+            }
+            drawSlotAt(gui.screenX(CraftingScreen.offhandX() + 9f, aspect),
+                    gui.screenY(CraftingScreen.offhandY() + 9f), null);
         }
-        drawSlot(CraftingScreen.OUTPUT, world.crafting.preview(), true);
+
+        for (int i = 0; i < gui.gridSlots(); i++) {
+            drawSlot(gui, i, gui.grid[i]);
+        }
+        drawSlot(gui, CraftingScreen.OUTPUT, gui.preview());
         for (int i = 0; i < CraftingScreen.INVENTORY_SLOTS; i++) {
-            drawSlot(CraftingScreen.FIRST_INVENTORY + i, player.inventory.get(i), false);
+            drawSlot(gui, CraftingScreen.FIRST_INVENTORY + i, player.inventory.get(i));
         }
-        ItemStack cursor = world.crafting.cursor;
+
+        ItemStack cursor = gui.cursor;
         if (cursor != null) {
-            float halfWidth = CraftingScreen.halfWidth(aspect);
-            float halfHeight = CraftingScreen.halfHeight();
-            rect(world.crafting.cursorX, world.crafting.cursorY, halfWidth, halfHeight,
-                    0.3f, 0.3f, 0.34f, 0.9f);
+            float itemWidth = CraftingScreen.itemHalfWidth(aspect);
+            float itemHeight = CraftingScreen.itemHalfHeight();
             int color = 0xBFBFBF;
             if (cursor.item() != null && cursor.item().blockId != 0) {
                 color = Blocks.get(cursor.item().blockId).color;
             }
-            rect(world.crafting.cursorX, world.crafting.cursorY,
-                    halfWidth * 0.78f, halfHeight * 0.78f,
+            rect(gui.cursorX, gui.cursorY, itemWidth, itemHeight,
                     ((color >> 16) & 0xFF) / 255f,
                     ((color >> 8) & 0xFF) / 255f,
                     (color & 0xFF) / 255f, 0.96f);
             if (cursor.count > 1) {
-                text("" + cursor.count, world.crafting.cursorX + halfWidth * 0.2f,
-                        world.crafting.cursorY + halfHeight * 0.8f, 0.010f, 1f, 1f, 1f, 0.95f);
+                text("" + cursor.count, gui.cursorX + itemWidth * 0.2f,
+                        gui.cursorY + itemHeight * 0.8f, 0.010f, 1f, 1f, 1f, 0.95f);
             }
         }
     }
 
-    private void drawSlot(int index, ItemStack stack, boolean output) {
-        float cx = CraftingScreen.slotCenterX(index, aspect);
-        float cy = CraftingScreen.slotCenterY(index);
-        float halfWidth = CraftingScreen.halfWidth(aspect);
-        float halfHeight = CraftingScreen.halfHeight();
-        rect(cx, cy, halfWidth, halfHeight,
-                output ? 0.16f : 0.26f, output ? 0.30f : 0.27f, output ? 0.18f : 0.32f, 0.92f);
+    /** The framed area the reference fills with the player's own model. */
+    private void drawPlayerArea(CraftingScreen gui, float pixelX, float pixelY) {
+        float left = gui.screenX(CraftingScreen.PLAYER_X, aspect);
+        float top = gui.screenY(CraftingScreen.PLAYER_Y);
+        float width = CraftingScreen.PLAYER_SIZE * CraftingScreen.UNIT / aspect;
+        float height = CraftingScreen.PLAYER_SIZE * CraftingScreen.UNIT;
+        rect(left + width * 0.5f, top - height * 0.5f, width * 0.5f, height * 0.5f,
+                0.15f, 0.15f, 0.15f, 0.55f);
+        rect(left + width * 0.5f, top - pixelY * 0.5f, width * 0.5f, pixelY * 0.5f,
+                0.35f, 0.35f, 0.35f, 1f);
+        rect(left + width * 0.5f, top - height + pixelY * 0.5f, width * 0.5f, pixelY * 0.5f,
+                0.35f, 0.35f, 0.35f, 1f);
+    }
+
+    /** One slot of the open screen, at the reference's own position for it. */
+    private void drawSlot(CraftingScreen gui, int index, ItemStack stack) {
+        float cx = gui.screenX(CraftingScreen.slotX(index, gui.table) + 9f, aspect);
+        float cy = gui.screenY(CraftingScreen.slotY(index, gui.table) + 9f);
+        drawSlotAt(cx, cy, stack);
+    }
+
+    /** A slot frame: #8B8B8B inside, a dark top left edge and a white bottom right one. */
+    private void drawSlotAt(float cx, float cy, ItemStack stack) {
+        float halfWidth = CraftingScreen.itemHalfWidth(aspect) + CraftingScreen.pixelWidth(aspect);
+        float halfHeight = CraftingScreen.itemHalfHeight() + CraftingScreen.pixelHeight();
+        float pixelX = CraftingScreen.pixelWidth(aspect);
+        float pixelY = CraftingScreen.pixelHeight();
+        rect(cx, cy, halfWidth, halfHeight, 0.545f, 0.545f, 0.545f, 1f);
+        rect(cx, cy + halfHeight - pixelY * 0.5f, halfWidth, pixelY * 0.5f,
+                0.215f, 0.215f, 0.215f, 1f);
+        rect(cx - halfWidth + pixelX * 0.5f, cy, pixelX * 0.5f, halfHeight,
+                0.215f, 0.215f, 0.215f, 1f);
+        rect(cx, cy - halfHeight + pixelY * 0.5f, halfWidth, pixelY * 0.5f,
+                1f, 1f, 1f, 1f);
+        rect(cx + halfWidth - pixelX * 0.5f, cy, pixelX * 0.5f, halfHeight,
+                1f, 1f, 1f, 1f);
         if (stack == null) return;
         int color = 0xBFBFBF;
         if (stack.item() != null && stack.item().blockId != 0) {
             color = Blocks.get(stack.item().blockId).color;
         }
-        rect(cx, cy, halfWidth * 0.74f, halfHeight * 0.74f,
+        rect(cx, cy, CraftingScreen.itemHalfWidth(aspect), CraftingScreen.itemHalfHeight(),
                 ((color >> 16) & 0xFF) / 255f,
                 ((color >> 8) & 0xFF) / 255f,
                 (color & 0xFF) / 255f, 0.96f);
         // The stack size, bottom right of the slot as the reference draws it.
         if (stack.count > 1) {
-            text("" + stack.count, cx + halfWidth * 0.15f, cy + halfHeight * 0.85f,
+            text("" + stack.count, cx + halfWidth * 0.15f, cy - halfHeight * 0.15f,
                     0.010f, 1f, 1f, 1f, 0.95f);
         }
     }
